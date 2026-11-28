@@ -34,24 +34,23 @@ jobs:
       - name: Build firmware
         run: FW_VERSION="$VERSION" pio run -e xiao_c6   # tools/version.py puts it into the image
 
-      # firmware.bin: the app only, for Device -> Firmware update in the web UI.
-      # firmware-full-usb.bin: bootloader + partition table + OTA data + app merged by
-      # the platform (firmware.factory.bin), flashed at 0x0 into an empty board.
-      - name: Name the binaries
+      # Package firmware.bin, firmware-full-usb.bin, esp-measurement-platform-hardware.zip,
+      # SHA256SUMS.txt and the Markdown release body table via the shared packager.
+      - name: Package release assets
         run: |
-          mkdir dist
-          cp .pio/build/xiao_c6/firmware.bin dist/firmware.bin
-          cp .pio/build/xiao_c6/firmware.factory.bin dist/firmware-full-usb.bin
+          python3 tools/package_release.py --out dist --body-out release-body.md
+          (cd dist && sha256sum -c SHA256SUMS.txt)
 
-      - name: Publish GitHub release with binaries
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.VERSION }}
           name: ${{ env.VERSION }}
-          body: |
-            | File | Use |
-            |---|---|
-            | `firmware.bin` | Update a running device: web UI -> **Device -> Firmware update**. Settings are kept. |
-            | `firmware-full-usb.bin` | Empty or bricked XIAO ESP32-C6 over USB, at offset `0x0`: `esptool --chip esp32c6 write-flash 0x0 firmware-full-usb.bin` or the browser flasher at https://espressif.github.io/esptool-js/. Erases saved settings. |
-          files: dist/*.bin
+          body_path: release-body.md
+          files: |
+            dist/firmware.bin
+            dist/firmware-full-usb.bin
+            dist/esp-measurement-platform-hardware.zip
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
           generate_release_notes: true

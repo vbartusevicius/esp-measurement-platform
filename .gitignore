@@ -5,6 +5,7 @@
 compile_commands.json
 hardware/build/
 mechanical/build/
+dist/
 __pycache__/
 .pytest_cache/
 *.pyc

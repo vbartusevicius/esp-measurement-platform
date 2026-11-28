@@ -31,24 +31,17 @@ jobs:
       - name: Build v1 board (XIAO ESP32-C6)
         run: pio run -e xiao_c6
 
-      - name: Name the binaries
+      - name: Package and verify release assets
         run: |
-          mkdir dist
-          cp .pio/build/xiao_c6/firmware.bin dist/firmware.bin
-          cp .pio/build/xiao_c6/firmware.factory.bin dist/firmware-full-usb.bin
+          python3 -m unittest discover -s tools -p "test_*.py" -v
+          python3 tools/package_release.py --out dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
 
-      - name: Upload web UI update image
+      - name: Upload release assets
         uses: actions/upload-artifact@v4
         with:
-          name: firmware-update
-          path: dist/firmware.bin
-          if-no-files-found: error
-
-      - name: Upload full USB image
-        uses: actions/upload-artifact@v4
-        with:
-          name: firmware-full-usb
-          path: dist/firmware-full-usb.bin
+          name: release-assets
+          path: dist/
           if-no-files-found: error
 
   test:
