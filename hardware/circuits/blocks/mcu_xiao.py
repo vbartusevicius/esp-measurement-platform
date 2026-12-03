@@ -35,7 +35,7 @@ MCU_PINS = {
     "i2c_scl": {"pin": "D5/GPIO23", "net": "I2C_SCL", "note": "Internal I2C SCL to OLED on UI board"},
     "io2_bus_tx_scl": {"pin": "D6/GPIO16", "net": "IO2_MCU", "note": "Protected sensor IO2: ultrasonic TRIG / I2C SCL / UART TX (J2 pole 6)"},
     "io1_bus_rx_sda": {"pin": "D7/GPIO17", "net": "IO1_MCU", "note": "Protected sensor IO1: ultrasonic ECHO / I2C SDA / UART RX (J2 pole 5)"},
-    "relay_ctrl": {"pin": "D8/GPIO19", "net": "RELAY_MCU", "note": "Drives Omron G6B-2114P-US DC5 changeover relay (J4.1 COM, J4.2 NO, J4.3 NC; 230 VAC 2 A)"},
+    "relay_ctrl": {"pin": "D8/GPIO19", "net": "RELAY_MCU", "note": "Drives Hongfa HF41F/5-Z8S reinforced SPDT relay (J4.1 COM, J4.2 NO, J4.3 NC; 230 VAC 2 A / 6 A rated)"},
     "io3_pulse": {"pin": "D9/GPIO20", "net": "IO3_MCU", "note": "Protected sensor IO3: Geiger counter PULSE (J2 pole 7)"},
     "io4_pulse": {"pin": "D10/GPIO18", "net": "IO4_MCU", "note": "Protected sensor IO4: meter pulse (dial reader / open collector) (J2 pole 8)"},
 }

@@ -155,8 +155,6 @@ CHIRALITY_BY_MPN: dict[str, tuple[tuple[str, ...], int, float]] = {
     "BAT54S,215": (("1", "2", "3"), +1, 1.0),
     # Seeed XIAO ESP32C6 (DIP-14 2.54 mm, CCW 1..14)
     "102010636": (tuple(str(i) for i in range(1, 15)), +1, 150.0),
-    # Omron G6B-2114P-US DC5 (DIP-like 1, 3, 4, 5, 6, 8 CCW)
-    "G6B-2114P-US DC5": (("1", "3", "4", "5", "6", "8"), +1, 80.0),
     # Worldsemi WS2812B-MINI-V3J (datasheet p.2: 1=VDD TL, 2=DOUT TR, 3=GND BR, 4=DIN BL -> CW)
     "WS2812B-MINI-V3J": (("1", "2", "3", "4"), -1, 5.0),
     # Vishay TCRT5000 (CNY70 pin numbering: 1=A TR, 2=K BR, 4=E BL, 3=C TL -> CW around 1-2-4-3; mounted on B.Cu!)
@@ -301,6 +299,39 @@ def test_linear_connector_pin_monotonicity(loaded_boards, board):
             )
 
 
+def test_inline_relay_geometry_and_chirality_main(loaded_boards):
+    """Hongfa HF41F/5-Z8S (inline 5-pin flat-pack relay): verify exact datasheet pin
+    pitches (1-2: 3.78 mm, 2-3: 11.34 mm reinforced gap, 3-4: 5.04 mm, 4-5: 5.04 mm),
+    colinearity, and offset body side (+90 deg CCW from pin 1->5 vector in mounting view)."""
+    _pcb, bom, fps, _nets = loaded_boards["main"]
+    k1 = fps["K1"]
+    assert bom["K1"].mpn == "HF41F/5-Z8S"
+    centers = pad_centers_mounting_view(k1)
+    pts = [centers[str(i)] for i in range(1, 6)]
+    vx, vy = pts[4][0] - pts[0][0], pts[4][1] - pts[0][1]
+    vlen = math.hypot(vx, vy)
+    assert vlen == pytest.approx(25.20, abs=0.05)
+    ux, uy = vx / vlen, vy / vlen
+    expected_steps = (3.78, 11.34, 5.04, 5.04)
+    for idx, exp in enumerate(expected_steps):
+        dx = pts[idx + 1][0] - pts[idx][0]
+        dy = pts[idx + 1][1] - pts[idx][1]
+        along = dx * ux + dy * uy
+        perp = abs(-dx * uy + dy * ux)
+        assert along == pytest.approx(exp, abs=0.03), f"K1 pin {idx + 1}->{idx + 2} pitch={along:.3f} != {exp}"
+        assert perp < 0.03, f"K1 pin {idx + 2} off-axis by {perp:.3f} mm"
+    # Verify chirality of the offset flat-pack body relative to pin 1->5 vector (must sit on +left / CCW side)
+    fab_layer = pcbnew.B_Fab if k1.IsFlipped() else pcbnew.F_Fab
+    fab_boxes = [item.GetBoundingBox() for item in k1.GraphicalItems() if item.GetLayer() == fab_layer]
+    assert fab_boxes, "K1 missing Fab body outline"
+    bb = fab_boxes[0]
+    for b in fab_boxes[1:]:
+        bb.Merge(b)
+    body_c = mounting_face_xy(k1, bb.GetCenter())
+    cross = ux * (body_c[1] - pts[0][1]) - uy * (body_c[0] - pts[0][0])
+    assert cross > 5.0, f"K1 offset body on wrong side of pin row (signed offset={cross:.2f} mm, expected > +5.0 mm)"
+
+
 def _other_pin_net(fp: pcbnew.FOOTPRINT, used_pin: str) -> str:
     nets = pad_nets(fp)
     other = [n for p, n in nets.items() if p != used_pin]
@@ -355,12 +386,12 @@ def test_independent_mpn_pin_roles_main(loaded_boards):
     q1_nets = pad_nets(fps["Q1"])
     assert q1_nets == {"1": "RELAY_BASE", "2": "GND", "3": "RELAY_COIL_N"}
 
-    # 5. Omron G6B-2114P-US DC5 relay (K1): 1/8 coil, 3&6 joined COM, 4=NO, 5=NC
+    # 5. Hongfa HF41F/5-Z8S flat-pack SPDT relay (K1): 1/2 coil, 3=NC, 4=COM, 5=NO
+    assert bom["K1"].mpn == "HF41F/5-Z8S"
     k1_nets = pad_nets(fps["K1"])
     assert k1_nets == {
-        "1": "RELAY_COIL_N", "8": "+5V",
-        "3": "RELAY_COM", "6": "RELAY_COM",
-        "4": "RELAY_NO", "5": "RELAY_NC",
+        "1": "RELAY_COIL_N", "2": "+5V",
+        "3": "RELAY_NC", "4": "RELAY_COM", "5": "RELAY_NO",
     }
 
     # 6. BAT54S dual series Schottky clamps (D3..D6, D10, D11): 1=A1(GND), 2=K2(+3V3), 3=COM(signal)

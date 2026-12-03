@@ -1026,6 +1026,51 @@
         "8": "8"
       }
     },
+    "C41432860": {
+      "record": {
+        "componentModelEn": "HF41F/5-Z8S",
+        "componentBrandEn": "HF(Xiamen Hongfa Electroacoustic)",
+        "componentSpecificationEn": "Push-Pull,15x28mm",
+        "dataManualUrl": null,
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "RELAY-TH_HF41F-XX-X8XX",
+      "pads": [
+        [
+          "1",
+          -12.599670000000005,
+          -0.0
+        ],
+        [
+          "2",
+          -8.820149999999977,
+          -0.0
+        ],
+        [
+          "3",
+          2.5196800000000183,
+          -0.0
+        ],
+        [
+          "4",
+          7.559674999999954,
+          -0.0
+        ],
+        [
+          "5",
+          12.599670000000005,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "COIL",
+        "2": "COIL",
+        "3": "NC",
+        "4": "COM",
+        "5": "NO"
+      }
+    },
     "C4328": {
       "record": {
         "componentModelEn": "0805W8F2002T5E",

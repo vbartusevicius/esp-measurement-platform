@@ -32,6 +32,7 @@ from enclosure_features import (
     OLED_POCKET_DEPTH,
     OLED_POCKET_MARGIN,
     board_slabs,
+    layout_plan,
     oled_panel_real,
     part_boxes,
     SHOULDER_Z,
@@ -223,6 +224,28 @@ def post_bodies():
     x0 = board_slab("main")["x1"] + BOARD_SUPPORT_GAP
     return [box(x0, INNER_W / 2 + 0.01, y - POST_HALF, y + POST_HALF, z - POST_HALF, z + POST_HALF)
             for y, z in front_posts()]
+
+
+ISOLATION_BARRIER = {"thickness": 1.4, "pcb_gap": 0.35, "part_gap": 0.4}
+
+
+def isolation_barrier_bodies():
+    """Insulating barrier rib in the base partitioning the bottom J1 (SELV) and
+    J4 (230 VAC) terminal bay, aligned with the main PCB's milled isolation slot.
+    Rooted in both the bottom wall (y=WALL) and right wall (x=INNER_W/2), stopping
+    >= 0.35 mm clear of the PCB front face and >= 0.4 mm below K1 so the populated
+    main board slides straight in along +x with zero clash."""
+    slots = layout_plan("main")["frame"].get("slots", [])
+    if not slots:
+        return []
+    slot = slots[0]
+    slot_x_mid = (slot["x0"] + slot["x1"]) / 2
+    _, _, z_mid = board_point("main", slot_x_mid, 0.0)
+    k1 = next((b for b in part_boxes() if (b["board"], b["ref"]) == ("main", "K1")), None)
+    y1 = (k1["y0"] - ISOLATION_BARRIER["part_gap"]) if k1 else 15.0
+    x0 = board_slab("main")["x1"] + ISOLATION_BARRIER["pcb_gap"]
+    half_t = ISOLATION_BARRIER["thickness"] / 2
+    return [box(x0, INNER_W / 2 + 0.01, WALL - 0.01, y1, z_mid - half_t, z_mid + half_t)]
 
 
 RIB = {"half_y": 0.4, "half_z": 1.5, "gap": 0.1, "max_spacing": 40.0, "rows": 3}
@@ -434,7 +457,7 @@ def build_base():
         base = base.cut(box(slot["x0"], slot["x1"], slot["y0"], slot["y1"], slot["z0"], slot["z1"]))
     # Open the left side wall so the vertical main board slides in from the left (-x -> +x)
     base = base.cut(box(-WIDTH / 2 - 1, -INNER_W / 2 + 0.01, WALL, HIDDEN_H - WALL, WALL, BASE_TOP_Z + 1))
-    for body in leg_bodies() + capacitor_cradles() + post_bodies():
+    for body in leg_bodies() + capacitor_cradles() + post_bodies() + isolation_barrier_bodies():
         base = base.union(walls_clip(body))
     for keeper in shoulder_snap_keepers():
         base = base.cut(keeper)

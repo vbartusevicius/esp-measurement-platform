@@ -73,6 +73,7 @@ MODELS_3D = {
     "Relay_DPDT_Omron_G6S-2F": ("Relay_DPDT_Omron_G6S-2F.step", 0),
     "Relay_DPDT_Omron_G6S-2F_2A": ("Relay_DPDT_Omron_G6S-2F.step", 0),
     "Relay_1A1B_Omron_G6B-2114P": ("Relay_1A1B_Omron_G6B-2114P.step", 0),
+    "Relay_SPDT_Hongfa_HF41F_Flat": ("Relay_SPDT_Hongfa_HF41F_Flat.step", 0),
     "Fuse_1812_4532Metric": ("Fuse_1812_4532Metric.step", 0),
     "Phoenix_PST_1,0-2-5,75_R32_1x02_P5.75mm": ("Phoenix_PST_1,0-2-5,75_R32.step", 0),
     "CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent": ("CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent.step", 0),
@@ -1106,6 +1107,9 @@ def seat_track_ends(board, passes=5):
         pads = list(board.GetPads())
         added, orphans = [], []
         for t in tracks:
+            if t.GetLength() <= tol and t.m_Uuid.AsString() not in needed:
+                orphans.append(t)
+                continue
             for end in (t.GetStart(), t.GetEnd()):
                 net, layer, w = t.GetNetCode(), t.GetLayer(), t.GetWidth()
                 same = [o for o in tracks if o is not t and o.GetNetCode() == net and o.GetLayer() == layer]

@@ -20,5 +20,5 @@
   (constraint courtyard_clearance (min -100mm))
   (condition "A.Reference == 'U3' || B.Reference == 'U3'"))
 (rule creepage_selv_relay
-  (constraint creepage (min 6.0mm))
+  (constraint creepage (min 8.0mm))
   (condition "(A.hasNetclass('SELV') || A.hasNetclass('SELV-Power')) && (B.hasNetclass('RELAY') || B.hasNetclass('RELAY-Power')) && !(A.Reference == 'K1' && B.Reference == 'K1')"))

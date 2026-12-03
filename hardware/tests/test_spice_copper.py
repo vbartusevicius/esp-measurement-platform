@@ -513,14 +513,15 @@ B_ldo_pass v5in v3v3 I = max(0, (min(V(v5in,gnd) - 0.22, 3.30 * 0.5 * (1 + tanh(
 B_mcu_load v3v3 gnd I = {tx_cur} * 0.5 * (1 + tanh(min(max((V(v3v3,gnd) - 2.2)/0.2, -10), 10)))
 .ends
 
-* Omron G6B-2114P-US DC5 relay (1=COIL-, 3=COM1, 4=NO, 5=NC, 6=COM2, 8=COIL+)
-.subckt MPN_G6B2114P c_neg com1 no_p nc_p com2 c_pos
+* Hongfa HF41F/5-Z8S flat-pack SPDT relay (1=COIL-, 2=COIL+, 3=NC, 4=COM, 5=NO)
+* 5 V / 170 mW coil: R_coil=147 Ohm (34 mA nom), L_coil=35 mH, pull-in ~24 mA
+.subckt MPN_HF41F5Z8S c_neg c_pos nc_p com_p no_p
 V_isense c_pos coil_s 0
-R_coil coil_s coil_mid 83.3
-L_coil coil_mid c_neg 45m
-* Smooth C^inf changeover contacts driven by true inductive coil current I(V_isense) (pull-in ~35 mA)
-B_no com1 no_p I = V(com1,no_p) * (1e-9 + 5.0 * 0.5 * (1 + tanh(min(max((I(V_isense) - 0.035)/0.0015, -10), 10))))
-B_nc com2 nc_p I = V(com2,nc_p) * (1e-9 + 5.0 * 0.5 * (1 - tanh(min(max((I(V_isense) - 0.035)/0.0015, -10), 10))))
+R_coil coil_s coil_mid 147
+L_coil coil_mid c_neg 35m
+* Smooth C^inf SPDT changeover contacts driven by true inductive coil current I(V_isense) (pull-in ~24 mA)
+B_no com_p no_p I = V(com_p,no_p) * (1e-9 + 5.0 * 0.5 * (1 + tanh(min(max((I(V_isense) - 0.024)/0.001, -10), 10))))
+B_nc com_p nc_p I = V(com_p,nc_p) * (1e-9 + 5.0 * 0.5 * (1 - tanh(min(max((I(V_isense) - 0.024)/0.001, -10), 10))))
 .ends
 
 * TI SN74AHCT1G125DBVR 5 V TTL-input CMOS buffer (1=/OE, 2=A, 3=GND, 4=Y, 5=VCC)
@@ -712,10 +713,10 @@ def build_board_subdeck(
             lines.append(f"X_{tag} {' '.join(p)} MPN_XIAO14 tx_cur={xiao_tx_cur} relay_drv={relay_drv_v} relay_en={relay_en}")
             continue
 
-        # Omron G6B-2114P-US DC5 relay (1, 3, 4, 5, 6, 8)
-        if mpn == "G6B-2114P-US DC5":
-            p = [pad_spice[(ref, k)] for k in ("1", "3", "4", "5", "6", "8")]
-            lines.append(f"X_{tag} {' '.join(p)} MPN_G6B2114P")
+        # Hongfa HF41F/5-Z8S flat-pack SPDT relay (1=COIL-, 2=COIL+, 3=NC, 4=COM, 5=NO)
+        if mpn == "HF41F/5-Z8S":
+            p = [pad_spice[(ref, k)] for k in ("1", "2", "3", "4", "5")]
+            lines.append(f"X_{tag} {' '.join(p)} MPN_HF41F5Z8S")
             continue
 
         # TI SN74AHCT1G125DBVR buffer (1..5)

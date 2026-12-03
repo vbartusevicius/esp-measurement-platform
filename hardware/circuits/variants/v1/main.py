@@ -9,9 +9,9 @@ with its release reachable, and a KF142R's levers would stand 13.7 mm, out of th
       J1 (WAGO 2086-1202, 2 poles, SELV domain; hand-fitted, JLC has no stock):
         1 = GND  (DC input ground — on the far side)
         2 = VIN+ (9-30 V DC input, nominal 24 V)
-      --- 6.0 mm creepage keepout + milled PCB slot ---
+      --- 8.0 mm reinforced creepage keepout + 1.6 mm milled PCB slot ---
       J4 (Degson DG127R-5.08-03P screw terminal, 3 poles, RELAY domain, 230 VAC up to 2 A
-          resistive via Omron G6B-2114P; 1.5 A inductive):
+          resistive via Hongfa HF41F/5-Z8S 6 A reinforced SPDT relay):
         1 = COM  (Relay Common)
         2 = NO   (Relay Normally Open)
         3 = NC   (Relay Normally Closed)

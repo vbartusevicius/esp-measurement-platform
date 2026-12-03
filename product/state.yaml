@@ -1,35 +1,35 @@
 product_name: ESP Measurement Platform
 repo: esp-measurement-platform
 active_variant: v1
+revision: B
 portfolio_priority: 3
-commercial_role: "Personal / non-commercial 1-DIN Home Assistant sensor hub (owner decision 2026-12-03: NOT selling commercially; 230 VAC relay on J4 MUST remain supported, open to targeted safety/reliability redesign)"
+commercial_role: "Personal / non-commercial 1-DIN Home Assistant sensor hub (owner decision 2026-12-03: NOT selling commercially; 230 VAC relay on J4 MUST remain supported with v1.1 rev B reinforced isolation)"
 
 stage: P2_EVT_PERSONAL_READY
 physical_units_built: 0
 units_sold: 0
 last_pulse_date: "2026-12-03"
 
-next_action: "Owner decision on gated order pack (product/orders/order-5u-2026-12-03.md): (A) place personal 5u v1 EVT order now (43/43 JLC parts in stock; print UL94 V-0 PolyMax PC-FR / PETG-V0 + <=2 A MCB + mains-off USB servicing), OR (B) approve v1.1 reinforced 230 VAC respin (Finder 34.51.7.005.0019 via RS 708-3166 or Hongfa HF41F/5-Z8S via TME + 8.0 mm creepage + cover slot barrier) before ordering"
+next_action: "Place personal 5u v1.1 (rev B) EVT order via product/orders/order-5u-2026-12-03.md (43/43 JLC parts in stock incl. Hongfa HF41F/5-Z8S C41432860 = 2,000; print UL94 V-0 PolyMax PC-FR or Prusament PETG-V0 with J1-J4 barrier rib; execute bench/bringup-v1.md)"
 
 open_blockers:
-  - "Owner decision pending between Path A (order personal 5u v1 EVT now via product/orders/order-5u-2026-12-03.md with UL94 V-0 filament & strict mains-off servicing) vs Path B (targeted v1.1 respin: Finder 34.51.7.005.0019 / Hongfa HF41F/5-Z8S flat-pack reinforced relay + 8.0 mm creepage + cover slot barrier)"
-  - "Low JLC stock watch before checkout: C3309718 (main:J2 WAGO 4P = 81), C5242660 (8P FFC = 82), C397217 (K1 G6B = 184); mandatory JLC 3D preview check on C3309626 (J5/J6), C2984661 (reader:U1 TCRT5000), and K1"
-  - "0 physical v1 boards built or tested; xiao_c6 firmware untested on hardware (OLED rotation, ADC ladder, 120 ohm shunt scaling, 230 VAC relay switching under load)"
+  - "Low JLC stock watch before checkout: C3309718 (main:J2 WAGO 4P = 81), C5242660 (8P FFC = 82); mandatory JLC 3D preview check on C3309626 (J5/J6), C2984661 (reader:U1 TCRT5000), and K1 (C41432860 HF41F/5-Z8S)"
+  - "0 physical v1.1 (rev B) boards built or tested; xiao_c6 firmware untested on hardware (OLED rotation, ADC ladder, 120 ohm shunt scaling, 230 VAC relay switching under load)"
   - "Optical dial reader IR contrast through real water-meter glass is unproven on bench"
 
 gates:
   P0_DIGITAL_TWIN:
     status: PASS
     criteria:
-      - item: "EDA hardware tests (DRC 0/0, track joints, JLC assembly, release currency, chirality/polarity, ngspice copper)"
+      - item: "EDA hardware tests (DRC 0/0, 8.0 mm creepage rule, track joints, JLC assembly, release currency, chirality/polarity, ngspice copper)"
         status: PASS
-        evidence: "Docker eda pytest 2026-12-03: 113 passed, 0 failed (7.08s)"
-      - item: "CAD mechanical tests (DIN + wall-box + dial-reader + distance-pod + radiation-duct + print rules)"
+        evidence: "Docker eda pytest 2026-12-03 (v1.1 rev B): 114 passed, 0 failed (6.76s); main 103/103 routed, 0 DRC errors, 9.19 mm K1 pad-to-pad / >=8.12 mm lateral + 1.6 mm milled slot / 13.34 mm vertical SELV-RELAY clearance"
+      - item: "CAD mechanical tests (DIN + barrier rib + wall-box + dial-reader + distance-pod + radiation-duct + print rules)"
         status: PASS
-        evidence: "Docker cad pytest 2026-12-03: 185 passed, 0 failed (445.73s)"
-      - item: "Released STL mesh audit & 3D enclosure fit audits (DIN + wall-box)"
+        evidence: "Docker cad pytest 2026-12-03 (v1.1 rev B): 186 passed, 0 failed (417.71s); mechanical/tests/test_fit.py 4/4 passed"
+      - item: "Released STL mesh audit, 3D enclosure fit audits (DIN + wall-box) & release packager tests"
         status: PASS
-        evidence: "Docker cad 2026-12-03: mesh_audit 13/13 OK (0 problems); enclosure_fit_audit DIN 0 clashes (all 6 axes retained, -x clear, 0.265 mm3 benign 0.01 mm Z lip graze); box_enclosure 0 clashes"
+        evidence: "Docker cad 2026-12-03 (v1.1 rev B): mesh_audit 13/13 OK (0 problems, 0 open/nonmanifold edges); enclosure_fit_audit DIN 0 clashes (J1-J4 barrier rib >=0.35 mm to PCB, >=0.40 mm to K1, all 6 axes retained, -x clear); box_enclosure 0 clashes; tools unittest 5/5 OK"
       - item: "All-5-sensor SensorHub native tests + xiao_c6 firmware build (0 project warnings, ISR IRAM verified)"
         status: PASS
         evidence: "Docker test 2026-12-03: 182 passed, 0 failed (29 suites, 5.03s); Docker firmware xiao_c6 SUCCESS (12.22s, RAM 17.5%, Flash 74.4%, 0 project warnings, all 5 ISR symbols in .iram0.text)"
@@ -37,8 +37,8 @@ gates:
   P2_EVT_PROTO:
     status: OPEN
     criteria:
-      - item: "Personal-use 230 VAC safety scope decided (v1 as-is with UL94 V-0 print vs v1.1 Finder 34.51 flat-pack reinforced relay + 8 mm creepage respin)"
-        status: OPEN
+      - item: "Personal-use 230 VAC reinforced safety redesign implemented (v1.1 rev B: Hongfa HF41F/5-Z8S C41432860 + 8.0 mm creepage + J1-J4 barrier rib)"
+        status: PASS
         evidence: "product/compliance/dossier-2026-12-03.md"
       - item: "Fresh Docker verification & fit/mesh audits == PASS"
         status: PASS
@@ -61,7 +61,8 @@ reviews:
   - date: "2026-12-03"
     stage: P2_EVT_PERSONAL_READY
     variant: v1
-    verdict: "CONDITIONAL-GO (Personal v1 EVT w/ UL94 V-0 print) / RECOMMEND v1.1 Reinforced 230VAC Respin"
+    revision: B
+    verdict: "GO (v1.1 rev B Reinforced 230 VAC Personal EVT — Hongfa HF41F/5-Z8S + 8.0 mm creepage + J1-J4 barrier rib)"
     file: "product/reviews/gate-P2_EVT-2026-12-03.md"
 compliance_dossiers:
   - "product/compliance/dossier-2026-12-03.md"

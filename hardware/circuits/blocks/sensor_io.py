@@ -15,13 +15,13 @@
       Each has a 4.7k pull-up to +3V3, 330R series protection resistor, and a
       BAT54S clamp (10 pF max, so I2C rise time stays inside 1 us at 100 kHz).
   - Changeover relay output (J4 pins 1=COM, 2=NO, 3=NC), 230 VAC loads:
-      Omron G6B-2114P-US DC5 (SPST-NO + SPST-NC, 5 A 250 VAC resistive,
-      1.5 A 250 VAC inductive cos phi 0.4, 3,000 VAC / 6 kV coil-contacts,
-      11.0 mm max height). Pins 3 and 6 are joined as COM, so 3-4 is the
-      NO contact and 6-5 the NC contact; with J4 ordered COM / NO / NC the
-      three contact tracks route without crossing at 2.5 mm spacing.
-      NPN Q1 (470R base, forced beta ~11
-      at the 60 mA coil current) + SS34 flyback diode.
+      Hongfa HF41F/5-Z8S flat-pack slim SPDT relay (LCSC C41432860, pin-compatible
+      with Finder 34.51.7.005.0019; 6 A 250 VAC resistive, VDE 0700/0631 Reinforced
+      Insulation 4,000 VAC / 6 kV coil-contacts, 5.0 mm flat-pack height, 170 mW /
+      147 ohm 5 V coil = 34 mA). Inline 5-pin footprint: 1,2=COIL (SELV), 11.34 mm
+      pitch gap + 1.6 mm milled slot to 3=NC, 4=COM, 5=NO (RELAY, 5.04 mm pitch,
+      2.5 mm clearance). NPN Q1 (470R base, forced beta ~6 at 34 mA coil current)
+      + SS34 flyback diode.
 """
 
 from common import block, part, src
@@ -34,7 +34,7 @@ SMA = "Diode_SMD:D_SMA"
 FUSE_1210 = "Fuse:Fuse_1210_3225Metric"
 SOD123 = "Diode_SMD:D_SOD-123"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
-RELAY_G6B = "gateway_fp:Relay_1A1B_Omron_G6B-2114P"
+RELAY_HF41F = "gateway_fp:Relay_SPDT_Hongfa_HF41F_Flat"
 
 
 def res(value, fields=None, footprint=R0603, ref=None):
@@ -136,7 +136,7 @@ def build(gnd, v3, v5):
     d_rail["A"] += gnd
     d_rail["K"] += v5
 
-    # --- 4. Changeover relay for 230 VAC loads (Omron G6B-2114P-US DC5, 1a + 1b, COM joined on the PCB) ---
+    # --- 4. Changeover relay for 230 VAC loads (Hongfa HF41F/5-Z8S flat-pack, Reinforced 4 kVAC / 6 kV) ---
     block("relay")
     relay_mcu = Net("RELAY_MCU")
     relay_base = Net("RELAY_BASE")
@@ -145,7 +145,7 @@ def build(gnd, v3, v5):
     relay_com = Net("RELAY_COM")
     relay_no = Net("RELAY_NO")
 
-    r_rel_b = res("470R", src(source="Relay NPN driver base resistor (5.4 mA for the 60 mA G6B coil)"))
+    r_rel_b = res("470R", src(source="Relay NPN driver base resistor (5.5 mA for the 34 mA HF41F coil)"))
     r_rel_b[1] += relay_mcu
     r_rel_b[2] += relay_base
 
@@ -155,7 +155,7 @@ def build(gnd, v3, v5):
 
     q1 = part("Transistor_BJT", "BC847", "MMBT3904", SOT23,
               src(mpn="MMBT3904(RANGE:100-300)", mfr="CJ", lcsc="C20526",
-                  source="NPN relay coil driver (40 V, 200 mA, JLCPCB Basic Part; G6B 5 V coil draws 60 mA)"),
+                  source="NPN relay coil driver (40 V, 200 mA, JLCPCB Basic Part; HF41F 5 V coil draws 34 mA)"),
               ref="Q1")
     q1["B"] += relay_base
     q1["E"] += gnd
@@ -168,17 +168,16 @@ def build(gnd, v3, v5):
     d_fly["A"] += relay_coil_n
     d_fly["K"] += v5
 
-    k1 = part("gateway", "G6B-2114P", "G6B-2114P-US DC5", RELAY_G6B,
-              src(mpn="G6B-2114P-US DC5", mfr="Omron", lcsc="C397217",
-                  source="Omron G6B-2114P-US DC5 1a+1b power relay: 5 A 250 VAC, 3 kVAC / 6 kV coil-contacts "
-                         "(3+6 = COM, 4 = NO, 5 = NC)"),
+    k1 = part("gateway", "HF41F-5-Z8S", "HF41F/5-Z8S", RELAY_HF41F,
+              src(mpn="HF41F/5-Z8S", mfr="Hongfa", lcsc="C41432860",
+                  source="Hongfa HF41F/5-Z8S flat-pack SPDT power relay: 6 A 250 VAC, VDE 0700/0631 Reinforced "
+                         "4 kVAC / 6 kV coil-contacts, 5.0 mm tall, 170 mW 5 V coil (1,2=COIL, 3=NC, 4=COM, 5=NO)"),
               ref="K1")
-    k1["8"] += v5
     k1["1"] += relay_coil_n
-    k1["3"] += relay_com
-    k1["6"] += relay_com
-    k1["4"] += relay_no
-    k1["5"] += relay_nc
+    k1["2"] += v5
+    k1["3"] += relay_nc
+    k1["4"] += relay_com
+    k1["5"] += relay_no
 
     # --- 5. IO3 (Geiger PULSE) & IO4 (meter pulse (dial reader / open collector)), same front-end as IO1/IO2.
     #        Explicit refs so the existing ones keep their numbers.

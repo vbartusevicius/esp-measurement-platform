@@ -375,6 +375,26 @@ def test_every_main_part_body_clears_the_case(solids):
             assert part.intersect(probe).Volume() < 1e-3, p["ref"]
 
 
+def test_isolation_barrier_rib_partitions_j1_and_j4_clear_of_pcb_and_parts(solids):
+    """v1.1 rev B: insulating barrier rib in base aligned with the main PCB milled slot
+    partitions J1 (SELV) from J4 (230 VAC) while staying >= 0.3 mm clear of the PCB and K1."""
+    base, cover = solids
+    barriers = be.isolation_barrier_bodies()
+    assert len(barriers) == 1
+    bb = barriers[0].val().BoundingBox()
+    j1, j4, k1 = _body("J1"), _body("J4"), _body("K1")
+    slab = ef.board_slab("main")
+    assert j4["z1"] + 2.0 < bb.zmin < bb.zmax < j1["z0"] - 2.0
+    assert bb.xmin - slab["x1"] >= 0.3
+    assert k1["y0"] - bb.ymax >= 0.3
+    # Solid inside base along the barrier mid-plane, and clear of cover
+    z_mid = (bb.zmin + bb.zmax) / 2
+    for x in (bb.xmin + 0.5, (bb.xmin + bb.xmax) / 2, bb.xmax - 0.5):
+        for y in (be.WALL + 1.0, (be.WALL + bb.ymax) / 2, bb.ymax - 0.5):
+            assert inside(base, x, y, z_mid), (x, y, z_mid)
+            assert not inside(cover, x, y, z_mid), (x, y, z_mid)
+
+
 # The release must ship the case this code builds
 
 

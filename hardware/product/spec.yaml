@@ -6,7 +6,7 @@
 
 product:
   name: ESP Measurement Platform
-  revision: A
+  revision: B
   release: v1
   status: draft-unvalidated
 
@@ -48,8 +48,8 @@ boards:
     z_front: 41.9
     max_outline: { width: 39.8, height: 77.4 }
     isolation:
-      # K1 (Omron G6B-2114P-US DC5: 3 kVAC / 6 kV coil-contacts, 230 VAC <= 2 A): 6.0 mm creepage + 1.6 mm milled slot
-      - { between: [SELV, RELAY], creepage_min: 6.0, bridged_by: [K1] }
+      # K1 (Hongfa HF41F/5-Z8S: VDE 0700/0631 Reinforced 4 kVAC / 6 kV coil-contacts, 6 A 250 VAC, 5.0 mm flat-pack): 8.0 mm creepage + 1.6 mm milled slot
+      - { between: [SELV, RELAY], creepage_min: 8.0, bridged_by: [K1] }
   ui:
     plane: parallel-to-front
     thickness: 1.2
@@ -81,7 +81,7 @@ terminals:
     pitch: 5.08
     type: screw, M2.5 in the top face, reached through holes in the case's right side (Degson DG127R-5.08-03P, IEC 250 V / 15 A)
     labels: ["COM", "NO", "NC"]  # quoted: YAML 1.1 reads a bare NO as false
-    rating: "230 VAC: 2 A resistive / 1.5 A inductive (cos phi 0.4) per Omron G6B-2114P (5 A 250 VAC rated, 3 kVAC / 6 kV coil-contacts); fuse the load circuit at <= 2 A"
+    rating: "230 VAC: 2 A resistive / 1.5 A inductive (cos phi 0.4) via Hongfa HF41F/5-Z8S (6 A 250 VAC rated, VDE 0700/0631 Reinforced 4 kVAC / 6 kV coil-contacts, 8.0 mm PCB creepage + milled slot); fuse the load circuit at <= 2 A"
   sensor_io:
     board: main
     shoulder: top
@@ -170,8 +170,8 @@ derived:
     relay_ctrl:
       pin: D8/GPIO19
       net: RELAY_MCU
-      note: Drives Omron G6B-2114P-US DC5 changeover relay (J4.1 COM, J4.2 NO, J4.3
-        NC; 230 VAC 2 A)
+      note: Drives Hongfa HF41F/5-Z8S reinforced SPDT relay (J4.1 COM, J4.2 NO, J4.3
+        NC; 230 VAC 2 A / 6 A rated)
     io3_pulse:
       pin: D9/GPIO20
       net: IO3_MCU

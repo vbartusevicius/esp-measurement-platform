@@ -2,12 +2,13 @@
 # 1-DIN case (39.8 x 77.4 mm, enclosure x -5.4..-4.2, y 1.8..79.2, z 2.1..41.9:
 # 0.2 mm clearance to the 77.8 mm inner cavity at both ends).
 #
-# 6.0 mm creepage + milled slot between SELV and the 230 VAC RELAY domain
-# (Omron G6B-2114P: 3 kVAC / 6 kV coil-contacts, coil pads 10.16 mm from the
-# contact pads); 2.5 mm between the relay nets themselves:
-#   - Bottom-left (x 0..14.8, y 0..30.8): J1 (GND, VIN+), K1 coil (pins 1 & 8 at x=14.0)
-#   - Milled air slot (x 15.8..17.4, y 1.0..26.8) + 6.6 mm copper keepout band
-#   - Bottom-right (x 18.0..39.8, y 0..25.0): K1 contacts (x=24.16: COM 3/6, x=31.78: NO 4 / NC 5) + J4 (COM, NO, NC)
+# 8.0 mm reinforced creepage + 1.6 mm milled slot between SELV and the 230 VAC
+# RELAY domain (Hongfa HF41F/5-Z8S flat-pack: VDE 0700/0631 Reinforced 4 kVAC /
+# 6 kV coil-contacts, 11.34 mm coil-to-contact pin pitch, 5.0 mm tall); 2.5 mm
+# between the relay nets themselves:
+#   - Bottom-left (x 0..15.5, y 0..31.0): J1 (GND, VIN+), K1 coil (pins 1 & 2 at x=10.40, 14.18, y=15.50)
+#   - Milled air slot (x 17.4..19.0, y 1.0..26.8) + >= 8.2 mm lateral / 11.3 mm vertical copper keepout band
+#   - Bottom-right (x 23.8..39.8, y 0..19.5): K1 contacts (y=15.50: NC 3 at 25.52, COM 4 at 30.56, NO 5 at 35.60) + J4 (COM, NO, NC)
 #   - Zero GND pour on In1.Cu anywhere near the RELAY domain or keepout band.
 # Only mechanical/enclosure-mated anchors are fixed here; all active ICs,
 # magnetics, discrete semiconductors, fuses and passives are placed
@@ -27,21 +28,21 @@ frame:
   domains: [SELV, RELAY]
   domain_regions:
     SELV:
-      - { x0: 0.0,  y0: 0.0,  x1: 15.0, y1: 31.5 }
-      - { x0: 0.0,  y0: 31.5, x1: 39.8, y1: 77.4 }
+      - { x0: 0.0,  y0: 0.0,  x1: 16.0, y1: 30.8 }
+      - { x0: 0.0,  y0: 30.8, x1: 39.8, y1: 77.4 }
     RELAY:
-      - { x0: 18.0, y0: 0.0,  x1: 39.8, y1: 25.0 }
+      - { x0: 22.4, y0: 0.0,  x1: 39.8, y1: 19.5 }
   isolators: [K1]
   power_nets: [VIN_RAW, VIN_FUSED, +24V_LOOP, +5V, +5V_XIAO, RELAY_NC, RELAY_COM, RELAY_NO]
   slots:
-    - { x0: 15.8, y0: 1.0,  x1: 17.4, y1: 26.8 }
+    - { x0: 18.0, y0: 1.0,  x1: 19.6, y1: 26.8 }
   copper_keepout:
-    - { x0: 15.0, y0: 0.5,  x1: 18.2, y1: 25.0 }
-    - { x0: 15.0, y0: 25.0, x1: 39.3, y1: 31.2 }
+    - { x0: 16.1, y0: 0.5,  x1: 22.4, y1: 19.5 }
+    - { x0: 16.1, y0: 19.5, x1: 39.3, y1: 30.6 }
   pours:
     - net: GND
       layers: [In1.Cu]
-      region: [[0.5, 0.5], [11.8, 0.5], [11.8, 31.5], [39.3, 31.5], [39.3, 76.9], [0.5, 76.9]]
+      region: [[0.5, 0.5], [12.2, 0.5], [12.2, 31.0], [39.3, 31.0], [39.3, 76.9], [0.5, 76.9]]
 
 heights:
   default: 1.2
@@ -52,7 +53,7 @@ heights:
   J5: 8.3
   J6: 8.3
   U3: 11.0
-  K1: 11.0
+  K1: 5.0
   Q1: 1.2
   F1: 1.6
   D1: 2.0
@@ -81,7 +82,7 @@ parts:
   # --- Mechanical & isolation-bridging anchors (locked: true) ---
   J1:  { x: 6.4,   y: 7.25,  rot: 0,   block: terminals_bottom, locked: true }
   J4:  { x: 30.8,  y: 3.0,   rot: 0,   block: terminals_bottom, locked: true }
-  K1:  { x: 22.89, y: 18.2,  rot: 0,   block: relay,            locked: true }
+  K1:  { x: 23.8,  y: 15.4,  rot: 0,   block: relay,            locked: true }
   J2:  { x: 31.10, y: 70.15, rot: 180, block: terminals_top,    locked: true }
   J5:  { x: 18.00, y: 70.15, rot: 180, block: terminals_top,    locked: true }
   J6:  { x: 6.65,  y: 70.15, rot: 180, block: terminals_top,    locked: true }

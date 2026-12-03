@@ -72,11 +72,29 @@ def make_bent_capacitor(name="CP_Radial_D10.0mm_P5.00mm_Horizontal_Bent", diamet
     print(f"  {name}: D{diameter} x {length} mm lying down -> {step_path.name}")
 
 
+def make_flat_relay(name="Relay_SPDT_Hongfa_HF41F_Flat", width=28.0, depth=15.0, height=5.0,
+                    courtyard_y=(-1.4, 15.0), body_y=(-0.25, 14.75)):
+    """Flat-pack slim relay lying on its side: body sits on one side of the
+    inline pin row. Centred on the footprint courtyard like the boxes (KiCad
+    model y is the footprint's -y, i.e. board y_up)."""
+    cy_courtyard = sum(courtyard_y) / 2
+    cy_body = sum(body_y) / 2
+    dy = cy_body - cy_courtyard
+    body = (cq.Workplane("XY")
+            .box(width, depth, height, centered=(True, True, False))
+            .translate((0, dy, 0)))
+    step_path = OUT_DIR / f"{name}.step"
+    cq.exporters.export(body, str(step_path))
+    print(f"  {name}: {width}x{depth}x{height} mm (dy={dy:+.2f}) -> {step_path.name}")
+    return step_path
+
+
 def main():
     print("Generating 3D box models:")
     for name, (w, d, h) in PARTS.items():
         make_box_model(name, w, d, h)
     make_bent_capacitor()
+    make_flat_relay()
     print(f"\nAll models saved to {OUT_DIR}")
 
 
