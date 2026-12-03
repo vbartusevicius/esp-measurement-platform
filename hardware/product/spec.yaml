@@ -25,7 +25,7 @@ din_envelope:
   rail: TS35
 
 enclosure:
-  material: PETG-or-ASA
+  material: PolyMax-PC-FR-or-PETG-V0   # UL94 V-0 required when J4 switches 230 VAC
   wall: 1.6
   min_clearance_to_pcb: 0.5
   shoulder_z: 44.0
@@ -34,7 +34,7 @@ enclosure:
 
 variants:
   v1:
-    description: "1 DIN (18 mm), vertical main board + front UI board, 10-pole top sensor bank (WAGO 2086 3.5 mm: J2 4P + J5 3P + J6 3P) + bottom 2-pole power (J1) and 3-pole SELV relay (J4)"
+    description: "1 DIN (18 mm), vertical main board + front UI board, 10-pole top sensor bank (WAGO 2086 3.5 mm: J2 4P + J5 3P + J6 3P) + bottom 2-pole power (J1) and 3-pole 230 VAC relay (J4)"
     modules: 1
     boards: [main, ui]            # in the enclosure, on one breakaway panel
     accessory_boards: [reader]    # separate orders, never on the panel: optical dial reader
@@ -48,7 +48,7 @@ boards:
     z_front: 41.9
     max_outline: { width: 39.8, height: 77.4 }
     isolation:
-      # functional spacing only: K1 (Omron G6S-2F) is a signal relay, SELV loads only
+      # K1 (Omron G6B-2114P-US DC5: 3 kVAC / 6 kV coil-contacts, 230 VAC <= 2 A): 6.0 mm creepage + 1.6 mm milled slot
       - { between: [SELV, RELAY], creepage_min: 6.0, bridged_by: [K1] }
   ui:
     plane: parallel-to-front

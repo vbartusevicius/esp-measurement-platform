@@ -57,7 +57,7 @@ class PulseMeterPlugin : public IPlugin, public IMqttContributor
 
         // Pulse edge at nowMs (the ISR passes millis()); edges closer than the
         // minimum gap to the last counted one are contact noise and ignored.
-        IRAM_ATTR void onPulse(unsigned long nowMs);
+        void onPulse(unsigned long nowMs);
 
         double totalLiters() const { return this->total; }
         float flowLitersPerMinute() const { return this->flow; }

@@ -74,7 +74,7 @@ void RadiationCounterPlugin::setup(HAL* hal, Settings* storage, Logger* logger, 
 
 IRAM_ATTR void RadiationCounterPlugin::onRadiationClick()
 {
-    this->clickCounter++;
+    this->clickCounter = this->clickCounter + 1;
     if (this->led) this->led->click();
 }
 

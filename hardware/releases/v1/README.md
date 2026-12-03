@@ -84,7 +84,7 @@ Every wire enters parallel to the board, through the top or bottom face of the c
 
 > **Mains safety:** installing this requires a qualified person and a closed distribution board.
 > - **Enclosure material:** print the enclosure in a flame-retardant filament (UL94 V-0, e.g. PC-FR or PETG-V0) when J4 carries mains. Plain PETG/ASA is not flame-rated.
-> - **Insulation:** the G6B's 3 kVAC / 6 kV coil–contact insulation plus the 8 mm PCB creepage is the barrier between 230 V and the SELV side. Omron does not market the G6B as "reinforced", and nothing here is a certified product.
+> - **Insulation:** the G6B's 3 kVAC / 6 kV coil–contact insulation plus the 6.0 mm PCB creepage (+ 1.6 mm milled slot) is the barrier between 230 V and the SELV side. Omron does not market the G6B as "reinforced", and nothing here is a certified product.
 
 ---
 
