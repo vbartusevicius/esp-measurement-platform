@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "hardware-product-os": {
+      "source": {
+        "source": "github",
+        "repo": "vbartusevicius/hardware-product-os"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "hardware-product-os@hardware-product-os": true
+  }
+}

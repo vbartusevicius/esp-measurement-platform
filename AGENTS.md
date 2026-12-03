@@ -8,15 +8,25 @@ its checks before you report the work as done.
 
 ### Check your change
 
-- Unit tests on the host: `pio test -e native` (CI runs them in `Dockerfile.test`).
-- Firmware build, in the container CI uses (PlatformIO 6.1.19 pinned). Build the image once:
-  `docker build -f Dockerfile.firmware -t esp-firmware .`
-  Then build:
-  `docker run --rm -v "$PWD":/project -v esp-pio:/root/.platformio -e PLATFORMIO_BUILD_DIR=/tmp/build esp-firmware "pio run -e xiao_c6"`
-  Keep `PLATFORMIO_BUILD_DIR` so container objects don't end up in the host's `.pio/`.
-- Unused includes: `docker run ... esp-firmware "bash tools/check_includes.sh"`.
-- Web UI without hardware: `python3 tools/webui_mock.py`, then `http://127.0.0.1:8790/?sensor=<scenario>`
+All firmware checks run in Docker (`compose.yaml` profiles `firmware` and `test`; nothing is installed on the host
+except Docker itself):
+
+- Unit tests, containerized (CI builds the same image with `docker build -f Dockerfile.test`):
+  `docker compose --profile test run --rm -T test "pio test -e native"`
+  (build the image once: `docker compose --profile test build test`).
+- Firmware build (PlatformIO 6.1.19 pinned in `Dockerfile.firmware`):
+  `docker compose --profile firmware build firmware` once, then
+  `docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"`.
+  The service mounts `.:/project`, keeps the PlatformIO package cache in the named volume `esp-pio`
+  and sets `PLATFORMIO_BUILD_DIR=/tmp/build` so container objects never end up in the host's `.pio/`.
+- Unused includes: `docker compose --profile firmware run --rm -T firmware "bash tools/check_includes.sh"`.
+- Python tooling tests (packager etc.): `docker compose --profile firmware run --rm -T firmware "python3 -m unittest discover -s tools -p 'test_*.py' -v"`.
+- Web UI without hardware:
+  `docker compose --profile firmware run --rm --service-ports firmware "python3 tools/webui_mock.py"`, then
+  `http://127.0.0.1:8790/?sensor=<scenario>`
   (scenario names are the keys of `SCENARIOS` in `tools/webui_mock.py`; `house` / `house-alarm` run several sensors).
+- The only host-side commands allowed are physical USB serial flashing (`esptool.py` / `pio run -t upload`) and
+  real bench instruments — everything else runs in a container.
 
 ### Where code goes
 

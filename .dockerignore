@@ -1,0 +1,32 @@
+# Build context hygiene: keep `docker build` contexts small and reproducible.
+# tools/version.py falls back to "dev" without git, so .git is safe to exclude.
+
+.git
+.github
+.cache
+.pio
+.pytest_cache
+.vscode
+.claude
+
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+**/*.kicad_prl
+
+# Generated / large artifacts (mounted at runtime when needed, never needed
+# inside Dockerfile.test / Dockerfile.firmware build contexts)
+hardware/build
+hardware/releases
+mechanical/build
+dist
+doc/images
+compile_commands.json
+skidl_REPL*
+.clangd
+
+# Container definitions themselves (docker/ must stay: eda build COPYs
+# docker/eda/fix_fp_lib_table.py)
+Dockerfile.*
+compose.yaml
+.dockerignore

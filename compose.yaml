@@ -1,5 +1,13 @@
-# Containerized EDA (SKiDL + KiCad 10 + fastroute) and CAD (CadQuery + VTK)
-# toolchain for the 1-DIN Universal Sensor Node and plugin enclosures.
+# Containerized toolchains for the 1-DIN Universal Sensor Node.
+#
+#   hardware:  eda (SKiDL + KiCad 10 + fastroute) and cad (CadQuery + VTK)
+#   firmware:  PlatformIO build (pio run -e xiao_c6) and firmware tooling
+#   test:      native unit tests (pio test -e native)
+#
+# Every service mounts the repo and runs through `bash -c`, so commands can be
+# passed as a single string, e.g.
+#   docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"
+# or via scripts/drun.py:  drun.py firmware pio run -e xiao_c6
 services:
   eda:
     profiles: ["hardware"]
@@ -7,6 +15,7 @@ services:
     build:
       context: .
       dockerfile: docker/eda/Dockerfile
+    entrypoint: ["/bin/bash", "-c"]
     volumes: [".:/work"]
     working_dir: /work
 
@@ -16,5 +25,46 @@ services:
     build:
       context: .
       dockerfile: docker/cad/Dockerfile
+    entrypoint: ["/bin/bash", "-c"]
     volumes: [".:/work"]
     working_dir: /work
+
+  # Firmware build + host-side firmware tooling (check_includes.sh, webui_mock,
+  # package_release). Same image CI builds with `docker build -f Dockerfile.firmware`.
+  firmware:
+    profiles: ["firmware"]
+    image: esp-firmware
+    build:
+      context: .
+      dockerfile: Dockerfile.firmware
+    entrypoint: ["/bin/bash", "-c"]
+    environment:
+      # Keep container objects out of the host's .pio/
+      PLATFORMIO_BUILD_DIR: /tmp/build
+      WEBUI_MOCK_HOST: 0.0.0.0
+    volumes:
+      - ".:/project"
+      - "esp-pio:/root/.platformio"   # cached packages/toolchains across runs
+    working_dir: /project
+    ports:
+      - "127.0.0.1:8790:8790"        # tools/webui_mock.py (use --service-ports with `run`)
+
+  # Native unit tests. CI still builds this directly with
+  # `docker build -f Dockerfile.test`; the compose service mounts the repo and
+  # shares the PlatformIO cache volume so `pio test -e native` works the same.
+  test:
+    profiles: ["test"]
+    image: esp-tests
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    entrypoint: ["/bin/bash", "-c"]
+    environment:
+      PLATFORMIO_BUILD_DIR: /tmp/build
+    volumes:
+      - ".:/project"
+      - "esp-pio:/root/.platformio"
+    working_dir: /project
+
+volumes:
+  esp-pio:

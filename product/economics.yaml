@@ -1,0 +1,64 @@
+# Commercial unit-economics ledger for ESP Measurement Platform (v1: main + ui; reader optional accessory)
+# All figures marked (est.) until refreshed by /hardware-product-os:bom-cost-down or live quotes.
+currency: EUR
+vat_rate_lt: 0.21
+last_updated: "2026-12-03"
+confidence: estimated
+
+bom_snapshot:
+  source_files:
+    - "hardware/releases/v1/order_lcsc.csv"
+    - "hardware/product/spec.yaml"
+  boards_per_unit: 2 # main + ui on breakaway panel (reader is separate accessory SKU)
+  smt_unique_lines: 40 # across main + ui + reader
+  hand_fit_highlights: "XIAO ESP32-C6, OLED JLX12864OLED-S096W, 8P FFC cable, 1x7 sockets, Omron G6B-2114P-US relay"
+  enclosure_process: "3D-printed 1-DIN or wall-box (must be UL94 V-0 if 230 VAC mains relay is sold commercially)"
+
+target_retail_ex_vat_eur: 89.00 # Base 1-DIN sensor node excl. external probes (~EUR 107.69 incl. 21% VAT, est.)
+target_channel: "Direct EU + Tindie / Home Assistant community"
+platform_fee_pct: 8.0 # (est.)
+
+fixed_nre_est_eur:
+  evt_dvt_prototypes: 600
+  precompliance_selv_sku: 1000
+  accredited_emc_red_selv: 3800
+  additional_lvd_safety_if_230vac_retained: 5000 # Strongly favors SELV-only v1 SKU first
+
+tiers:
+  qty_5:
+    pcb_smt_parts_eur: 20.00 # main+ui panel (est.)
+    jlc_setup_and_feeders_amortized_eur: 18.00 # (est.)
+    hand_fit_parts_eur: 16.50 # XIAO + OLED + FFC + relay + sockets (est.)
+    enclosure_eur: 14.00 # 1-DIN printed case (est.)
+    packaging_and_freight_eur: 6.50 # (est.)
+    assembly_and_test_labor_eur: 15.00 # 30 min incl. OLED FPC fold & 2-board assembly (est.)
+    yield_scrap_eur: 5.00 # (est.)
+    landed_cogs_eur: 95.00
+    gross_margin_pct: -6.7
+
+  qty_50:
+    pcb_smt_parts_eur: 14.00 # (est.)
+    jlc_setup_and_feeders_amortized_eur: 2.50 # (est.)
+    hand_fit_parts_eur: 13.00 # (est.)
+    enclosure_eur: 8.50 # (est.)
+    packaging_and_freight_eur: 4.00 # (est.)
+    assembly_and_test_labor_eur: 9.50 # 19 min (est.)
+    yield_scrap_eur: 3.00 # (est.)
+    landed_cogs_eur: 54.50
+    gross_margin_pct: 38.8 # Below 55% target due to 2-board + OLED hand-fold labor
+
+  qty_500:
+    pcb_smt_parts_eur: 10.50 # (est. with bare ESP32-C6 SMT)
+    jlc_setup_and_feeders_amortized_eur: 0.40 # (est.)
+    hand_fit_parts_eur: 5.50 # OLED + FFC + SELV relay (est.)
+    enclosure_eur: 3.80 # Standard 1-DIN shell (est.)
+    packaging_and_freight_eur: 2.50 # (est.)
+    assembly_and_test_labor_eur: 4.00 # 8 min (est.)
+    yield_scrap_eur: 1.30 # (est.)
+    landed_cogs_eur: 28.00
+    gross_margin_pct: 68.5
+
+cost_down_levers:
+  - "Launch SELV-only (24 V DC dry-contact) commercial SKU first to avoid EUR 5k+ LVD/V-0 certification wall"
+  - "Evaluate headless (no OLED/UI board) industrial DIN SKU to cut ~EUR 10 parts + ~10 min assembly labor"
+  - "Sell calibrated sensor bundles (4-20 mA pressure, optical water reader) as high-margin accessories"

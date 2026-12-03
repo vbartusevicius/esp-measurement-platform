@@ -1,0 +1,71 @@
+product_name: ESP Measurement Platform
+repo: esp-measurement-platform
+active_variant: v1
+portfolio_priority: 3
+commercial_role: "Modular 1-DIN Home Assistant sensor hub; requires SELV-only v1 SKU decision to avoid 230 VAC LVD compliance wall"
+
+stage: P2_EVT_COMPLIANCE_SPLIT_NEEDED
+physical_units_built: 0
+units_sold: 0
+last_pulse_date: "2026-12-03"
+
+next_action: "Run /hardware-product-os:compliance-dossier to decide SELV-only vs 230 VAC relay SKU, then run /hardware-product-os:gate-review v1 (including existing mesh_audit.py & enclosure_fit_audit.py)"
+
+open_blockers:
+  - "Onboard 230 VAC relay (Omron G6B-2114P-US) triggers EU LVD safety compliance, UL94 V-0 enclosure, and mains liability if sold commercially"
+  - "0 physical v1 boards built or tested; xiao_c6 firmware untested on hardware (OLED rotation, ADC ladder, 120 ohm shunt scaling, relay)"
+  - "Multi-board assembly friction (main + ui + reader + hand-folded OLED FPC + FFC Type A/B fold) increases labor & yield risk"
+  - "Optical dial reader IR contrast through real water-meter glass is unproven on bench"
+
+gates:
+  P0_DIGITAL_TWIN:
+    status: PASS
+    criteria:
+      - item: "main, ui, reader boards DRC 0/0 + OR-Tools CP-SAT + fastroute + octilinear smoothing"
+        status: PASS
+        evidence: "hardware/releases/v1/"
+      - item: "Independent pinout chirality & physical-copper ngspice gates"
+        status: PASS
+        evidence: "hardware/tests/test_pinout_chirality_polarity.py, hardware/tests/test_spice_copper.py"
+      - item: "DIN + wall-box + dial-reader CadQuery enclosures & print-rule tests"
+        status: PASS
+        evidence: "mechanical/tests/"
+      - item: "All-5-sensor SensorHub firmware native tests + xiao_c6 build"
+        status: PASS
+        evidence: "test/"
+
+  P2_EVT_PROTO:
+    status: OPEN
+    criteria:
+      - item: "Commercial SKU scope decided (SELV-only dry-contact v1 vs certified 230 VAC)"
+        status: OPEN
+        evidence: null
+      - item: "Fresh /gate-review v1 == GO (including mesh_audit.py & enclosure_fit_audit.py)"
+        status: OPEN
+        evidence: null
+      - item: "5 EVT units assembled + xiao_c6 firmware, OLED, 4-20 mA, 0-10 V & optical reader validated in bench/results/"
+        status: OPEN
+        evidence: null
+
+  P3_DVT_AND_PILOT:
+    status: NOT_STARTED
+    criteria:
+      - item: "EU compliance dossier (RED/EMC/RoHS/WEEE/GPSR + LVD if mains retained) complete"
+        status: OPEN
+        evidence: null
+      - item: "BOM + assembly cost-down hits >= 55% gross margin at qty 100"
+        status: OPEN
+        evidence: null
+
+reviews:
+  - date: "2026-12-03"
+    stage: P2_EVT_COMPLIANCE_SPLIT_NEEDED
+    variant: v1
+    verdict: "CONDITIONAL-FIX (EVT) / NO-GO (Commercial 230VAC)"
+    file: "product/reviews/gate-P2_EVT-2026-12-03.md"
+compliance_dossiers:
+  - "product/compliance/dossier-2026-12-03.md"
+bench_plans:
+  - "bench/bringup-v1.md"
+orders: []
+bench_results: []

@@ -573,6 +573,7 @@ def ticker():
 
 
 if __name__ == '__main__':
+    host = os.environ.get('WEBUI_MOCK_HOST', '127.0.0.1')
     threading.Thread(target=ticker, daemon=True).start()
     print(f'Mock device on http://127.0.0.1:{PORT}/?sensor=house', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+    ThreadingHTTPServer((host, PORT), Handler).serve_forever()
