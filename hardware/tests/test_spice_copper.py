@@ -682,6 +682,7 @@ def build_board_subdeck(
             "SS36": "D_SS36",
             "SS34": "D_SS34",
             "B5819W": "D_B5819W",
+            "B5819W SL": "D_B5819W",
             "SMAJ30A": "D_SMAJ30A",
             "MMSZ5V6T1G": "D_Z5V6",
             "NCD0805R1": "D_LED_RED",

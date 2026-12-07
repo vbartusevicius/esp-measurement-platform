@@ -91,6 +91,39 @@
         "1": "1"
       }
     },
+    "C149504": {
+      "record": {
+        "componentModelEn": "0805W8F1003T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2205312316_UNI-ROYAL-Uniroyal-Elec-0805W8F1003T5E_C149504.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C149504",
+            "attribute_value_name": "100kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
     "C15850": {
       "record": {
         "componentModelEn": "CL21A106KAYNNNE",
@@ -645,6 +678,44 @@
         "2": "A"
       }
     },
+    "C28323": {
+      "record": {
+        "componentModelEn": "CL21B105KBFNNNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B105KBFNNNE_C28323.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C28323",
+            "attribute_value_name": "50V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C28323",
+            "attribute_value_name": "1uF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      }
+    },
     "C2856797": {
       "record": {
         "componentModelEn": "FPC-05F-8PH20",
@@ -975,57 +1046,6 @@
         "5": "VCC+"
       }
     },
-    "C397217": {
-      "record": {
-        "componentModelEn": "G6B-2114P-US DC5",
-        "componentBrandEn": "Omron Electronics",
-        "componentSpecificationEn": "Plugin",
-        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2211282230_Omron-Electronics-G6B-2114P-US-DC5_C397217.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "RELAY-TH_G6B-2214P-1-US-DCXX",
-      "pads": [
-        [
-          "5",
-          8.89,
-          3.81
-        ],
-        [
-          "4",
-          8.89,
-          -3.81
-        ],
-        [
-          "6",
-          1.27,
-          3.81
-        ],
-        [
-          "3",
-          1.27,
-          -3.81
-        ],
-        [
-          "8",
-          -8.89,
-          3.81
-        ],
-        [
-          "1",
-          -8.89,
-          -3.81
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "3": "3",
-        "4": "4",
-        "5": "5",
-        "6": "6",
-        "8": "8"
-      }
-    },
     "C41432860": {
       "record": {
         "componentModelEn": "HF41F/5-Z8S",
@@ -1251,33 +1271,6 @@
         "1": "1"
       }
     },
-    "C64885": {
-      "record": {
-        "componentModelEn": "B5819W",
-        "componentBrandEn": "MDD(Microdiode Semiconductor)",
-        "componentSpecificationEn": "SOD-123",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407291648_MDD-Microdiode-Semiconductor-B5819W_C64885.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "SOD-123_L2.8-W1.8-LS3.7-RD",
-      "pads": [
-        [
-          "2",
-          1.6924020000000028,
-          -0.0
-        ],
-        [
-          "1",
-          -1.6924020000000028,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "2": "A",
-        "1": "K"
-      }
-    },
     "C699499": {
       "record": {
         "componentModelEn": "DG127R-5.08-03P-14-00A(H)",
@@ -1425,6 +1418,33 @@
       "pin_names": {
         "2": "+",
         "1": "-"
+      }
+    },
+    "C8598": {
+      "record": {
+        "componentModelEn": "B5819W SL",
+        "componentBrandEn": "Jiangsu Changjing Electronics Technology Co., Ltd.",
+        "componentSpecificationEn": "SOD-123",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--B5819W-SL_C8598.pdf",
+        "componentLibraryType": "base",
+        "attributes": []
+      },
+      "footprint": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
+      "pads": [
+        [
+          "2",
+          1.700021999999996,
+          -0.0
+        ],
+        [
+          "1",
+          -1.700021999999996,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "-",
+        "2": "+"
       }
     },
     "C8678": {
