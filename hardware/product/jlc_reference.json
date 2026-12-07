@@ -249,6 +249,39 @@
         "1": "1"
       }
     },
+    "C17470": {
+      "record": {
+        "componentModelEn": "0805W8F1503T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F1503T5E_C17470.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17470",
+            "attribute_value_name": "150kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
     "C17513": {
       "record": {
         "componentModelEn": "0805W8F1001T5E",
@@ -348,6 +381,39 @@
         "1": "1"
       }
     },
+    "C17593": {
+      "record": {
+        "componentModelEn": "0805W8F2702T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F2702T5E_C17593.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17593",
+            "attribute_value_name": "27kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
     "C17630": {
       "record": {
         "componentModelEn": "0805W8F3300T5E",
@@ -426,6 +492,39 @@
             "attribute_name_en": "Resistance",
             "component_code": "C17673",
             "attribute_value_name": "4.7kΩ"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      }
+    },
+    "C17709": {
+      "record": {
+        "componentModelEn": "0805W8F4703T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F4703T5E_C17709.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17709",
+            "attribute_value_name": "470kΩ"
           }
         ]
       },
@@ -1472,77 +1571,6 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
-    },
-    "C91185": {
-      "record": {
-        "componentModelEn": "CC0805KKX7R9BB105",
-        "componentBrandEn": "YAGEO",
-        "componentSpecificationEn": "0805",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2409272231_YAGEO-CC0805KKX7R9BB105_C91185.pdf",
-        "componentLibraryType": "expand",
-        "attributes": [
-          {
-            "attribute_name_en": "Voltage Rating",
-            "component_code": "C91185",
-            "attribute_value_name": "50V"
-          },
-          {
-            "attribute_name_en": "Capacitance",
-            "component_code": "C91185",
-            "attribute_value_name": "1uF"
-          }
-        ]
-      },
-      "footprint": "C0805",
-      "pads": [
-        [
-          "2",
-          0.9999979999999742,
-          -0.0
-        ],
-        [
-          "1",
-          -0.9999979999999742,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2"
-      }
-    },
-    "C96346": {
-      "record": {
-        "componentModelEn": "RC0805FR-07100KL",
-        "componentBrandEn": "YAGEO",
-        "componentSpecificationEn": "0805",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2412232102_YAGEO-RC0805FR-07100KL_C96346.pdf",
-        "componentLibraryType": "expand",
-        "attributes": [
-          {
-            "attribute_name_en": "Resistance",
-            "component_code": "C96346",
-            "attribute_value_name": "100kΩ"
-          }
-        ]
-      },
-      "footprint": "R0805_NEW",
-      "pads": [
-        [
-          "1",
-          -0.9662160000000222,
-          -0.0
-        ],
-        [
-          "2",
-          0.9662160000000222,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "2": "2",
-        "1": "1"
       }
     },
     "C9900124963": {

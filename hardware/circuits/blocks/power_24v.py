@@ -98,11 +98,11 @@ def build(gnd):
     l1[2] += v5
     power_flag(v5)
 
-    # FB divider: VOUT = 0.765 V * (1 + 56k / 10k) = 5.05 V
-    r_fb_top = res("56k", src(source="SCT2601 FB top: 5.05 V output"))
+    # FB divider: VOUT = 0.765 V * (1 + 150k / 27k) = 5.015 V (100% JLCPCB Basic)
+    r_fb_top = res("150k", src(source="SCT2601 FB top: 5.015 V output"))
     r_fb_top[1] += v5
     r_fb_top[2] += u1["FB"]
-    r_fb_bot = res("10k", src(source="SCT2601 FB bottom"))
+    r_fb_bot = res("27k", src(source="SCT2601 FB bottom"))
     r_fb_bot[1] += u1["FB"]
     r_fb_bot[2] += gnd
 

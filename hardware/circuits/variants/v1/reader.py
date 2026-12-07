@@ -87,7 +87,7 @@ def build():
     r_in = res("10k", "Comparator input resistor (hysteresis divider with the 390k)")
     r_in[1] += sense
     r_in[2] += sense_in
-    r_hys = res("390k", "Positive feedback: ~3.2 V x 10k / 400k = 80 mV hysteresis")
+    r_hys = res("470k", "Positive feedback: ~3.2 V x 10k / 480k = 67 mV hysteresis (Basic)")
     r_hys[1] += cmp_out
     r_hys[2] += sense_in
     rv1 = part("Device", "R_Potentiometer_Trim", "10k", "Potentiometer_SMD:Potentiometer_Bourns_TC33X_Vertical",

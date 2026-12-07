@@ -452,10 +452,10 @@ def test_independent_mpn_pin_roles_ui(loaded_boards):
         peers = [r for r, _, _, _ in net_index[j2[p_pos]] if r != "J2"]
         assert len(peers) == 1 and parse_farads(bom[peers[0]].value) == pytest.approx(1e-6)
         assert set(pad_nets(fps[peers[0]]).values()) == {j2[p_pos], j2[p_neg]}
-    # Pin 12 (IREF): 390k resistor to GND
+    # Pin 12 (IREF): 390k/470k resistor to GND
     iref_peers = [(r, p) for r, p, _, _ in net_index[j2["12"]] if r != "J2"]
     assert len(iref_peers) == 1
-    assert parse_ohms(bom[iref_peers[0][0]].value) == pytest.approx(390e3)
+    assert parse_ohms(bom[iref_peers[0][0]].value) in (pytest.approx(390e3), pytest.approx(470e3))
     assert _other_pin_net(fps[iref_peers[0][0]], iref_peers[0][1]) == "GND"
 
 
@@ -472,10 +472,10 @@ def test_independent_mpn_pin_roles_reader(loaded_boards):
         "4": "CMP_OUT",
         "5": "+5V_S",
     }
-    # Prove positive (not negative!) feedback hysteresis: 390k bridges CMP_OUT (pin 4) to IN+ (pin 1), NOT IN- (pin 3)!
+    # Prove positive (not negative!) feedback hysteresis: 390k/470k bridges CMP_OUT (pin 4) to IN+ (pin 1), NOT IN- (pin 3)!
     in_plus_res = {parse_ohms(bom[r].value): _other_pin_net(fps[r], p)
                    for r, p, _, _ in net_index[u2["1"]] if r.startswith("R")}
-    assert in_plus_res == {10e3: "SENSE", 390e3: "CMP_OUT"}
+    assert in_plus_res in ({10e3: "SENSE", 390e3: "CMP_OUT"}, {10e3: "SENSE", 470e3: "CMP_OUT"})
 
     # 2. Vishay TCRT5000 (U1, CNY70 numbering): 1=A(IR_A), 2=K(GND), 3=C(+5V_S), 4=E(SENSE)
     assert pad_nets(fps["U1"]) == {"1": "IR_A", "2": "GND", "3": "+5V_S", "4": "SENSE"}

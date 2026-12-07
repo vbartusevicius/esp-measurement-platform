@@ -114,7 +114,7 @@ def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled, butto
         c_fly2 = cap("1u 50V", src(source="SSD1312 C2P-C2N charge-pump flying cap"))
         c_fly2[1] += c2p
         c_fly2[2] += c2n
-        r_iref = res("390k", src(source="SSD1312 IREF segment current reference (390k to GND)"))
+        r_iref = res("470k", src(source="SSD1312 IREF segment current reference (470k Basic to GND)"))
         r_iref[1] += iref
         r_iref[2] += gnd
         c_vcomh = cap("1u 50V", src(source="SSD1312 VCOMH deselect decoupling cap"))
