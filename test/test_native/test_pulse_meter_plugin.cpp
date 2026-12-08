@@ -218,3 +218,35 @@ TEST_F(PulseMeterPluginTest, OledDiagnosticsShowTheLastPulseAgeAndThePeakFlow)
     EXPECT_NEAR(after.details[1].value.toFloat(), 10.0f, 0.6f);
     EXPECT_EQ(after.lines[0].value, String("0.0m3"));
 }
+
+TEST_F(PulseMeterPluginTest, StatsExposeLeakBaselinePeakPaceGasEnergyAndChartUnit)
+{
+    storage.saveParameter(PulseMeterPlugin::PARAM_MEDIUM, String("gas"));
+    start("1");
+    EXPECT_STREQ(plugin.getChartUnit(), "L");
+
+    // 4 consecutive 15-min slots with continuous 2 L floor + one 10 L peak burst
+    for (int slot = 0; slot < 4; slot++) {
+        const unsigned long base = (unsigned long)slot * 15UL * MIN + MIN;
+        const int pulses = (slot == 1) ? 10 : 2;
+        for (int p = 0; p < pulses; p++) pulseAt(base + (unsigned long)p * 5000UL);
+    }
+    runUntil(3UL * 15UL * MIN + 5UL * MIN);
+
+    std::vector<StatEntry> stats;
+    plugin.getStats(stats);
+    auto findStat = [&](const char* key) -> float {
+        for (const StatEntry& s : stats) if (String(s.key) == String(key)) return s.numericValue;
+        return -999.0f;
+    };
+
+    EXPECT_FLOAT_EQ(findStat("quiet_slots"), 0.0f);
+    EXPECT_FLOAT_EQ(findStat("total_slots"), 4.0f);
+    EXPECT_NEAR(findStat("min_floor_lph"), 8.0f, 0.1f);
+    EXPECT_NEAR(findStat("peak_bar_l"), 10.0f, 0.1f);
+    EXPECT_NEAR(findStat("peak_bar_age_s"), 1800.0f, 1.0f);
+    EXPECT_NEAR(findStat("active_pct"), 100.0f, 0.1f);
+    EXPECT_NEAR(findStat("pace_30d_m3"), (16.0f / 1000.0f) * 30.0f, 0.01f);
+    EXPECT_NEAR(findStat("energy_24h_kwh"), (16.0f / 1000.0f) * 10.55f, 0.01f);
+    EXPECT_GE(findStat("last_pulse_s"), 200.0f);
+}

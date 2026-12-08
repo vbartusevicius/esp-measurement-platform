@@ -1,4 +1,5 @@
 #include "AnalogVoltagePlugin.h"
+#include <cmath>
 #include <cstring>
 #include "AnalogVoltageConverter.h"
 #include "HAL.h"
@@ -37,10 +38,25 @@ void AnalogVoltagePlugin::setup(HAL* hal, Settings* storage, Logger* logger, Led
     this->samplingIntervalSec = interval < 1 ? 1 : interval;
 
     this->sampled = false;
+    this->recentCount = 0;
+    this->recentHead = 0;
     this->trend.reset();
     this->extremes.reset();
     this->history.reset();
     this->hal->pinMode(INPUT_PIN, INPUT);
+}
+
+void AnalogVoltagePlugin::pushRecent(float val, unsigned long now)
+{
+    this->recent[this->recentHead] = {val, now};
+    this->recentHead = (this->recentHead + 1) % RECENT_CAPACITY;
+    if (this->recentCount < RECENT_CAPACITY) this->recentCount++;
+}
+
+const AnalogVoltagePlugin::Sample& AnalogVoltagePlugin::recentAt(int idx) const
+{
+    const int start = (this->recentHead - this->recentCount + RECENT_CAPACITY) % RECENT_CAPACITY;
+    return this->recent[(start + idx) % RECENT_CAPACITY];
 }
 
 void AnalogVoltagePlugin::loop()
@@ -54,6 +70,7 @@ void AnalogVoltagePlugin::loop()
 
     if (this->sensorConnected) {
         const unsigned long now = this->hal->millis();
+        this->pushRecent(this->value, now);
         this->trend.add(this->value, now);
         this->extremes.update(this->value, now);
         this->history.add(this->value, now);
@@ -79,6 +96,79 @@ void AnalogVoltagePlugin::getStats(std::vector<StatEntry>& entries) const
     entries.push_back({"value", "Value", String(this->value, this->decimals) + " " + this->unit, this->value});
     entries.push_back({"voltage", "Input", String(this->inputVolts, 3) + " V", this->inputVolts});
     entries.push_back({"sensor", "Sensor", this->sensorConnected ? "Connected" : "Disconnected", this->sensorConnected ? 1.0f : 0.0f});
+
+    if (this->recentCount < 2) return;
+    const int n = this->recentCount;
+    const int tailN = n < 6 ? n : 6;
+    const Sample& tailStart = this->recentAt(n - tailN);
+    const Sample& tailEnd = this->recentAt(n - 1);
+    const unsigned long dtMs = tailEnd.ms - tailStart.ms;
+    if (dtMs > 0) {
+        const float ratePerMin = (tailEnd.value - tailStart.value) * 60000.0f / (float)dtMs;
+        entries.push_back({"rate_per_min", "Rate", String(ratePerMin, 2) + " " + this->unit + "/min", ratePerMin});
+    }
+    if (n < 4) return;
+
+    float minV = this->recentAt(0).value, maxV = minV, sum = 0.0f;
+    for (int i = 0; i < n; i++) {
+        const float v = this->recentAt(i).value;
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+        sum += v;
+    }
+    const float mean = sum / (float)n;
+    float var = 0.0f;
+    for (int i = 0; i < n; i++) {
+        const float d = this->recentAt(i).value - mean;
+        var += d * d;
+    }
+    const float sigma = sqrtf(var / (float)n);
+    entries.push_back({"sigma", "Stability", String(sigma, 2) + " " + this->unit, sigma});
+
+    const float span = maxV - minV;
+    if (span < 0.4f) return;
+
+    const float hyst = (span * 0.28f) > 0.25f ? (span * 0.28f) : 0.25f;
+    int dir = 0;
+    float extVal = this->recentAt(0).value;
+    unsigned long extMs = this->recentAt(0).ms;
+    std::vector<Sample> lows, highs;
+    for (int i = 1; i < n; i++) {
+        const Sample& s = this->recentAt(i);
+        if (dir == 0) {
+            if (s.value - extVal >= hyst) { lows.push_back({extVal, extMs}); dir = 1; extVal = s.value; extMs = s.ms; }
+            else if (extVal - s.value >= hyst) { highs.push_back({extVal, extMs}); dir = -1; extVal = s.value; extMs = s.ms; }
+            else if (s.value < extVal) { extVal = s.value; extMs = s.ms; }
+        } else if (dir == 1) {
+            if (s.value > extVal) { extVal = s.value; extMs = s.ms; }
+            else if (extVal - s.value >= hyst) { highs.push_back({extVal, extMs}); dir = -1; extVal = s.value; extMs = s.ms; }
+        } else {
+            if (s.value < extVal) { extVal = s.value; extMs = s.ms; }
+            else if (s.value - extVal >= hyst) { lows.push_back({extVal, extMs}); dir = 1; extVal = s.value; extMs = s.ms; }
+        }
+    }
+    if (lows.empty() || highs.empty()) return;
+
+    float cutIn = 0.0f, cutOut = 0.0f;
+    for (const Sample& s : lows) cutIn += s.value;
+    for (const Sample& s : highs) cutOut += s.value;
+    cutIn /= (float)lows.size();
+    cutOut /= (float)highs.size();
+    entries.push_back({"cycle_cut_in", "Cut-In", String(cutIn, this->decimals) + " " + this->unit, cutIn});
+    entries.push_back({"cycle_cut_out", "Cut-Out", String(cutOut, this->decimals) + " " + this->unit, cutOut});
+
+    const std::vector<Sample>& refs = highs.size() >= 2 ? highs : lows;
+    if (refs.size() >= 2) {
+        const float periodSec = (float)(refs.back().ms - refs.front().ms) / (float)((refs.size() - 1) * 1000UL);
+        entries.push_back({"cycle_period_s", "Cycle Period", String(periodSec, 0) + " s", periodSec});
+    }
+    for (const Sample& h : highs) {
+        if (h.ms > lows.front().ms) {
+            const float fillSec = (float)(h.ms - lows.front().ms) / 1000.0f;
+            entries.push_back({"cycle_fill_s", "Fill Time", String(fillSec, 0) + " s", fillSec});
+            break;
+        }
+    }
 }
 
 bool AnalogVoltagePlugin::getScreen(ScreenModel& model) const

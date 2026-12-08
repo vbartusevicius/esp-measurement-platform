@@ -1,5 +1,6 @@
 #include "PulseMeterPlugin.h"
 #include <cstdlib>
+#include <cstring>
 #include "HAL.h"
 #include "LedController.h"
 #include "Logger.h"
@@ -201,6 +202,50 @@ void PulseMeterPlugin::getStats(std::vector<StatEntry>& entries) const
     entries.push_back({"pulses", "Pulses since Start", String(this->pulseCount), (float)this->pulseCount});
     entries.push_back({"liters_per_pulse", "Litres per Pulse", String(this->litersPerPulse, 1) + " L", this->litersPerPulse});
     if (this->leak()) entries.push_back({"leak", "Leak", "CONTINUOUS FLOW", 1.0f});
+
+    const float pace30 = (usage / 1000.0f) * 30.0f;
+    entries.push_back({"pace_30d_m3", "30-Day Pace", String(pace30, 1) + " m\xC2\xB3", pace30});
+    if (this->anyPulse) {
+        const float lastSec = (float)((this->hal->millis() - this->lastPulseMs) / 1000UL);
+        entries.push_back({"last_pulse_s", "Last Pulse", String((unsigned long)lastSec) + " s", lastSec});
+    }
+
+    const long barNow = (long)(this->hal->millis() / HISTORY_BAR_MS);
+    const long firstSlot = barNow - HISTORY_BARS + 1 > 0 ? barNow - HISTORY_BARS + 1 : 0;
+    int totalSlots = 0, quietSlots = 0;
+    float minBar = -1.0f, peakBar = 0.0f;
+    long peakSlot = barNow;
+    for (long slot = firstSlot; slot <= barNow; slot++) {
+        const int idx = (int)(slot % HISTORY_BARS);
+        const float v = this->barSlot[idx] == slot ? this->barLiters[idx] : 0.0f;
+        totalSlots++;
+        if (v <= 0.05f) quietSlots++;
+        if (minBar < 0.0f || v < minBar) minBar = v;
+        if (v >= peakBar) { peakBar = v; peakSlot = slot; }
+    }
+    if (totalSlots > 0) {
+        entries.push_back({"quiet_slots", "Quiet Slots", String(quietSlots), (float)quietSlots});
+        entries.push_back({"total_slots", "Total Slots", String(totalSlots), (float)totalSlots});
+        const float activePct = (float)(totalSlots - quietSlots) * 100.0f / (float)totalSlots;
+        entries.push_back({"active_pct", "Active Duty", String(activePct, 0) + "%", activePct});
+        if (quietSlots == 0 && minBar > 0.0f) {
+            const float floorLph = minBar * (3600000.0f / (float)HISTORY_BAR_MS);
+            entries.push_back({"min_floor_lph", "Baseline Floor", String(floorLph, 1) + " L/h", floorLph});
+        }
+        if (peakBar > 0.0f) {
+            const float peakAgeS = (float)((barNow - peakSlot) * (long)(HISTORY_BAR_MS / 1000UL));
+            entries.push_back({"peak_bar_l", "Peak Draw", String(peakBar, 0) + " L", peakBar});
+            entries.push_back({"peak_bar_age_s", "Peak Age", String((unsigned long)peakAgeS) + " s", peakAgeS});
+        }
+    }
+
+    if (strcmp(this->medium->id, "gas") == 0) {
+        static constexpr float GAS_KWH_PER_M3 = 10.55f;
+        const float kwh24 = (usage / 1000.0f) * GAS_KWH_PER_M3;
+        const float kwNow = (this->flow * 60.0f / 1000.0f) * GAS_KWH_PER_M3;
+        entries.push_back({"energy_24h_kwh", "Energy 24h", String(kwh24, 1) + " kWh", kwh24});
+        entries.push_back({"power_kw", "Burner Power", String(kwNow, 1) + " kW", kwNow});
+    }
 }
 
 // --- Screen model (OLED + WebUI) ---

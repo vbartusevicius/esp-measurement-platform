@@ -1,97 +1,95 @@
-// App state, tabs, Overview/Device rendering and the settings form.
-const STALE_AFTER_MS = 10000;      // status is broadcast every 2 s
-// Applied without a restart: alert limits (any sensor prefix) and the relay rule
+const STALE_AFTER_MS = 10000;
 const LIVE_SETTING = /(^|\.)(limit_low|limit_high|limit_low_on|limit_high_on|limit_hysteresis)$|^relay_(mode|source)$/;
 
 const state = {
     status: null,
     config: null,
-    history: null,
-    chartRange: null,   // null = default per sensor: tanks 24 h, the rest live
+    histories: {},
+    chartRange: {},
+    expandedId: null,
+    benchMode: false,
+    limitDraft: {},
     lastUpdate: 0,
     formSnapshot: '',
-    view: 'all',   // Overview sub-tab: 'all' (summary of every sensor) or a sensor id (its detail)
-    logs: [],      // system-log lines from the WebSocket ("00d 01:02:03 [WARN] text")
+    logs: [],
     filter: { cats: new Set(['alert', 'relay', 'sensor', 'network', 'system']), sensor: '', search: '', warnOnly: false },
-    seenAlarmT: -1,   // newest alert/fault event (device uptime) seen on the Events tab
+    seenAlarmT: -1,
+    holdTimer: null,
+    tuningActive: false,
 };
 
-// ---------------------------------------------------------------- sensors
-
-function sensors(s) {
-    return (s && s.sensors) || [];
-}
-
-// The sensor whose detail is shown: the only one, or the one picked in the sub-tabs.
-function selectedSensor(s) {
-    const list = sensors(s);
-    return list.length === 1 ? list[0] : list.find(x => x.id === state.view) || null;
-}
-
-function multiSensor(s) {
-    return sensors(s).length > 1;
-}
-
-// One sensor's data with the device fields, the shape every sensor view uses.
-function sensorView(s, sensor) {
-    return Object.assign({}, s, sensor || {}, { active_plugin: sensor ? sensor.id : '' });
-}
-
-// Overview sub-tab ('all' or a sensor id); kept in the URL (#overview/<id>) so back/refresh keep it.
-function selectView(view) {
-    view = view || 'all';
-    if (view !== state.view) {
-        state.view = view;
-        state.history = null;
-        state.chartRange = null;
-        if (view !== 'all') loadHistory();
-    }
-    const hash = view === 'all' ? '#overview' : `#overview/${view}`;
-    if (location.hash !== hash) history.replaceState(null, '', hash);
-    renderAll();
-}
-
-// ---------------------------------------------------------------- helpers
-
 function $(id) { return document.getElementById(id); }
+function sensors(s) { return (s && s.sensors) || []; }
+function multiSensor(s) { return sensors(s).length > 1; }
+function sensorView(s, sensor) { return Object.assign({}, s, sensor || {}, { active_plugin: sensor ? sensor.id : '' }); }
+function sensorTitle(sensor) { return (sensor.screen && sensor.screen.title) || sensor.name; }
+function configOf(id) { return state.config && (state.config.sensors || []).find(x => x.id === id); }
 
 function showToast(message) {
     const toast = $('toast');
     toast.textContent = message;
     toast.hidden = false;
     clearTimeout(showToast.timer);
-    showToast.timer = setTimeout(() => { toast.hidden = true; }, 4000);
+    showToast.timer = setTimeout(() => { toast.hidden = true; }, 3800);
 }
 
 function addLogLine(message) {
-    if (!message || state.logs.includes(message)) return;   // reconnects resend the recent lines
+    if (!message || state.logs.includes(message)) return;
     state.logs.push(message);
     if (state.logs.length > 300) state.logs.shift();
     if (!$('tab-events').hidden) renderEventsTab();
 }
 
-// ---------------------------------------------------------------- tabs
+// ---------------------------------------------------------------- theme (D3 Dark default + Light toggle)
+
+function applyTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    const lbl = $('theme-label');
+    const ic = $('theme-icon');
+    if (lbl) lbl.textContent = t === 'dark' ? 'Light' : 'Dark';
+    if (ic) {
+        ic.innerHTML = t === 'dark'
+            ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'
+            : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+    try { localStorage.setItem('esp-theme', t); } catch (e) {}
+}
+
+function initTheme() {
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q === 'light' || q === 'dark') { applyTheme(q); return; }
+    let saved = null;
+    try { saved = localStorage.getItem('esp-theme'); } catch (e) {}
+    applyTheme(saved || 'dark');
+}
+
+// ---------------------------------------------------------------- tabs & hash navigation
 
 function selectTab(hash) {
     let [name, view] = (hash || '').split('/');
     if (!$(`tab-${name}`)) name = 'overview';
-    if (name === 'overview' && (view || 'all') !== state.view) {
-        state.view = view || 'all';
-        state.history = null;
-        state.chartRange = null;
-        if (state.view !== 'all') loadHistory();
+    if (name === 'overview' && view && view !== 'all') {
+        state.expandedId = view;
+        loadHistory(view);
     }
     document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
     document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== `tab-${name}`; });
     if (name === 'overview') renderAll();
     if (name === 'events') renderEventsTab();
+    if (name === 'device' && state.status) renderDevice(state.status);
 }
 
-// ---------------------------------------------------------------- status
+// ---------------------------------------------------------------- status & safety strip
 
 function onStatus(data) {
     state.status = data;
     state.lastUpdate = Date.now();
+    const list = sensors(data);
+    if (list.length === 1 && state.expandedId !== list[0].id) {
+        state.expandedId = list[0].id;
+        loadHistory(list[0].id);
+    }
     renderAll();
 }
 
@@ -99,22 +97,70 @@ function isStale() {
     return !state.lastUpdate || Date.now() - state.lastUpdate > STALE_AFTER_MS;
 }
 
+const STATE_TEXT = { low: 'Below MIN', high: 'Above MAX' };
+
+function sensorState(sensor) {
+    const screen = sensor.screen || {};
+    const lim = sensor.limits || {};
+    if (screen.sensor_ok === false) return { cls: 'alarm', icon: 'plug', text: 'Fault' };
+    if (lim.state && lim.state !== 'normal') return { cls: 'alarm', icon: 'alarm', text: STATE_TEXT[lim.state] || 'Alert' };
+    if ((sensor.stats || []).some(x => x.key === 'leak')) return { cls: 'alarm', icon: 'alarm', text: 'Leak' };
+    if (screen.kind === 'radiation' && screen.valid) {
+        const avg = stat(sensor, 'dose_avg_5m');
+        if (num(avg) && avg >= 0.2) return { cls: avg >= 10 ? 'alarm' : 'warn', icon: 'warn', text: avg >= 10 ? 'High' : 'Elevated' };
+    }
+    if (sensor.configured === false) return { cls: 'warn', icon: 'info', text: 'Setup' };
+    return { cls: 'ok', icon: '', text: 'OK' };
+}
+
 function renderConnection() {
     const box = $('connection');
     const text = $('connection-text');
     if (!state.lastUpdate) {
-        box.className = 'connection';
+        box.className = 'lamp';
         text.textContent = 'Connecting…';
         return;
     }
     const age = Math.round((Date.now() - state.lastUpdate) / 1000);
     if (isStale()) {
-        box.className = 'connection stale';
-        text.textContent = `Offline · data ${formatDuration(age)} old`;
+        box.className = 'lamp stale';
+        text.textContent = `Offline · ${formatDuration(age)}`;
     } else {
-        box.className = 'connection live';
-        text.textContent = age < 3 ? 'Live' : `Live · ${age} s ago`;
+        box.className = 'lamp live';
+        text.textContent = age < 3 ? 'WS Live' : `Live · ${age}s`;
     }
+}
+
+function renderSafetyStrip(s) {
+    const rLamp = $('safety-relay');
+    const rSep = $('safety-relay-sep');
+    const hasRelay = s && s.relay && s.relay.available;
+    rLamp.hidden = !hasRelay;
+    rSep.hidden = !hasRelay;
+    if (hasRelay) {
+        const tripped = s.relay.mode !== 'manual' && !s.relay.on && sensors(s).some(x => x.id === s.relay.source && x.limits && x.limits.state !== 'normal');
+        rLamp.className = `lamp ${s.relay.on ? 'relay-on' : (tripped ? 'alarm' : '')}`;
+        $('safety-relay-text').textContent = `J4: ${s.relay.on ? 'ON' : (tripped ? 'TRIPPED' : 'OFF')}`;
+    }
+
+    const list = sensors(s);
+    const alarms = list.filter(x => sensorState(x).cls === 'alarm').length;
+    const warns = list.filter(x => sensorState(x).cls === 'warn').length;
+    const aLamp = $('safety-alerts');
+    if (alarms) {
+        aLamp.className = 'lamp alarm';
+        $('safety-alerts-text').textContent = `${alarms} Alarm${alarms > 1 ? 's' : ''}`;
+    } else if (warns) {
+        aLamp.className = 'lamp warn';
+        $('safety-alerts-text').textContent = `${warns} Warn`;
+    } else {
+        aLamp.className = 'lamp ok';
+        $('safety-alerts-text').textContent = list.length ? `${list.length}/${list.length} OK` : 'No sensor';
+    }
+
+    const mqtt = $('safety-mqtt');
+    const rssi = parseInt(s.wifi_signal, 10);
+    mqtt.textContent = `MQTT ${s.mqtt_connected ? 'OK' : 'OFF'}${num(rssi) ? ` · ${rssi} dBm` : ''}`;
 }
 
 function renderHeader() {
@@ -123,7 +169,11 @@ function renderHeader() {
     const name = (state.config && state.config.device_name) || names[0] || 'ESP Measurement Platform';
     $('device-title').textContent = name;
     document.title = name;
-    if (s) $('device-subtitle').textContent = [names.join(', '), s.chip_id ? `ID ${s.chip_id}` : ''].filter(Boolean).join(' · ');
+    if (s) {
+        $('device-subtitle').textContent = [names.join(' · '), s.chip_id ? `ID ${s.chip_id}` : ''].filter(Boolean).join('  |  ');
+        $('prov-left').textContent = `ESP Measurement Platform${s.chip_id ? ` · ID ${s.chip_id}` : ''}`;
+        $('prov-right').textContent = [s.firmware_version ? `FW ${s.firmware_version}` : '', s.uptime ? `Up ${s.uptime}` : '', s.ip_address || ''].filter(Boolean).join(' · ');
+    }
 }
 
 function renderAll() {
@@ -131,8 +181,9 @@ function renderAll() {
     renderHeader();
     const s = state.status;
     if (!s) return;
+    renderSafetyStrip(s);
     document.body.classList.toggle('stale', isStale());
-    if (!$('tab-overview').hidden) renderOverview(s);
+    if (!$('tab-overview').hidden && !state.tuningActive) renderOverview(s);
     if (!$('tab-device').hidden) renderDevice(s);
     if (!$('tab-events').hidden) renderEventsTab();
     else renderEventsBadge(s);
@@ -144,7 +195,7 @@ function renderAll() {
     }
 }
 
-// ---------------------------------------------------------------- overview
+// ---------------------------------------------------------------- alerts & relay bar
 
 function alertCard(cls, iconName, title, detail, meta, action) {
     const card = el('div', `alert ${cls}`);
@@ -163,332 +214,415 @@ function lastEventAge(s, titles) {
     return e && num(s.uptime_s) ? s.uptime_s - e.t : null;
 }
 
-// `only`: in a sensor's tab, just that sensor's alerts (device alerts always show).
-function renderAlerts(s, only) {
+function renderAlerts(s) {
     const slot = $('alert-slot');
     slot.innerHTML = '';
     if (isStale()) {
-        slot.appendChild(alertCard('warn', 'warn', 'Connection to the device lost',
-            `The values below are from ${formatDuration((Date.now() - state.lastUpdate) / 1000)} ago. This page keeps retrying.`));
+        slot.appendChild(alertCard('warn', 'warn', 'Connection to device lost',
+            `Readings are ${formatDuration((Date.now() - state.lastUpdate) / 1000)} old. Reconnecting automatically.`));
     }
     if (s.configured === false) {
         const link = el('a', 'btn', 'Open Settings');
         link.href = '#settings';
         const any = sensors(s).length > 0;
-        slot.appendChild(alertCard('warn', 'info', any ? 'Setup not finished' : 'No sensor switched on',
-            any ? 'Some required sensor or MQTT settings are missing.' : 'Switch on the sensors you have wired up in Settings.',
-            '', link));
+        slot.appendChild(alertCard('warn', 'info', any ? 'Setup unfinished' : 'No sensor enabled',
+            any ? 'Required sensor or MQTT settings are missing.' : 'Enable wired J2 sensors in Settings.', '', link));
     }
-    // On the summary each alert is compact (title, acknowledge, a link to the sensor's
-    // tab); the advice text is in that tab.
-    const named = multiSensor(s) && !only;
-    slot.classList.toggle('compact', named);
-    sensors(s).filter(x => !only || x.id === only).forEach(sensor => {
-        const before = slot.children.length;
-        renderSensorAlerts(slot, sensorView(s, sensor), named ? `${sensorTitle(sensor)}: ` : '');
-        if (!named) return;
-        [...slot.children].slice(before).forEach(card => {
-            const link = el('button', 'btn btn-quiet', 'Details');
-            link.type = 'button';
-            link.addEventListener('click', () => selectView(sensor.id));
-            (card.querySelector('.alert-actions') || card).appendChild(link);
-        });
+    const named = multiSensor(s);
+    sensors(s).forEach(sensor => {
+        const sv = sensorView(s, sensor);
+        const screen = sv.screen;
+        if (!screen) return;
+        const who = named ? `${sensorTitle(sensor)}: ` : '';
+        if (!screen.sensor_ok) {
+            const age = lastEventAge(sv, ['SENSOR FAULT']);
+            slot.appendChild(alertCard('alarm', 'plug', who + 'Sensor fault', FAULT_HINTS[sv.active_plugin] || 'Check sensor wiring.',
+                age !== null ? `Since ${formatClock(new Date(Date.now() - age * 1000))}` : ''));
+        }
+        const limits = sv.limits || {};
+        if (limits.state && limits.state !== 'normal') {
+            const view = viewFor(screen);
+            const below = limits.state === 'low';
+            const limit = below ? limits.low : limits.high;
+            let detail = `${fmt(screen.value, screen.decimals)} ${screen.unit} (${below ? '< MIN' : '> MAX'} ${fmt(limit, screen.decimals)} ${screen.unit}).`;
+            if (sv.relay && sv.relay.available && sv.relay.mode !== 'manual' && sv.relay.source === sv.active_plugin) {
+                detail += ` Relay J4 switched ${sv.relay.on ? 'ON' : 'OFF'} automatically.`;
+            }
+            const advice = view.advice[below ? 'low' : 'high'];
+            if (advice) detail += ` ${advice}`;
+            const age = lastEventAge(sv, ['MIN LIMIT!', 'MAX LIMIT!']);
+            const since = age !== null ? `Since ${formatClock(new Date(Date.now() - age * 1000))}` : '';
+            let action = null;
+            if (limits.alert) {
+                action = el('button', 'btn btn-quiet', 'Acknowledge');
+                action.type = 'button';
+                action.addEventListener('click', () => acknowledgeAlert(sv.active_plugin));
+            }
+            slot.appendChild(alertCard('alarm', 'alarm', `${who}${view.noun} ${below ? 'below' : 'above'} limit`, detail,
+                [since, limits.alert ? '' : 'Acknowledged'].filter(Boolean).join(' · '), action));
+        } else if (screen.kind === 'meter' && hasStat(sv, 'leak')) {
+            slot.appendChild(alertCard('alarm', 'alarm', `${who}${medium(sv).noun} continuous flow (${fmt(stat(sv, 'continuous_h'))} h)`,
+                'Flow detected every hour. Check taps, toilets and meter dial with valves shut.'));
+        } else if (screen.kind === 'radiation' && screen.valid) {
+            const avg = stat(sv, 'dose_avg_5m');
+            if (num(avg) && avg >= 0.2) {
+                slot.appendChild(alertCard(avg >= 10 ? 'alarm' : 'warn', 'warn', who + doseBand(avg).label,
+                    `5-min avg ${fmt(avg, 2)} µSv/h (background 0.05–0.20). ${VIEWS.radiation.advice.high}`));
+            }
+        }
     });
 }
 
-// Fault, limit and sensor-specific alerts of one sensor; `who` names it when several run.
-function renderSensorAlerts(slot, s, who) {
-    const screen = s.screen;
-    if (!screen) return;
-    if (!screen.sensor_ok) {
-        const age = lastEventAge(s, ['SENSOR FAULT']);
-        slot.appendChild(alertCard('alarm', 'plug', who + 'Sensor fault', FAULT_HINTS[s.active_plugin] || 'Check the sensor wiring.',
-            age !== null ? `Since ${formatClock(new Date(Date.now() - age * 1000))}` : ''));
-    }
-    const limits = s.limits || {};
-    if (limits.state && limits.state !== 'normal') {
-        const view = viewFor(screen);
-        const below = limits.state === 'low';
-        const limit = below ? limits.low : limits.high;
-        let detail = `${fmt(screen.value, screen.decimals)} ${screen.unit} — alert ${below ? 'below' : 'above'} ${fmt(limit, screen.decimals)} ${screen.unit}.`;
-        if (s.relay && s.relay.available && s.relay.mode !== 'manual' && s.relay.source === s.active_plugin) detail += ` Relay switched ${s.relay.on ? 'ON' : 'OFF'} automatically.`;
-        const advice = view.advice[below ? 'low' : 'high'];
-        if (advice) detail += ` ${advice}`;
-        const age = lastEventAge(s, ['MIN LIMIT!', 'MAX LIMIT!']);
-        const since = age !== null ? `Since ${formatClock(new Date(Date.now() - age * 1000))}` : '';
-        let action = null;
-        if (limits.alert) {
-            action = el('button', 'btn', 'Acknowledge');
-            action.type = 'button';
-            action.addEventListener('click', () => acknowledgeAlert(s.active_plugin));
-        }
-        slot.appendChild(alertCard('alarm', 'alarm', `${who}${view.noun} ${below ? 'below' : 'above'} the alert limit`, detail,
-            [since, limits.alert ? '' : 'Acknowledged'].filter(Boolean).join(' · '), action));
-    } else if (screen.kind === 'meter' && hasStat(s, 'leak')) {
-        slot.appendChild(alertCard('alarm', 'alarm', who + medium(s).noun + ' has not stopped for ' + fmt(stat(s, 'continuous_h')) + ' hours',
-            'Something has flowed in every hour since then. Check toilets, taps and the heating refill; read the meter dial with everything closed.'));
-    } else if (screen.kind === 'radiation' && screen.valid) {
-        const avg = stat(s, 'dose_avg_5m');
-        if (num(avg) && avg >= 0.2) {
-            slot.appendChild(alertCard(avg >= 10 ? 'alarm' : 'warn', 'warn', who + doseBand(avg).label,
-                `5-minute average ${fmt(avg, 2)} µSv/h. Typical background is 0.05–0.20 µSv/h. ${VIEWS.radiation.advice.high}`));
-        }
-    }
+function relayRule(s) {
+    const relay = s.relay;
+    if (relay.mode === 'manual') return 'Manual control — hold button to switch J4, or control via Home Assistant.';
+    const sensor = sensors(s).find(x => x.id === relay.source);
+    if (!sensor) return 'Follows alerts of an inactive sensor.';
+    const name = multiSensor(s) ? sensorTitle(sensor) : 'reading';
+    const unit = (sensor.screen && sensor.screen.unit) || '';
+    const lim = sensor.limits || {};
+    const d = sensor.screen ? sensor.screen.decimals : undefined;
+    const v = x => `${fmt(x, d)}${unit ? ' ' + unit : ''}`;
+    const low = num(lim.low), high = num(lim.high);
+    const action = relay.mode === 'on_alarm' ? 'ON' : 'OFF';
+    if (!low && !high) return `Follows ${name}, but no alert limit is enabled.`;
+    const cond = low && high ? `outside ${fmt(lim.low, d)}–${v(lim.high)}` : low ? `< ${v(lim.low)}` : `> ${v(lim.high)}`;
+    let text = `Turns ${action} while ${name} is ${cond}.`;
+    if (sensor.screen && sensor.screen.sensor_ok === false) text += ' Holding state (sensor fault).';
+    else if (lim.state && lim.state !== 'normal') text += ` Active trip (${lim.state.toUpperCase()}).`;
+    return text;
 }
 
-function renderTiles(s) {
-    const box = $('tiles');
-    box.innerHTML = '';
-    if (!s.screen) return;
-    viewFor(s.screen).tiles(s).forEach(t => {
-        const tile = el('div', `tile ${t.cls || ''}`);
-        const value = el('div', 'tile-value', t.value);
-        if (t.unit) value.appendChild(el('span', 'unit', t.unit));
-        tile.append(el('div', 'tile-label', t.label), value);
-        if (t.note) tile.appendChild(el('div', 'tile-note', t.note));
-        box.appendChild(tile);
-    });
-}
-
-// The relay as one device-level bar: state, the rule in plain words, the last
-// change, and either a switch (manual) or a link to the rule (automatic).
 function renderRelay(s) {
     const bar = $('relay-bar');
     const relay = s.relay;
     bar.hidden = !(relay && relay.available);
     if (bar.hidden) return;
     const auto = relay.mode !== 'manual';
+    const tripped = auto && !relay.on && sensors(s).some(x => x.id === relay.source && x.limits && x.limits.state !== 'normal');
     const pill = $('relay-pill');
     pill.textContent = relay.on ? 'ON' : 'OFF';
-    pill.classList.toggle('on', !!relay.on);
+    pill.className = `relay-pill${relay.on ? ' on' : (tripped ? ' tripped' : '')}`;
+    bar.classList.toggle('is-on', !!relay.on);
+    bar.classList.toggle('is-tripped', tripped);
     bar.classList.toggle('stale', isStale());
-    $('relay-mode').textContent = auto ? 'Automatic ›' : 'Manual ›';
-    $('relay-mode').className = `relay-mode${auto ? ' auto' : ''}`;
-    $('relay-mode').title = 'Relay rule in Settings';
+
+    const modeEl = $('relay-mode');
+    modeEl.textContent = auto ? `AUTO · ${relay.source ? sensorTitle(sensors(s).find(x => x.id === relay.source) || { name: relay.source }) : ''}` : 'MANUAL';
+    modeEl.className = `tag mode${auto ? ' auto' : ''}`;
     $('relay-rule').textContent = relayRule(s);
 
     const last = (s.events || []).find(e => e.title === 'RELAY ON' || e.title === 'RELAY OFF');
     const meta = [];
     if (last && num(s.uptime_s)) {
-        const by = humanDetail(last.detail).replace(/^./, c => c.toLowerCase());
-        meta.push(`Switched ${last.title === 'RELAY ON' ? 'on' : 'off'} ${formatClock(new Date(Date.now() - (s.uptime_s - last.t) * 1000))} ${by}`);
+        meta.push(`Last ${last.title === 'RELAY ON' ? 'ON' : 'OFF'} ${formatClock(new Date(Date.now() - (s.uptime_s - last.t) * 1000))}`);
     }
-    meta.push(`on ${relay.activations}× since start`);
+    meta.push(`${relay.activations}× cycles`);
     $('relay-meta').textContent = meta.join(' · ');
 
-    $('relay-switch').hidden = auto;
+    const holdBtn = $('relay-hold-btn');
+    holdBtn.hidden = auto;
+    holdBtn.disabled = isStale();
+    holdBtn.classList.toggle('energized', !!relay.on);
+    $('relay-hold-label').textContent = relay.on ? 'Hold to open (OFF)' : 'Hold to energize (ON)';
     $('relay-settings-link').hidden = !auto;
-    const toggle = $('relay-toggle');
-    toggle.checked = !!relay.on;
-    toggle.disabled = isStale();
-    $('relay-switch-label').textContent = relay.on ? 'On' : 'Off';
 }
 
-function relayRule(s) {
-    const relay = s.relay;
-    if (relay.mode === 'manual') return 'You switch it here or from Home Assistant.';
-    const sensor = sensors(s).find(x => x.id === relay.source);
-    if (!sensor) return 'Follows the alerts of a sensor that is not running.';
-    const name = multiSensor(s) ? sensorTitle(sensor) : 'the reading';
-    const unit = (sensor.screen && sensor.screen.unit) || '';
-    const lim = sensor.limits || {};
-    const d = sensor.screen ? sensor.screen.decimals : undefined;
-    const v = x => `${fmt(x, d)}${unit ? ' ' + unit : ''}`;
-    const low = num(lim.low), high = num(lim.high);
-    const action = relay.mode === 'on_alarm' ? 'on' : 'off';
-    if (!low && !high) return `Follows ${name}, but it has no alert switched on, so the relay never switches.`;
-    const cond = low && high ? `outside ${fmt(lim.low, d)}–${v(lim.high)}` : low ? `below ${v(lim.low)}` : `above ${v(lim.high)}`;
-    let text = `Turns ${action} while ${name} is ${cond}.`;
-    if (sensor.screen && sensor.screen.sensor_ok === false) text += ' Holding its state: sensor fault.';
-    else if (lim.state && lim.state !== 'normal') text += ` Now: ${lim.state === 'low' ? 'below' : 'above'} the limit.`;
-    return text;
-}
-
-// ---------------------------------------------------------------- overview
-//
-// One sensor: its detail view directly. Several: in-page sub-tabs "All sensors"
-// + one per sensor. "All sensors" is the summary: one equal card per sensor
-// (value, state in words, freshness, trend against its limits), the relay and
-// the events; a card opens that sensor's tab, which shows only its detail.
-
-const STATE_TEXT = { low: 'Below limit', high: 'Above limit' };
-
-function sensorState(sensor) {
-    const screen = sensor.screen || {};
-    const lim = sensor.limits || {};
-    if (screen.sensor_ok === false) return { cls: 'alarm', icon: 'plug', text: 'Sensor fault' };
-    if (lim.state && lim.state !== 'normal') return { cls: 'alarm', icon: 'alarm', text: STATE_TEXT[lim.state] || 'Alert' };
-    const leak = (sensor.stats || []).some(x => x.key === 'leak');
-    if (leak) return { cls: 'alarm', icon: 'alarm', text: 'Continuous flow' };
-    if (sensor.configured === false) return { cls: 'warn', icon: 'info', text: 'Setup unfinished' };
-    return { cls: 'ok', icon: '', text: 'Normal' };
-}
-
-function sensorTitle(sensor) {
-    return (sensor.screen && sensor.screen.title) || sensor.name;
-}
-
-function renderSubtabs(s) {
-    const nav = $('sensor-tabs');
-    nav.hidden = !multiSensor(s);
-    nav.innerHTML = '';
-    if (nav.hidden) return;
-    const tab = (view, label, st) => {
-        const b = el('button', `subtab${st ? ` ${st.cls}` : ''}`);
-        b.type = 'button';
-        b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', String(state.view === view));
-        if (st && st.cls !== 'ok') b.appendChild(el('span', `subtab-mark ${st.cls}`, st.cls === 'alarm' ? '!' : '•'));
-        b.appendChild(document.createTextNode(label));
-        if (st && st.cls !== 'ok') b.setAttribute('aria-label', `${label}: ${st.text}`);
-        b.addEventListener('click', () => selectView(view));
-        nav.appendChild(b);
+function setupRelayHold() {
+    const btn = $('relay-hold-btn');
+    const cancel = () => {
+        btn.classList.remove('holding');
+        clearTimeout(state.holdTimer);
+        state.holdTimer = null;
     };
-    tab('all', 'All sensors');
-    sensors(s).forEach(sensor => tab(sensor.id, sensorTitle(sensor), sensorState(sensor)));
+    const start = (e) => {
+        if (btn.disabled || (e.button && e.button !== 0)) return;
+        btn.classList.add('holding');
+        clearTimeout(state.holdTimer);
+        state.holdTimer = setTimeout(async () => {
+            cancel();
+            const curOn = !!(state.status && state.status.relay && state.status.relay.on);
+            const target = curOn ? 'off' : 'on';
+            if (navigator.vibrate) navigator.vibrate(25);
+            try {
+                await apiPost(`/relay?state=${target}`);
+                showToast(`Relay J4 switched ${target.toUpperCase()}.`);
+                setTimeout(requestStatus, 250);
+            } catch (error) {
+                showToast(`Relay not switched: ${error.message}`);
+            }
+        }, 600);
+    };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', cancel);
+    btn.addEventListener('pointerleave', cancel);
+    btn.addEventListener('pointercancel', cancel);
+    btn.addEventListener('keydown', (e) => {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(e); }
+    });
+    btn.addEventListener('keyup', cancel);
 }
 
-// Up to two supporting values for a summary card, skipping the headline itself.
-const CARD_SKIP = new Set(['sensor', 'medium', 'raw', 'capacity', 'liters_per_pulse', 'pulses', 'alert_threshold',
-    'counts_total', 'leak', 'level', 'value', 'dose', 'flow_rate', 'distance', 'voltage']);
+// ---------------------------------------------------------------- C v2 Cabinet HUD
 
-function summaryCard(s, sensor) {
-    const screen = sensor.screen || {};
-    const st = sensorState(sensor);
-    const card = el('button', `card sensor-card ${st.cls}`);
-    card.type = 'button';
-    card.setAttribute('aria-label', `${sensor.name}: ${st.text}. Open details`);
-
-    const head = el('div', 'sensor-card-head');
-    const title = el('div', 'sensor-card-title');
-    title.append(el('span', 'sensor-card-name', sensorTitle(sensor)), el('span', 'muted small', sensor.name));
-    const chip = el('span', `state-chip ${st.cls}`);
-    if (st.icon) chip.appendChild(icon(st.icon));
-    chip.appendChild(document.createTextNode(st.text));
-    head.append(title, chip);
-    card.appendChild(head);
-
-    const value = el('div', 'sensor-card-value');
-    value.appendChild(el('span', 'num', screen.sensor_ok === false || !screen.valid ? '—' : fmt(screen.value, screen.decimals)));
-    value.appendChild(el('span', 'unit', screen.unit || ''));
-    card.appendChild(value);
-
-    const extra = (sensor.stats || []).filter(x => !CARD_SKIP.has(x.key)).slice(0, 2);
-    if (extra.length) {
-        const dl = el('dl', 'sensor-card-facts');
-        extra.forEach(x => { const d = el('div'); d.append(el('dt', '', x.label), el('dd', '', x.value)); dl.appendChild(d); });
-        card.appendChild(dl);
-    }
-
-    const spark = sparkline(screen.trend, sensor.limits);
-    if (spark) card.appendChild(spark);
-    const foot = el('div', 'sensor-card-foot muted small');
-    foot.append(el('span', '', isStale() ? 'No fresh data' : `Updated ${ago(state.lastUpdate)}`), el('span', 'open', 'Details ›'));
-    card.appendChild(foot);
-    card.addEventListener('click', () => selectView(sensor.id));
-    return card;
-}
-
-function ago(ms) {
-    const sec = Math.max(0, Math.round((Date.now() - ms) / 1000));
-    return sec < 5 ? 'just now' : sec < 60 ? `${sec} s ago` : `${Math.round(sec / 60)} min ago`;
-}
-
-// Mini trend with the alert limits as dashed lines, so "near the limit" is visible at a glance.
-function sparkline(values, limits) {
-    const pts = (values || []).filter(v => v !== null && Number.isFinite(v));
+function microSpark(values, limits) {
+    const pts = (values || []).filter(isNum);
     if (pts.length < 2) return null;
-    const lim = [limits && limits.low, limits && limits.high].filter(v => num(v));
+    const lim = [limits && limits.low, limits && limits.high].filter(isNum);
     let lo = Math.min(...pts, ...lim), hi = Math.max(...pts, ...lim);
-    const pad = (hi - lo || 1) * 0.08;
+    const pad = (hi - lo || 1) * 0.1;
     lo -= pad; hi += pad;
-    const y = v => (40 - (v - lo) / (hi - lo) * 40).toFixed(1);
-    const d = pts.map((v, i) => `${(i / (pts.length - 1) * 100).toFixed(1)},${y(v)}`).join(' ');
-    const lines = lim.map(v => `<line x1="0" x2="100" y1="${y(v)}" y2="${y(v)}" class="limit"/>`).join('');
-    const wrap = el('div', 'sensor-card-trend');
-    wrap.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${lines}<polyline points="${d}"/></svg>`;
+    const x = i => 2 + (i / (pts.length - 1)) * 93;
+    const y = v => 37 - ((v - lo) / (hi - lo)) * 32;
+    const d = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const lastX = x(pts.length - 1).toFixed(1);
+    const lastY = y(pts[pts.length - 1]).toFixed(1);
+    const wrap = el('div', 'hud-spark');
+    wrap.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${d}"/><circle cx="${lastX}" cy="${lastY}" r="2.6" fill="var(--data)"/></svg>`;
     return wrap;
 }
 
-function renderOverview(status) {
-    const multi = multiSensor(status);
-    if (multi && state.view !== 'all' && !sensors(status).some(x => x.id === state.view)) state.view = 'all';
-    const summary = multi && state.view === 'all';
-    renderSubtabs(status);
-    renderAlerts(status, summary || !multi ? null : state.view);
-    $('summary-view').hidden = !summary;
-    $('detail-view').hidden = summary;
-    renderRelay(status);
-
-    if (summary) {
-        const grid = $('sensor-grid');
-        grid.innerHTML = '';
-        sensors(status).forEach(sensor => grid.appendChild(summaryCard(status, sensor)));
-        renderLatestEvent(status);
-        return;
+function benchPanel(sensor) {
+    const screen = sensor.screen || {};
+    const cfg = configOf(sensor.id);
+    const poles = cfg && cfg.inputs ? cfg.inputs.map(i => `J2.${i.pole} (${i.name})`).join(' + ') : 'J2 sensor bank';
+    const panel = el('div', 'bench-panel');
+    const kv = el('div', 'bench-kv');
+    const addKv = (k, v) => {
+        const d = el('div');
+        d.append(el('small', '', k), el('b', '', v || '—'));
+        kv.appendChild(d);
+    };
+    addKv('Terminal', poles);
+    addKv('Signal', screen.signal || '—');
+    addKv('Raw', screen.raw || '—');
+    const lastPulse = stat(sensor, 'last_pulse_s');
+    if (sensor.id === 'pulse_meter' && num(lastPulse)) {
+        addKv('Last Pulse', `${formatDuration(lastPulse)} ago`);
+    } else {
+        addKv('Status', screen.sensor_ok === false ? 'OPEN / FAULT' : 'OK');
     }
-    const sensor = selectedSensor(status);
-    const s = sensorView(status, sensor);
-    const hero = $('hero-card');
-    hero.innerHTML = '';
-    hero.classList.toggle('stale', isStale());
-    if (s.screen) hero.appendChild(viewFor(s.screen).hero(s, state.history));
-    else hero.appendChild(el('div', 'skeleton', 'No sensor switched on yet.'));
-    renderTiles(s);
-    if (s.screen) renderTrend(s);
+    panel.appendChild(kv);
+
+    const actions = el('div', 'bench-actions');
+    const rawNum = parseFloat(screen.raw);
+    const volts = stat(sensor, 'voltage');
+    if ((sensor.id === 'analog_distance' || sensor.id === 'ultrasonic_distance') && num(rawNum) && screen.sensor_ok) {
+        [['distance_empty', 'Capture Empty'], ['distance_full', 'Capture Full']].forEach(([key, label]) => {
+            const b = el('button', 'micro-btn', `${label} (${rawNum.toFixed(1)} cm)`);
+            b.type = 'button';
+            b.addEventListener('click', (e) => { e.stopPropagation(); captureCal(sensor.id, key, rawNum.toFixed(1), label); });
+            actions.appendChild(b);
+        });
+    } else if (sensor.id === 'analog_voltage' && num(volts) && screen.sensor_ok) {
+        [['voltage_min', 'Capture Min V'], ['voltage_max', 'Capture Max V']].forEach(([key, label]) => {
+            const b = el('button', 'micro-btn', `${label} (${volts.toFixed(2)} V)`);
+            b.type = 'button';
+            b.addEventListener('click', (e) => { e.stopPropagation(); captureCal(sensor.id, key, volts.toFixed(2), label); });
+            actions.appendChild(b);
+        });
+    } else {
+        const cfgLink = el('a', 'micro-btn', 'Sensor Settings →');
+        cfgLink.href = '#settings';
+        actions.appendChild(cfgLink);
+    }
+    panel.appendChild(actions);
+    return panel;
 }
 
-function renderLatestEvent(s) {
-    const link = $('latest-event');
-    const latest = (s.events || [])[0];
-    link.textContent = '';
-    if (!latest) return;
-    const [title] = EVENT_TEXT[latest.title] || [latest.title];
-    const when = num(s.uptime_s) ? formatClock(new Date(Date.now() - (s.uptime_s - latest.t) * 1000)) : '';
-    link.append(`Latest event: ${title}${latest.detail ? ` (${latest.detail})` : ''} · ${when}`, el('b', '', ' All events ›'));
+async function captureCal(sensorId, paramKey, valStr, label) {
+    const cfg = configOf(sensorId);
+    if (!cfg) { showToast('Settings not loaded yet.'); return; }
+    const ok = await askSheet({
+        title: `${label}?`,
+        body: `Save ${paramKey} = ${valStr} for ${cfg.name}. Takes effect after restart.`,
+        okLabel: 'Save calibration',
+    });
+    if (!ok) return;
+    try {
+        await apiPost('/config', { [cfg.prefix + paramKey]: valStr });
+        showToast(`Saved ${label} (${valStr}). Restart from Device tab to apply.`);
+        await loadConfig();
+    } catch (error) {
+        showToast(`Calibration failed: ${error.message}`);
+    }
 }
 
-function chartRange(screen) {
-    return state.chartRange || (screen.kind === 'level' || screen.kind === 'meter' ? '24h' : 'live');
-}
+function buildLiveTuner(sv, sensor, history, chartBox, zoneSlot) {
+    const screen = sv.screen;
+    const cfg = configOf(sensor.id);
+    const { lo, hi } = sensorBounds(sv);
+    const step = hi <= 1 ? 0.02 : hi <= 10 ? 0.1 : 1;
+    const d = screen.decimals || (step < 1 ? 1 : 0);
+    const curLim = sv.limits || {};
+    const draft = state.limitDraft[sensor.id] || {
+        lowOn: num(curLim.low),
+        highOn: num(curLim.high),
+        low: num(curLim.low) ? curLim.low : +(lo + (hi - lo) * 0.2).toFixed(d),
+        high: num(curLim.high) ? curLim.high : +(lo + (hi - lo) * 0.85).toFixed(d),
+        dirty: false,
+    };
+    state.limitDraft[sensor.id] = draft;
 
-function renderTrend(s) {
-    const screen = s.screen;
-    // Tank levels move over hours, so they default to 24 h; pressure and
-    // radiation change within minutes, so they default to the live trend.
-    let range = chartRange(screen);
-    const hasHistory = state.history && state.history.values.length >= 2;
-    if (range === '24h' && !hasHistory && !state.chartRange) range = 'live';
-    document.querySelectorAll('.segmented button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range === range)));
+    const panel = el('div', 'tuner-panel');
+    const head = el('div', 'tuner-head');
+    head.appendChild(el('h2', '', 'Live Limit Tuner'));
+    const tripsBadge = el('span', 'state-pill ok');
+    head.appendChild(tripsBadge);
+    panel.appendChild(head);
 
-    const history = range === '24h';
-    const values = history ? (hasHistory ? state.history.values : []) : (screen.trend || []);
-    const step = history ? (hasHistory ? state.history.stepSec : 900) : (screen.trend_bucket_s || 60);
-    const span = Math.max(1, values.length - 1) * step;
-    $('trend-title').textContent = history ? `Last ${formatDuration(span)}` : 'Live trend';
-    $('trend-caption').textContent = values.length > 1 ? `${formatDuration(step)} per point` : '';
-    renderChart($('trend-chart'), {
-        values, stepSec: step, unit: history && state.history.unit ? state.history.unit : screen.unit, decimals: screen.decimals,
-        limits: history && screen.kind === 'meter' ? {} : (s.limits || {}),   // meter history is litres per bar, limits are L/min
-        bars: history && (screen.kind === 'radiation' || screen.kind === 'meter'),
-        yMin: screen.scale_min, yMax: screen.kind === 'level' ? screen.scale_max : undefined,
-        emptyText: !screen.sensor_ok ? 'No data while the sensor is faulty'
-            : history ? 'No history stored yet: it builds up over the first hours after a restart' : 'Collecting the first readings…',
+    const effLimits = () => ({
+        low: draft.lowOn ? draft.low : null,
+        high: draft.highOn ? draft.high : null,
+        state: curLim.state,
     });
 
-    const summary = $('trend-summary');
+    const updatePreview = () => {
+        const eff = effLimits();
+        const vals = (history && history.values && history.values.length ? history.values : (screen.trend || [])).filter(isNum);
+        const trips = vals.filter(v => (isNum(eff.low) && v < eff.low) || (isNum(eff.high) && v > eff.high)).length;
+        tripsBadge.className = `state-pill ${trips ? 'alarm' : 'ok'}`;
+        tripsBadge.textContent = trips ? `${trips}× in window` : '0 trips';
+        if (zoneSlot) {
+            zoneSlot.innerHTML = '';
+            zoneSlot.appendChild(zoneBar(sv, eff));
+        }
+        renderSensorChart(sv, chartBox, eff);
+    };
+
+    const makeRow = (side, label) => {
+        const onKey = `${side}On`;
+        const row = el('div', 'slider-row');
+        const top = el('div', 'slider-top');
+        const toggle = el('label', 'check');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!draft[onKey];
+        toggle.append(cb, document.createTextNode(label));
+        const readout = el('code', '', draft[onKey] ? `${fmt(draft[side], d)} ${screen.unit}` : 'OFF');
+        top.append(toggle, readout);
+
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = lo;
+        slider.max = hi;
+        slider.step = step;
+        slider.value = draft[side];
+        slider.disabled = !draft[onKey];
+
+        cb.addEventListener('change', () => {
+            draft[onKey] = cb.checked;
+            draft.dirty = true;
+            slider.disabled = !cb.checked;
+            readout.textContent = cb.checked ? `${fmt(draft[side], d)} ${screen.unit}` : 'OFF';
+            applyBtn.disabled = false;
+            updatePreview();
+        });
+        slider.addEventListener('pointerdown', () => { state.tuningActive = true; });
+        slider.addEventListener('pointerup', () => { state.tuningActive = false; });
+        slider.addEventListener('pointercancel', () => { state.tuningActive = false; });
+        slider.addEventListener('change', () => { state.tuningActive = false; });
+        slider.addEventListener('input', () => {
+            draft[side] = parseFloat(slider.value);
+            draft.dirty = true;
+            readout.textContent = `${fmt(draft[side], d)} ${screen.unit}`;
+            applyBtn.disabled = false;
+            updatePreview();
+        });
+        row.append(top, slider);
+        return row;
+    };
+
+    panel.append(makeRow('low', 'MIN Alert'), makeRow('high', 'MAX Alert'));
+
+    const foot = el('div', 'tuner-actions');
+    foot.appendChild(el('span', 'hint', 'Applies live (no reboot)'));
+    const applyBtn = el('button', 'btn primary', 'Apply limits');
+    applyBtn.type = 'button';
+    applyBtn.disabled = !draft.dirty;
+    applyBtn.addEventListener('click', async () => {
+        if (!cfg) { showToast('Settings not loaded yet.'); return; }
+        if (draft.lowOn && draft.highOn && draft.low >= draft.high) {
+            showToast('MIN limit must be lower than MAX limit.');
+            return;
+        }
+        const p = cfg.prefix;
+        const payload = {
+            [`${p}limit_low_on`]: draft.lowOn ? '1' : '0',
+            [`${p}limit_high_on`]: draft.highOn ? '1' : '0',
+            [`${p}limit_low`]: draft.lowOn ? String(draft.low) : '',
+            [`${p}limit_high`]: draft.highOn ? String(draft.high) : '',
+        };
+        try {
+            await apiPost('/config', payload);
+            draft.dirty = false;
+            applyBtn.disabled = true;
+            showToast(`${sensorTitle(sensor)} limits applied live.`);
+            await loadConfig();
+            setTimeout(requestStatus, 250);
+        } catch (error) {
+            showToast(`Could not apply: ${error.message}`);
+        }
+    });
+    foot.appendChild(applyBtn);
+    panel.appendChild(foot);
+
+    const vals = (history && history.values && history.values.length ? history.values : (screen.trend || [])).filter(isNum);
+    const eff = effLimits();
+    const trips = vals.filter(v => (isNum(eff.low) && v < eff.low) || (isNum(eff.high) && v > eff.high)).length;
+    tripsBadge.className = `state-pill ${trips ? 'alarm' : 'ok'}`;
+    tripsBadge.textContent = trips ? `${trips}× in window` : '0 trips';
+    return panel;
+}
+
+function chartRangeFor(sensorId, screen) {
+    return state.chartRange[sensorId] || (screen.kind === 'level' || screen.kind === 'meter' ? '24h' : 'live');
+}
+
+function renderSensorChart(sv, chartPanel, limOverride) {
+    const screen = sv.screen;
+    const sensorId = sv.active_plugin;
+    const hist = state.histories[sensorId];
+    const hasHistory = hist && hist.values && hist.values.length >= 2;
+    let range = chartRangeFor(sensorId, screen);
+    if (range === '24h' && !hasHistory && !state.chartRange[sensorId]) range = 'live';
+
+    chartPanel.querySelectorAll('.segmented button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range === range)));
+
+    const is24h = range === '24h';
+    const values = is24h ? (hasHistory ? hist.values : []) : (screen.trend || []);
+    const step = is24h ? (hasHistory ? hist.stepSec : 900) : (screen.trend_bucket_s || 60);
+    const span = Math.max(1, values.length - 1) * step;
+    chartPanel.querySelector('.chart-title').textContent = is24h ? `Last ${formatDuration(span)}` : 'Live trend';
+    chartPanel.querySelector('.chart-caption').textContent = values.length > 1 ? `${formatDuration(step)} / pt` : '';
+
+    renderChart(chartPanel.querySelector('.chart'), {
+        values,
+        stepSec: step,
+        unit: is24h && hist && hist.unit ? hist.unit : screen.unit,
+        decimals: screen.decimals,
+        limits: is24h && screen.kind === 'meter' ? {} : (limOverride || sv.limits || {}),
+        bars: is24h && (screen.kind === 'radiation' || screen.kind === 'meter'),
+        yMin: screen.scale_min,
+        yMax: screen.kind === 'level' ? screen.scale_max : undefined,
+        nonNegative: true,
+        emptyText: !screen.sensor_ok ? 'No data during sensor fault'
+            : is24h ? 'History builds up over the first hours after boot' : 'Collecting readings…',
+    });
+
+    const summary = chartPanel.querySelector('.summary-row');
     summary.innerHTML = '';
-    const vals = values.filter(num);
-    if (history && screen.kind === 'meter' && vals.length) {
+    const vals = values.filter(isNum);
+    if (is24h && screen.kind === 'meter' && vals.length) {
         const sum = vals.reduce((a, b) => a + b, 0);
-        [['Used', `${fmt(sum)} L`], ['Busiest 15 min', `${fmt(Math.max(...vals))} L`]].forEach(([label, text]) => {
+        [['Used', `${fmt(sum)} L`], ['Peak 15m', `${fmt(Math.max(...vals))} L`]].forEach(([label, text]) => {
             const item = el('div', 'muted', label);
             item.appendChild(el('b', '', text));
             summary.appendChild(item);
         });
     } else if (vals.length > 1) {
         const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-        [['Lowest', Math.min(...vals)], ['Average', avg], ['Highest', Math.max(...vals)]].forEach(([label, v]) => {
+        [['Min', Math.min(...vals)], ['Avg', avg], ['Max', Math.max(...vals)]].forEach(([label, v]) => {
             const item = el('div', 'muted', label);
             item.appendChild(el('b', '', `${fmt(v, screen.decimals)} ${screen.unit}`));
             summary.appendChild(item);
@@ -496,34 +630,152 @@ function renderTrend(s) {
     }
 }
 
+function buildHudCard(status, sensor, isSingle) {
+    const sv = sensorView(status, sensor);
+    const screen = sv.screen || {};
+    const st = sensorState(sensor);
+    const expanded = isSingle || state.expandedId === sensor.id;
+    const hist = state.histories[sensor.id];
+    const draft = state.limitDraft[sensor.id];
+    const previewLim = draft && draft.dirty ? { low: draft.lowOn ? draft.low : null, high: draft.highOn ? draft.high : null, state: (sv.limits || {}).state } : sv.limits;
+
+    const card = el('article', `hud-card ${st.cls}${expanded ? ' expanded' : ''}`);
+
+    const head = el('div', 'hud-head');
+    const titleWrap = el('div', 'hud-title-wrap');
+    titleWrap.append(el('span', 'hud-code', sensorTitle(sensor)), el('span', 'hud-name', sensor.name));
+    const headRight = el('div', 'hud-head-right');
+    const pill = el('span', `state-pill ${st.cls}`);
+    pill.append(el('span', 'led'), document.createTextNode(st.text));
+    headRight.appendChild(pill);
+    if (!isSingle) {
+        const expBtn = el('button', `micro-btn${expanded ? ' on' : ''}`, expanded ? 'Collapse' : 'Expand');
+        expBtn.type = 'button';
+        expBtn.addEventListener('click', () => {
+            state.expandedId = expanded ? null : sensor.id;
+            const hash = state.expandedId ? `#overview/${state.expandedId}` : '#overview';
+            if (location.hash !== hash) history.replaceState(null, '', hash);
+            if (state.expandedId) loadHistory(state.expandedId);
+            renderAll();
+        });
+        headRight.appendChild(expBtn);
+    }
+    head.append(titleWrap, headRight);
+    card.appendChild(head);
+
+    const hl = hudHeadline(sv);
+    const heroRow = el('div', 'hud-hero-row');
+    const valBlock = el('div');
+    const valEl = el('div', 'hud-val', hl.text);
+    if (hl.unit) valEl.appendChild(el('span', 'unit', hl.unit));
+    valBlock.append(valEl, el('div', 'hud-sub', hudSubtitle(sv, hist)));
+    heroRow.appendChild(valBlock);
+    if (!expanded) {
+        const spark = microSpark(screen.trend, sv.limits);
+        if (spark) heroRow.appendChild(spark);
+        heroRow.style.cursor = 'pointer';
+        heroRow.addEventListener('click', () => {
+            state.expandedId = sensor.id;
+            history.replaceState(null, '', `#overview/${sensor.id}`);
+            loadHistory(sensor.id);
+            renderAll();
+        });
+    }
+    card.appendChild(heroRow);
+
+    const zoneSlot = el('div');
+    if (state.benchMode) zoneSlot.appendChild(benchPanel(sensor));
+    else zoneSlot.appendChild(zoneBar(sv, previewLim));
+    card.appendChild(zoneSlot);
+
+    if (expanded) {
+        const body = el('div', 'hud-expanded-body');
+        const top = el('div', 'expand-top');
+        const view = viewFor(screen);
+        top.appendChild(view.detail(sv, hist));
+
+        const tilesBox = el('div', 'tiles');
+        view.tiles(sv).forEach(t => {
+            const tile = el('div', `tile ${t.cls || ''}`);
+            const value = el('div', 'tile-value', t.value);
+            if (t.unit) value.appendChild(el('span', 'unit', t.unit));
+            tile.append(el('div', 'tile-label', t.label), value);
+            if (t.note) tile.appendChild(el('div', 'tile-note', t.note));
+            tilesBox.appendChild(tile);
+        });
+        top.appendChild(tilesBox);
+        body.appendChild(top);
+
+        const bottom = el('div', 'expand-bottom');
+        const chartPanel = el('div', 'chart-panel');
+        const cHead = el('div', 'card-head');
+        cHead.appendChild(el('h2', 'chart-title', 'Trend'));
+        const seg = el('div', 'segmented');
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-label', 'Chart range');
+        [['live', 'Live'], ['24h', '24 h']].forEach(([rKey, rLabel]) => {
+            const b = el('button', '', rLabel);
+            b.type = 'button';
+            b.dataset.range = rKey;
+            b.addEventListener('click', () => {
+                state.chartRange[sensor.id] = rKey;
+                if (rKey === '24h') loadHistory(sensor.id);
+                renderSensorChart(sv, chartPanel, previewLim);
+            });
+            seg.appendChild(b);
+        });
+        cHead.appendChild(seg);
+        const chartDiv = el('div', 'chart');
+        const cFoot = el('div', 'chart-foot');
+        cFoot.append(el('div', 'summary-row'), el('span', 'chart-caption muted small mono'));
+        chartPanel.append(cHead, chartDiv, cFoot);
+
+        bottom.append(chartPanel, buildLiveTuner(sv, sensor, hist, chartPanel, state.benchMode ? null : zoneSlot));
+        body.appendChild(bottom);
+        card.appendChild(body);
+        requestAnimationFrame(() => renderSensorChart(sv, chartPanel, previewLim));
+    }
+    return card;
+}
+
+function renderOverview(status) {
+    renderRelay(status);
+    renderAlerts(status);
+    const list = sensors(status);
+    const grid = $('hud-grid');
+    grid.innerHTML = '';
+    const isSingle = list.length === 1;
+    grid.classList.toggle('single', isSingle);
+    if (!list.length) {
+        grid.appendChild(el('article', 'card', '')).appendChild(el('div', 'skeleton', 'No sensor enabled yet — open Settings to enable wired J2 sensors.'));
+    } else {
+        list.forEach(sensor => grid.appendChild(buildHudCard(status, sensor, isSingle)));
+    }
+    renderLatestEvent(status);
+}
+
+function renderLatestEvent(s) {
+    const link = $('latest-event');
+    const latest = (s.events || [])[0];
+    link.hidden = !latest;
+    link.textContent = '';
+    if (!latest) return;
+    const [title] = EVENT_TEXT[latest.title] || [latest.title];
+    const when = num(s.uptime_s) ? formatClock(new Date(Date.now() - (s.uptime_s - latest.t) * 1000)) : '';
+    link.append(`Latest: ${title}${latest.detail ? ` (${latest.detail})` : ''} · ${when} `, el('b', '', 'Events ›'));
+}
+
 async function acknowledgeAlert(sensorId) {
     try {
         await apiPost('/alert/ack' + (sensorId ? `?sensor=${encodeURIComponent(sensorId)}` : ''));
-        showToast('Alert acknowledged. It stays listed until the reading is back within limits.');
-        setTimeout(requestStatus, 300);
+        showToast('Alert acknowledged.');
+        setTimeout(requestStatus, 250);
     } catch (error) {
         showToast(`Could not acknowledge: ${error.message}`);
     }
 }
 
-async function toggleRelay() {
-    const toggle = $('relay-toggle');
-    const target = toggle.checked ? 'on' : 'off';
-    // the switch only moves for real once the device reports the new state
-    toggle.checked = !toggle.checked;
-    if (!confirm(`Switch the relay ${target.toUpperCase()}?`)) return;
-    try {
-        await apiPost(`/relay?state=${target}`);
-        setTimeout(requestStatus, 300);
-    } catch (error) {
-        showToast(`Relay not switched: ${error.message}`);
-    }
-}
-
 // ---------------------------------------------------------------- events tab
-//
-// Device events and the system log on one timeline, newest first, grouped by
-// day, with category chips, a sensor filter and a search; copy / download as text.
 
 const EVENT_CAT = {
     'MIN LIMIT!': 'alert', 'MAX LIMIT!': 'alert', 'LIMIT CLEAR': 'alert',
@@ -538,12 +790,11 @@ function deviceUptimeNow(s) {
     return num(s && s.uptime_s) ? s.uptime_s + (Date.now() - state.lastUpdate) / 1000 : null;
 }
 
-// All entries as {t (device uptime s), kind: 'event'|'log', cat, ...}
 function timelineEntries(s) {
     const entries = (s.events || []).map(e => {
         const sensor = multiSensor(s) && sensors(s).find(x => e.detail.startsWith(`${sensorTitle(x)} `));
         return { t: e.t, kind: 'event', cat: EVENT_CAT[e.title] || 'system', raw: e,
-                 sensor: sensor ? sensor.id : '', detail: sensor ? e.detail.slice(sensorTitle(sensor).length + 1) : e.detail };
+            sensor: sensor ? sensor.id : '', detail: sensor ? e.detail.slice(sensorTitle(sensor).length + 1) : e.detail };
     });
     state.logs.forEach((line, i) => {
         const m = LOG_LINE.exec(line);
@@ -552,8 +803,6 @@ function timelineEntries(s) {
         const sensor = sensors(s).find(x => text.includes(x.name) || text.includes(`${sensorTitle(x)} `));
         entries.push({ t, order: i, kind: 'log', cat: 'log', level: m ? m[5] : 'INFO', text, sensor: sensor ? sensor.id : '' });
     });
-    // newest first; log lines without a time keep their order at the end
-    // (an event before the log line written with it)
     return entries.sort((a, b) => (b.t ?? -1) - (a.t ?? -1) || (a.kind === 'event' ? -1 : 0) - (b.kind === 'event' ? -1 : 0)
         || (b.order ?? 0) - (a.order ?? 0));
 }
@@ -570,26 +819,19 @@ function visibleEntries(s) {
     });
 }
 
-// Device shorthand in event details, in words: "AUTO LIMIT" -> "by the alert rule", "12%<20" -> "12 %, limit 20"
 function humanDetail(detail) {
-    const who = { 'AUTO LIMIT': 'By the alert rule', 'WEB UI': 'From the web page', MQTT: 'From Home Assistant / MQTT' };
+    const who = { 'AUTO LIMIT': 'By alert rule', 'WEB UI': 'From web UI', MQTT: 'From Home Assistant / MQTT' };
     if (who[detail]) return who[detail];
     const m = /^([-\d.]+)([^<>\d]*)([<>])([-\d.]+)$/.exec(detail);
     return m ? `${m[1]}${m[2] ? ' ' + m[2] : ''} — limit ${m[4]}${m[2] ? ' ' + m[2] : ''}` : detail;
 }
 
-function entryTitle(e) {
-    return e.kind === 'log' ? e.level : (EVENT_TEXT[e.raw.title] || [e.raw.title])[0];
-}
-
+function entryTitle(e) { return e.kind === 'log' ? e.level : (EVENT_TEXT[e.raw.title] || [e.raw.title])[0]; }
 function entryText(e) {
     const sensor = e.sensor && sensors(state.status).find(x => x.id === e.sensor);
     return [entryTitle(e), sensor ? sensorTitle(sensor) : '', e.kind === 'log' ? e.text : e.detail].filter(Boolean).join(' ');
 }
-
-function entryDate(e, now) {
-    return e.t === null || now === null ? null : new Date(Date.now() - (now - e.t) * 1000);
-}
+function entryDate(e, now) { return e.t === null || now === null ? null : new Date(Date.now() - (now - e.t) * 1000); }
 
 function renderEventsTab() {
     const s = state.status;
@@ -612,12 +854,11 @@ function renderEventsTab() {
     const box = $('events-timeline');
     box.innerHTML = '';
     if (!entries.length) {
-        box.appendChild(el('p', 'empty muted', 'Nothing matches these filters.'));
+        box.appendChild(el('p', 'muted small', 'Nothing matches these filters.'));
         markEventsSeen(s);
         return;
     }
-    let day = null;
-    let list = null;
+    let day = null, list = null;
     entries.forEach(e => {
         const date = entryDate(e, now);
         const label = date ? dayLabel(date) : 'Earlier';
@@ -641,7 +882,7 @@ function dayLabel(date) {
 }
 
 function timelineRow(e, date) {
-    const sensor = e.sensor && sensors(state.status).find(x => x.id === e.sensor);
+    const sensor = !state.filter.sensor && e.sensor && sensors(state.status).find(x => x.id === e.sensor);
     const time = el('time', 'tl-time', date ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
     if (e.kind === 'log') {
         const li = el('li', `tl-row log ${e.level.toLowerCase()}`);
@@ -664,7 +905,6 @@ function timelineRow(e, date) {
     return li;
 }
 
-// The Events tab badge counts alert / fault events you have not looked at yet.
 function markEventsSeen(s) {
     const newest = (s.events || []).filter(e => ['alert', 'sensor'].includes(EVENT_CAT[e.title]) && e.title !== 'LIMIT CLEAR' && e.title !== 'SENSOR OK');
     if (newest.length) state.seenAlarmT = Math.max(state.seenAlarmT, ...newest.map(e => e.t));
@@ -673,8 +913,10 @@ function markEventsSeen(s) {
 
 function renderEventsBadge(s) {
     const unseen = (s.events || []).filter(e => ['MIN LIMIT!', 'MAX LIMIT!', 'SENSOR FAULT'].includes(e.title) && e.t > state.seenAlarmT).length;
+    const activeAlarm = sensors(s).some(x => sensorState(x).cls === 'alarm');
     const badge = $('events-badge');
     badge.hidden = !unseen || !$('tab-events').hidden;
+    badge.classList.toggle('alarm', activeAlarm);
     badge.textContent = unseen;
     badge.setAttribute('aria-label', `${unseen} new alert events`);
 }
@@ -684,8 +926,7 @@ function eventsAsText() {
     const now = deviceUptimeNow(s);
     return visibleEntries(s).map(e => {
         const date = entryDate(e, now);
-        const when = date ? `${date.toLocaleDateString()} ${date.toLocaleTimeString()}` : '';
-        return `${when}\t${entryText(e)}`;
+        return `${date ? `${date.toLocaleDateString()} ${date.toLocaleTimeString()}` : ''}\t${entryText(e)}`;
     }).join('\n');
 }
 
@@ -699,12 +940,8 @@ function setupEventsTab() {
     $('events-search').addEventListener('input', (e) => { state.filter.search = e.target.value; renderEventsTab(); });
     $('log-warn-only').addEventListener('change', (e) => { state.filter.warnOnly = e.target.checked; renderEventsTab(); });
     $('events-copy').addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(eventsAsText());
-            showToast('Copied.');
-        } catch (error) {
-            showToast('Copying is blocked by the browser here; use Download.');
-        }
+        try { await navigator.clipboard.writeText(eventsAsText()); showToast('Copied.'); }
+        catch (error) { showToast('Clipboard blocked; use Download.'); }
     });
     $('events-download').addEventListener('click', () => {
         const a = document.createElement('a');
@@ -717,21 +954,16 @@ function setupEventsTab() {
 
 // ---------------------------------------------------------------- history
 
-async function loadHistory() {
-    // the sensor in view: the picked tab, or the only sensor (the device's default) on a single-sensor device
-    const sensor = selectedSensor(state.status);
-    const id = sensor ? sensor.id : (state.view !== 'all' ? state.view : '');
-    if (!id && multiSensor(state.status)) return;   // the summary has no 24 h chart
+async function loadHistory(sensorId) {
+    const target = sensorId || state.expandedId || (sensors(state.status)[0] && sensors(state.status)[0].id) || '';
+    if (!target) return;
     try {
-        const data = await apiGet('/chart' + (id ? `?sensor=${encodeURIComponent(id)}` : ''));
-        if (id && data.sensor && data.sensor !== (selectedSensor(state.status) || { id }).id) return;   // tab changed meanwhile
+        const data = await apiGet(`/chart?sensor=${encodeURIComponent(target)}`);
         if (data.points && data.points.length) {
-            state.history = { values: data.points, stepSec: data.span_seconds || 60, unit: data.unit || '' };
+            state.histories[target] = { values: data.points, stepSec: data.span_seconds || 60, unit: data.unit || '' };
         }
-    } catch (error) {
-        // keep the previous history
-    }
-    renderAll();
+    } catch (error) {}
+    if (!$('tab-overview').hidden && !state.tuningActive) renderOverview(state.status);
 }
 
 // ---------------------------------------------------------------- device
@@ -747,16 +979,16 @@ function signalQuality(rssi) {
 function renderDevice(s) {
     const rssi = parseInt(s.wifi_signal, 10);
     const rows = [
-        ['Sensors', sensors(s).map(x => x.name).join(', ') || '—'],
+        ['Active sensors', sensors(s).map(x => x.name).join(', ') || '—'],
         ['WiFi network', s.wifi_network || '—'],
-        ['Signal', num(rssi) ? `${rssi} dBm (${signalQuality(rssi)})` : '—'],
+        ['WiFi signal', num(rssi) ? `${rssi} dBm (${signalQuality(rssi)})` : '—'],
         ['IP address', s.ip_address || '—'],
-        ['MQTT broker', s.mqtt_connected ? 'Connected' : 'Not connected'],
+        ['MQTT broker', s.mqtt_connected ? 'Connected' : 'Disconnected'],
         ['Uptime', s.uptime || '—'],
-        ['Free memory', num(s.free_heap) ? `${Math.round(s.free_heap / 1024)} KB` : '—'],
+        ['Free heap', num(s.free_heap) ? `${Math.round(s.free_heap / 1024)} KB` : '—'],
         ['Firmware', s.firmware_version || '—'],
         ['Device ID', s.chip_id || '—'],
-        ['Errors / warnings', `${fmt(s.errors)} / ${fmt(s.warnings)} since start`],
+        ['Errors / warnings', `${fmt(s.errors)} / ${fmt(s.warnings)}`],
     ];
     const dl = $('device-info');
     dl.innerHTML = '';
@@ -769,9 +1001,6 @@ function renderDevice(s) {
 
 // ---------------------------------------------------------------- settings
 
-// One block per sensor type: on/off (with the poles it uses), then its own
-// parameters and alert limits. Field names carry the sensor's settings prefix
-// ("ad.distance_empty"), the same keys the firmware stores.
 function renderSensorList(config) {
     const box = $('sensor-list');
     box.innerHTML = '';
@@ -783,24 +1012,24 @@ function sensorBlock(sensor) {
     const block = el('section', 'sensor-block');
     block.dataset.sensor = sensor.id;
     block.dataset.inputs = (sensor.inputs || []).map(i => i.name).join(',');
-    // Header: a disclosure button (name, poles, summary) and, beside it, the on/off switch
     const head = el('div', 'sensor-block-head');
     const expand = el('button', 'sensor-expand');
     expand.type = 'button';
     expand.id = `sensor-head-${sensor.id}`;
     expand.setAttribute('aria-controls', `sensor-body-${sensor.id}`);
-    const poles = (sensor.inputs || []).map(i => `${i.pole} ${i.name}`).join(' + ');
+    const poles = (sensor.inputs || []).map(i => `J2.${i.pole} ${i.name}`).join(' + ');
     const text = el('span', 'sensor-expand-text');
     text.append(el('span', 'sensor-name', sensor.name), el('span', 'sensor-summary muted small'));
-    const relayBadge = el('span', 'relay-badge', 'Drives the relay');
+    const relayBadge = el('span', 'relay-badge', 'Drives J4');
     relayBadge.hidden = true;
-    expand.append(el('span', 'chevron'), text, relayBadge, el('span', 'sensor-poles muted small', poles ? `Poles ${poles}` : ''));
+    expand.append(el('span', 'chevron'), text, relayBadge, el('span', 'sensor-poles', poles || '—'));
+
     const sw = el('label', 'switch');
     const toggle = document.createElement('input');
     toggle.type = 'checkbox';
     toggle.className = 'sensor-toggle';
     toggle.checked = !!sensor.enabled;
-    toggle.setAttribute('aria-label', `${sensor.name} on`);
+    toggle.setAttribute('aria-label', `${sensor.name} enabled`);
     const slider = el('span', 'slider');
     slider.setAttribute('aria-hidden', 'true');
     sw.append(toggle, slider, el('b', 'switch-state'));
@@ -813,14 +1042,13 @@ function sensorBlock(sensor) {
     body.setAttribute('aria-labelledby', expand.id);
     const params = el('div', 'field-grid');
     (sensor.params || []).forEach(p => params.appendChild(paramField(sensor.prefix, p)));
-    if (!(sensor.params || []).length) params.appendChild(el('p', 'muted small', 'This sensor has no extra settings.'));
-    body.appendChild(params);
-    body.appendChild(alertRows(sensor));
+    if (!(sensor.params || []).length) params.appendChild(el('p', 'muted small', 'No extra settings.'));
+    body.append(params, alertRows(sensor));
     const topic = el('small', 'hint');
-    topic.append('MQTT state topic: ', el('code', 'sensor-topic', sensor.topic));
+    topic.append('MQTT topic: ', el('code', 'sensor-topic', sensor.topic));
     body.appendChild(topic);
     block.appendChild(body);
-    // Switching a sensor on opens it (it needs settings); switching it off closes it
+
     toggle.addEventListener('change', () => {
         setExpanded(block, toggle.checked);
         syncSensorBlock(block);
@@ -828,7 +1056,6 @@ function sensorBlock(sensor) {
         onFormInput();
     });
     expand.addEventListener('click', () => setExpanded(block, expand.getAttribute('aria-expanded') !== 'true'));
-    // Open from the start only when an enabled sensor still misses a required value
     const missing = sensor.enabled && (sensor.params || []).some(p => p.required && (p.value === undefined || p.value === ''));
     setExpanded(block, missing);
     syncSensorBlock(block);
@@ -841,7 +1068,6 @@ function setExpanded(block, open) {
     block.classList.toggle('open', open);
 }
 
-// A switched-off sensor keeps its values but they are neither required nor sent.
 function syncSensorBlock(block) {
     const on = block.querySelector('.sensor-toggle').checked;
     block.classList.toggle('off', !on);
@@ -850,20 +1076,16 @@ function syncSensorBlock(block) {
     updateBlockSummary(block);
 }
 
-// One line in the closed header: what the sensor does and its alerts, e.g. "Alerts: low 20, high 95"
 function updateBlockSummary(block) {
     const out = block.querySelector('.sensor-summary');
-    if (!block.querySelector('.sensor-toggle').checked) {
-        out.textContent = 'Off';
-        return;
-    }
+    if (!block.querySelector('.sensor-toggle').checked) { out.textContent = 'Off'; return; }
     const wrap = block.querySelector('.alert-rows');
     const p = wrap.dataset.prefix;
     const unit = (wrap.querySelector('.limit-unit') || {}).textContent || '';
     const parts = ['low', 'high'].filter(n => wrap.querySelector(`[data-switch="${p}limit_${n}_on"]`).checked)
         .map(n => `${n} ${wrap.querySelector(`[name="${p}limit_${n}"]`).value || '?'}${unit ? ' ' + unit : ''}`);
     const error = block.querySelector('.limit-error:not([hidden])') || block.querySelector(':invalid');
-    out.textContent = error ? 'Needs attention' : parts.length ? `Alerts: ${parts.join(', ')}` : 'No alerts';
+    out.textContent = error ? 'Needs attention' : parts.length ? `Limits: ${parts.join(', ')}` : 'No limits';
     out.classList.toggle('needs', !!error);
 }
 
@@ -892,8 +1114,7 @@ function paramField(prefix, p) {
     input.name = key;
     if (p.required) input.required = true;
     field.append(label, input);
-    const hint = el('small', 'hint', [PARAM_HINTS[p.key], p.default && p.type !== 'select' ? `Default: ${p.default}` : '']
-        .filter(Boolean).join(' '));
+    const hint = el('small', 'hint', [PARAM_HINTS[p.key], p.default && p.type !== 'select' ? `Default: ${p.default}` : ''].filter(Boolean).join(' '));
     hint.dataset.defaultText = hint.textContent;
     field.appendChild(hint);
     return field;
@@ -904,11 +1125,7 @@ function alertRows(sensor) {
     const k = (name) => sensor.prefix + name;
     const wrap = el('div', 'alert-rows');
     wrap.dataset.prefix = sensor.prefix;
-    const unit = () => {
-        const u = el('span', 'limit-unit');
-        u.dataset.unitOf = sensor.id;
-        return u;
-    };
+    const unit = () => { const u = el('span', 'limit-unit'); u.dataset.unitOf = sensor.id; return u; };
     const row = (name, label, hint, value, on) => {
         const r = el('div', 'alert-row');
         const sw = el('label', 'switch');
@@ -916,9 +1133,9 @@ function alertRows(sensor) {
         cb.type = 'checkbox';
         cb.dataset.switch = k(`${name}_on`);
         cb.checked = on === '1';
-        const state = el('b', 'switch-state');
+        const stateEl = el('b', 'switch-state');
         const text = el('span', 'switch-label', `${label} `);
-        text.appendChild(state);
+        text.appendChild(stateEl);
         sw.append(cb, el('span', 'slider'), text);
         const iu = el('div', 'input-unit');
         const input = document.createElement('input');
@@ -931,9 +1148,9 @@ function alertRows(sensor) {
         r.append(sw, iu, el('small', 'hint', hint));
         return r;
     };
-    wrap.appendChild(el('span', 'row-label', 'Alerts (apply without a restart)'));
-    wrap.appendChild(row('limit_low', 'Low alert', 'Alert when the reading drops below this value.', lim.low, lim.low_on));
-    wrap.appendChild(row('limit_high', 'High alert', 'Alert when the reading rises above this value.', lim.high, lim.high_on));
+    wrap.appendChild(el('span', 'row-label', 'Alert limits (live, no restart)'));
+    wrap.appendChild(row('limit_low', 'Low alert', 'Triggers below this value.', lim.low, lim.low_on));
+    wrap.appendChild(row('limit_high', 'High alert', 'Triggers above this value.', lim.high, lim.high_on));
     const r = el('div', 'alert-row');
     r.appendChild(el('span', 'row-label', 'Clear margin'));
     const iu = el('div', 'input-unit');
@@ -946,10 +1163,11 @@ function alertRows(sensor) {
     h.value = lim.hysteresis || '';
     h.setAttribute('aria-label', `${sensor.name} clear margin`);
     iu.append(h, unit());
-    r.append(iu, el('small', 'hint', 'How far back inside the limit the reading must return before an alert clears.'));
+    r.append(iu, el('small', 'hint', 'Hysteresis band before an active alert clears.'));
     wrap.appendChild(r);
-    wrap.appendChild(el('div', 'field-error limit-error'));
-    wrap.querySelector('.limit-error').hidden = true;
+    const err = el('div', 'field-error limit-error');
+    err.hidden = true;
+    wrap.appendChild(err);
     return wrap;
 }
 
@@ -957,9 +1175,6 @@ function enabledBlocks() {
     return [...document.querySelectorAll('.sensor-block')].filter(b => b.querySelector('.sensor-toggle').checked);
 }
 
-// "Follows the alerts of": one radio per switched-on sensor, so exactly one can
-// drive the relay (the firmware also keeps a single relay_source). Shown only for
-// the automatic modes; the chosen sensor's Settings block gets a badge.
 function renderRelaySource() {
     const list = $('relay-source-list');
     const checked = list.querySelector('input:checked');
@@ -980,7 +1195,7 @@ function renderRelaySource() {
         label.append(radio, text);
         list.appendChild(label);
     });
-    if (!blocks.length) list.appendChild(el('p', 'muted small', 'Switch on a sensor first.'));
+    if (!blocks.length) list.appendChild(el('p', 'muted small', 'Enable a sensor first.'));
     updateRelaySourceView();
 }
 
@@ -998,7 +1213,7 @@ function updateRelaySourceView() {
     });
     document.querySelectorAll('#relay-source-list label').forEach(l => {
         const block = document.querySelector(`.sensor-block[data-sensor="${l.querySelector('input').value}"]`);
-        l.querySelector('.relay-source-alerts').textContent = block.querySelector('.sensor-summary').textContent;
+        if (block) l.querySelector('.relay-source-alerts').textContent = block.querySelector('.sensor-summary').textContent;
     });
 }
 
@@ -1008,7 +1223,6 @@ function presetOf(select) {
     return { values: presets[select.value] || null, label: option ? option.text : '' };
 }
 
-// Choosing e.g. a tube fills in its known values; the fields stay editable.
 function applyPreset(select) {
     const { values } = presetOf(select);
     if (!values) return;
@@ -1029,23 +1243,13 @@ function updatePresetHints() {
             if (!input) return;
             const hint = input.parentElement.querySelector('.hint');
             hint.innerHTML = '';
-            if (!values || values[key] === undefined) {
-                hint.textContent = hint.dataset.defaultText || '';
-                return;
-            }
+            if (!values || values[key] === undefined) { hint.textContent = hint.dataset.defaultText || ''; return; }
             const same = parseFloat(input.value) === parseFloat(values[key]) || input.value === values[key];
-            if (same) {
-                hint.textContent = values[key] === '0' ? `No published ${label} value: off` : `${label} value`;
-                return;
-            }
-            hint.append(`Changed from the ${label} value ${values[key]}. `);
-            const reset = el('a', '', 'Use preset');
+            if (same) { hint.textContent = values[key] === '0' ? `No published ${label} value: off` : `${label} preset`; return; }
+            hint.append(`Modified from ${label} (${values[key]}). `);
+            const reset = el('a', '', 'Reset');
             reset.href = '#';
-            reset.addEventListener('click', (e) => {
-                e.preventDefault();
-                input.value = values[key];
-                onFormInput();
-            });
+            reset.addEventListener('click', (e) => { e.preventDefault(); input.value = values[key]; onFormInput(); });
             hint.appendChild(reset);
         });
     });
@@ -1078,8 +1282,12 @@ function markClean() {
 }
 
 function onFormInput() {
-    const dirty = JSON.stringify(formValues()) !== state.formSnapshot;
+    const cur = formValues();
+    const before = JSON.parse(state.formSnapshot || '{}');
+    const dirty = JSON.stringify(cur) !== state.formSnapshot;
+    const needsRestart = Object.keys(cur).some(k => !LIVE_SETTING.test(k) && cur[k] !== before[k]);
     $('save-bar').hidden = !dirty;
+    $('save-text').textContent = needsRestart ? 'Unsaved changes · Restart required' : 'Unsaved changes · Applies live';
     renderAlertSwitches();
     updatePresetHints();
     validateSensors();
@@ -1087,7 +1295,6 @@ function onFormInput() {
     updateRelaySourceView();
 }
 
-// Per sensor: limits make sense. Across sensors: no two need the same pole.
 function validateSensors() {
     let ok = true;
     const used = {};
@@ -1097,12 +1304,12 @@ function validateSensors() {
         const on = (n) => wrap.querySelector(`[data-switch="${p}${n}_on"]`).checked;
         const val = (n) => parseFloat(wrap.querySelector(`[name="${p}${n}"]`).value);
         let message = '';
-        if (on('limit_low') && !num(val('limit_low'))) message = 'Enter a value for the low alert, or switch it off.';
-        else if (on('limit_high') && !num(val('limit_high'))) message = 'Enter a value for the high alert, or switch it off.';
-        else if (on('limit_low') && on('limit_high') && val('limit_low') >= val('limit_high')) message = 'The low alert must be below the high alert.';
+        if (on('limit_low') && !num(val('limit_low'))) message = 'Enter a low alert value, or switch it off.';
+        else if (on('limit_high') && !num(val('limit_high'))) message = 'Enter a high alert value, or switch it off.';
+        else if (on('limit_low') && on('limit_high') && val('limit_low') >= val('limit_high')) message = 'Low alert must be below high alert.';
         (block.dataset.inputs || '').split(',').filter(Boolean).forEach(input => {
-            if (used[input]) message = `Uses ${input}, which ${used[input]} already uses. Switch one of them off.`;
-            else used[input] = block.querySelector('.switch-label').textContent;
+            if (used[input]) message = `Pole conflict on ${input} with ${used[input]}.`;
+            else used[input] = block.querySelector('.sensor-name').textContent;
         });
         const error = wrap.querySelector('.limit-error');
         error.hidden = !message;
@@ -1120,7 +1327,7 @@ async function loadConfig() {
     set('mqtt-host', config.mqtt_host);
     set('mqtt-port', config.mqtt_port || '1883');
     set('mqtt-user', config.mqtt_user);
-    $('mqtt-pass').value = '';   // the device never sends the stored password
+    $('mqtt-pass').value = '';
     $('mqtt-pass').placeholder = config.mqtt_pass_set ? 'Unchanged (leave empty to keep)' : 'No password';
     set('mqtt-device', config.mqtt_device);
     const mode = document.querySelector(`input[name="relay_mode"][value="${config.relay_mode || 'manual'}"]`);
@@ -1139,14 +1346,13 @@ async function loadConfig() {
 function renderTopics() {
     const device = $('mqtt-device').value.trim() || (state.config && state.config.chip_id ? `esp_${state.config.chip_id}` : '<device>');
     const ids = enabledBlocks().map(b => b.dataset.sensor);
-    $('mqtt-topics').textContent = ids.length ? ids.map(id => `${device}/stat/${id}`).join(', ') : 'Switch on a sensor first.';
+    $('mqtt-topics').textContent = ids.length ? ids.map(id => `${device}/stat/${id}`).join(', ') : 'Enable a sensor first.';
     document.querySelectorAll('.sensor-block').forEach(b => { b.querySelector('.sensor-topic').textContent = `${device}/stat/${b.dataset.sensor}`; });
 }
 
 async function saveConfig(event) {
     event.preventDefault();
     const form = $('config-form');
-    // open every block that has a problem, so the browser can point at the field
     const ok = validateSensors();
     enabledBlocks().forEach(b => {
         if (b.querySelector(':invalid') || b.querySelector('.limit-error:not([hidden])')) setExpanded(b, true);
@@ -1158,16 +1364,22 @@ async function saveConfig(event) {
     try {
         await apiPost('/config', values);
         markClean();
+        state.limitDraft = {};
         if (needsRestart) {
-            if (confirm('Saved. Sensor and MQTT changes take effect after a restart. Restart now?')) {
+            const reboot = await askSheet({
+                title: 'Saved — restart now?',
+                body: 'Sensor and MQTT changes take effect after restarting the node.',
+                okLabel: 'Restart now',
+            });
+            if (reboot) {
                 await apiPost('/restart');
-                showToast('Restarting… this page reconnects by itself.');
+                showToast('Restarting… reconnecting automatically.');
             }
         } else {
-            showToast('Saved and applied.');
+            showToast('Saved and applied live.');
         }
         await loadConfig();
-        setTimeout(requestStatus, 300);
+        setTimeout(requestStatus, 250);
     } catch (error) {
         showToast(`Not saved: ${error.message}`);
     }
@@ -1176,6 +1388,16 @@ async function saveConfig(event) {
 // ---------------------------------------------------------------- start
 
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    $('theme-toggle').addEventListener('click', () => {
+        applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    });
+    $('bench-toggle').addEventListener('click', () => {
+        state.benchMode = !state.benchMode;
+        $('bench-toggle').setAttribute('aria-pressed', String(state.benchMode));
+        if (state.status) renderOverview(state.status);
+    });
+
     document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
         history.replaceState(null, '', `#${b.dataset.tab}`);
         selectTab(b.dataset.tab);
@@ -1184,7 +1406,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('change', (e) => { if (e.target.matches('[data-switch], input[name="relay_mode"], input[name="relay_source"]')) onFormInput(); });
     selectTab(location.hash.slice(1) || 'overview');
 
-    $('relay-toggle').addEventListener('change', toggleRelay);
+    setupRelayHold();
     setupEventsTab();
     $('config-form').addEventListener('submit', saveConfig);
     $('config-form').addEventListener('input', onFormInput);
@@ -1197,11 +1419,6 @@ document.addEventListener('DOMContentLoaded', () => {
         $('upload-name').textContent = file ? `${file.name} (${Math.round(file.size / 1024)} KB)` : 'No file chosen';
         $('upload-btn').disabled = !file;
     });
-    document.querySelectorAll('.segmented button').forEach(b => b.addEventListener('click', () => {
-        state.chartRange = b.dataset.range;
-        if (b.dataset.range === '24h') loadHistory();
-        else renderAll();
-    }));
     $('restart-btn').addEventListener('click', restartDevice);
     $('reset-btn').addEventListener('click', resetDevice);
 
@@ -1209,10 +1426,9 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderAll, 150); });
     setInterval(renderConnection, 1000);
     setInterval(() => { if (isStale()) renderAll(); }, 5000);
-    setInterval(loadHistory, 60000);
+    setInterval(() => { if (state.expandedId) loadHistory(state.expandedId); }, 60000);
 
     connect();
     pollStatus();
-    loadHistory();
     loadConfig().catch(error => showToast(`Could not load settings: ${error.message}`));
 });

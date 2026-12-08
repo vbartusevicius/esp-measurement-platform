@@ -165,19 +165,24 @@ def screenshot(browser, url, width, height, scale, out):
     return Image.open(out).convert("RGB")
 
 
-def trim_bottom(image, bg=(236, 238, 241), margin=24):
+def trim_bottom(image, bg=None, margin=24):
     """Cuts the empty page background below the last card."""
     pixels = image.load()
+    if bg is None:
+        bg = pixels[0, image.height - 1]
     for y in range(image.height - 1, 0, -1):
-        if any(abs(pixels[x, y][0] - bg[0]) > 6 for x in range(0, image.width, 7)):
+        if any(max(abs(pixels[x, y][c] - bg[c]) for c in range(3)) > 6 for x in range(0, image.width, 7)):
             return image.crop((0, 0, image.width, min(image.height, y + margin)))
     return image
 
 
 def loaded(image, scale):
     """False while the page shows the "Waiting for the first reading" skeleton:
-    only a loaded overview has dark headline text below the header."""
+    only a loaded overview has high-contrast headline text below the header."""
     body = image.crop((0, 130 * scale, image.width, 520 * scale)).convert("L")
+    bg = body.getpixel((0, 0))
+    if bg < 128:
+        return sum(1 for v in body.getdata() if v > 180) > 400 * scale * scale
     return sum(1 for v in body.getdata() if v < 60) > 600 * scale * scale
 
 

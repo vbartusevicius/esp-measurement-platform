@@ -47,6 +47,7 @@ class PulseMeterPlugin : public IPlugin, public IMqttContributor
         void getStats(std::vector<StatEntry>& entries) const override;
         bool getScreen(ScreenModel& model) const override;
         bool getChartData(std::vector<float>& points, int& spanSeconds) const override;
+        const char* getChartUnit() const override { return "L"; }
 
         void publishMqtt(MQTTClient& client, const String& baseTopic) override;
         void publishHomeAssistantAutoconfig(MQTTClient& client, const HaDiscoveryContext& ctx) override;

@@ -147,6 +147,7 @@ void StatusJson::writeChart(JsonDocument& doc, const SensorHub& hub, int sensor)
     JsonArray arr = doc["points"].to<JsonArray>();
     for (float v : points) arr.add(rounded(v));
     doc["span_seconds"] = spanSeconds;
+    const char* chartUnit = plugin->getChartUnit();
     ScreenModel screen;
-    doc["unit"] = plugin->getScreen(screen) ? screen.unit : "";
+    doc["unit"] = chartUnit ? chartUnit : (plugin->getScreen(screen) ? screen.unit : "");
 }

@@ -89,3 +89,34 @@ TEST_F(AnalogVoltagePluginTest, KindFollowsTheUnit)
     plugin.getScreen(generic);
     EXPECT_STREQ(generic.kind, "voltage");
 }
+
+TEST_F(AnalogVoltagePluginTest, DetectsPumpCyclesAndShortCyclingFromRawSamples)
+{
+    plugin.setup(&hal, &storage, &logger, nullptr);
+    auto barToAdcMv = [](float bar) {
+        const float sensorV = 0.5f + (bar / 10.0f) * 4.0f;
+        return (int)(sensorV * 1000.0f / AnalogVoltagePlugin::DIVIDER + 0.5f);
+    };
+
+    // Simulate a 40 s short-cycling pump (2.8 -> 4.2 bar every 40 s, sampled every 5 s)
+    const float pattern[8] = {4.2f, 3.9f, 3.6f, 3.3f, 3.0f, 2.8f, 3.5f, 4.2f};
+    for (int i = 0; i < 24; i++) {
+        FakeHAL::currentMillis = (unsigned long)i * 5000UL;
+        hal.millivolts = barToAdcMv(pattern[i % 8]);
+        plugin.loop();
+    }
+
+    std::vector<StatEntry> stats;
+    plugin.getStats(stats);
+    auto findStat = [&](const char* key) -> float {
+        for (const StatEntry& s : stats) if (String(s.key) == String(key)) return s.numericValue;
+        return -999.0f;
+    };
+
+    EXPECT_NEAR(findStat("cycle_cut_in"), 2.8f, 0.1f);
+    EXPECT_NEAR(findStat("cycle_cut_out"), 4.2f, 0.1f);
+    EXPECT_NEAR(findStat("cycle_period_s"), 40.0f, 5.0f);
+    EXPECT_NEAR(findStat("cycle_fill_s"), 10.0f, 5.0f);
+    EXPECT_GT(findStat("sigma"), 0.2f);
+    EXPECT_GT(findStat("rate_per_min"), 0.0f);
+}

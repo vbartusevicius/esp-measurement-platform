@@ -1,82 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="dark light">
     <title>ESP Measurement Platform</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%230b0d10'/%3E%3Crect x='2' y='2' width='12' height='4' fill='%23f0b429'/%3E%3Crect x='2' y='8' width='12' height='6' fill='%238fd400'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
     <header class="topbar">
+        <div class="safety-strip">
+            <div class="safety-inner">
+                <div class="safety-lamps">
+                    <span id="connection" class="lamp" role="status" aria-live="polite">
+                        <span class="led"></span><span id="connection-text">Connecting…</span>
+                    </span>
+                    <span class="lamp-sep" aria-hidden="true"></span>
+                    <span id="safety-relay" class="lamp" hidden>
+                        <span class="led"></span><span id="safety-relay-text">J4: OFF</span>
+                    </span>
+                    <span id="safety-relay-sep" class="lamp-sep" aria-hidden="true" hidden></span>
+                    <span id="safety-alerts" class="lamp ok">
+                        <span class="led"></span><span id="safety-alerts-text">Nominal</span>
+                    </span>
+                    <span class="lamp-sep hide-sm" aria-hidden="true"></span>
+                    <span id="safety-mqtt" class="lamp muted hide-sm">MQTT —</span>
+                </div>
+                <div class="safety-tools">
+                    <button type="button" id="bench-toggle" class="tool-btn" aria-pressed="false" title="Show raw J2 terminals, live electrical mA/V/CPM and 1-tap calibration">
+                        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                        <span>Bench</span>
+                    </button>
+                    <button type="button" id="theme-toggle" class="tool-btn" aria-label="Toggle light or dark theme" title="Switch Dark / Light theme">
+                        <svg id="theme-icon" class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+                        <span id="theme-label">Light</span>
+                    </button>
+                </div>
+            </div>
+        </div>
         <div class="topbar-inner">
             <div class="identity">
                 <h1 id="device-title">ESP Measurement Platform</h1>
                 <div id="device-subtitle" class="muted small"></div>
             </div>
-            <div id="connection" class="connection" role="status" aria-live="polite">
-                <span class="dot"></span><span id="connection-text">Connecting…</span>
-            </div>
+            <nav class="tabs" role="tablist">
+                <button role="tab" data-tab="overview" aria-selected="true">HUD</button>
+                <button role="tab" data-tab="events" aria-selected="false">Events<span id="events-badge" class="tab-badge" hidden></span></button>
+                <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+                <button role="tab" data-tab="device" aria-selected="false">Device</button>
+            </nav>
         </div>
-        <nav class="tabs" role="tablist">
-            <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-            <button role="tab" data-tab="events" aria-selected="false">Events<span id="events-badge" class="tab-badge" hidden></span></button>
-            <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
-            <button role="tab" data-tab="device" aria-selected="false">Device</button>
-        </nav>
     </header>
 
     <main class="page">
-        <!-- OVERVIEW: one headline answer, then context -->
         <section id="tab-overview" class="tab-panel" role="tabpanel">
-            <nav id="sensor-tabs" class="subtabs" role="tablist" aria-label="Sensors" hidden></nav>
-            <div id="alert-slot" class="alert-slot"></div>
-            <!-- The relay belongs to the device: one bar, in the same place on every Overview view -->
             <section id="relay-bar" class="card relay-bar" aria-labelledby="relay-bar-title" hidden>
-                <div id="relay-pill" class="relay-pill" aria-hidden="true">OFF</div>
-                <div class="relay-text">
-                    <div class="relay-line"><h2 id="relay-bar-title">Relay output</h2><a id="relay-mode" class="relay-mode" href="#settings"></a></div>
-                    <div id="relay-rule" class="relay-rule"></div>
-                    <div id="relay-meta" class="muted small"></div>
+                <div class="relay-left">
+                    <div id="relay-pill" class="relay-pill" aria-hidden="true">OFF</div>
+                    <div class="relay-text">
+                        <div class="relay-line">
+                            <h2 id="relay-bar-title">Relay J4</h2>
+                            <span class="tag mains">230 VAC</span>
+                            <a id="relay-mode" class="tag mode" href="#settings"></a>
+                        </div>
+                        <div id="relay-rule" class="relay-rule"></div>
+                        <div id="relay-meta" class="muted small mono"></div>
+                    </div>
                 </div>
                 <div class="relay-control">
-                    <label id="relay-switch" class="switch big" hidden>
-                        <input type="checkbox" id="relay-toggle" role="switch">
-                        <span class="slider" aria-hidden="true"></span>
-                        <span class="switch-label" id="relay-switch-label">Relay</span>
-                    </label>
+                    <button type="button" id="relay-hold-btn" class="hold-btn" hidden title="Press and hold 0.6s to switch 230 VAC relay">
+                        <span class="hold-fill" aria-hidden="true"></span>
+                        <span id="relay-hold-label">Hold to switch ON</span>
+                    </button>
                     <a id="relay-settings-link" class="btn btn-quiet" href="#settings" hidden>Change rule</a>
                 </div>
             </section>
-            <div id="summary-view" hidden>
-                <div id="sensor-grid" class="sensor-grid"></div>
-                <a id="latest-event" class="latest-event muted small" href="#events"></a>
+
+            <div id="alert-slot" class="alert-slot"></div>
+
+            <div id="hud-grid" class="hud-grid">
+                <article class="card"><div class="skeleton">Waiting for the first reading…</div></article>
             </div>
-            <div id="detail-view" class="overview-grid">
-                <article class="card hero-card" id="hero-card">
-                    <div class="skeleton">Waiting for the first reading…</div>
-                </article>
-                <div class="side">
-                    <div class="tiles" id="tiles"></div>
-                </div>
-                <article class="card trend-card">
-                    <div class="card-head">
-                        <h2 id="trend-title">Trend</h2>
-                        <div class="segmented" role="group" aria-label="Chart range">
-                            <button type="button" data-range="live">Live</button>
-                            <button type="button" data-range="24h">24 h</button>
-                        </div>
-                    </div>
-                    <div id="trend-chart" class="chart"></div>
-                    <div class="chart-foot">
-                        <div id="trend-summary" class="summary-row"></div>
-                        <span id="trend-caption" class="muted small"></span>
-                    </div>
-                </article>
-            </div>
+            <a id="latest-event" class="latest-event muted small" href="#events" hidden></a>
         </section>
 
-        <!-- EVENTS: device events and the system log on one timeline -->
         <section id="tab-events" class="tab-panel" role="tabpanel" hidden>
             <article class="card events-filters">
                 <div class="filter-row" role="group" aria-label="Show">
@@ -89,40 +97,39 @@
                 </div>
                 <div class="filter-row">
                     <select id="events-sensor" aria-label="Sensor" hidden></select>
-                    <label class="check" id="log-level-wrap" hidden><input type="checkbox" id="log-warn-only"> Log: warnings and errors only</label>
-                    <input type="search" id="events-search" placeholder="Search" aria-label="Search events and log">
+                    <label class="check" id="log-level-wrap" hidden><input type="checkbox" id="log-warn-only"> Warnings &amp; errors only</label>
+                    <input type="search" id="events-search" placeholder="Filter events…" aria-label="Search events and log">
                     <span class="spacer"></span>
-                    <button type="button" id="events-copy" class="btn btn-quiet">Copy</button>
-                    <button type="button" id="events-download" class="btn btn-quiet">Download</button>
+                    <button type="button" id="events-copy" class="btn">Copy</button>
+                    <button type="button" id="events-download" class="btn">Download</button>
                 </div>
             </article>
             <article class="card">
-                <div id="events-count" class="muted small"></div>
+                <div id="events-count" class="muted small mono"></div>
                 <div id="events-timeline" class="timeline" aria-live="polite"></div>
-                <p class="muted small">The device keeps its last 16 events and the latest system-log lines in memory; older ones and everything before a restart are gone. Times are worked out from the device's uptime.</p>
+                <p class="prov-note">Device retains the latest 16 events and recent system-log lines in RAM; timestamps derive from uptime.</p>
             </article>
         </section>
 
-        <!-- SETTINGS -->
         <section id="tab-settings" class="tab-panel" role="tabpanel" hidden>
             <form id="config-form" novalidate>
                 <article class="card">
                     <div class="card-head"><h2>Sensors</h2></div>
-                    <p class="muted small">Switch on every sensor that is wired up; they run side by side. Each one uses its own sensor-bank poles, its own settings and its own alert limits. Switching sensors on or off restarts the device.</p>
+                    <p class="muted small">Enable each wired sensor on terminal block J2. Changes to active sensors or MQTT require a restart; alert limits and relay rules apply live.</p>
                     <div id="sensor-list" class="sensor-list"></div>
                 </article>
 
                 <article class="card" id="relay-settings">
-                    <div class="card-head"><h2>Relay output</h2></div>
+                    <div class="card-head"><h2>Relay output (J4 · 230 VAC)</h2></div>
                     <fieldset id="relay-mode-group" class="choices">
                         <legend>Mode</legend>
-                        <label class="choice"><input type="radio" name="relay_mode" value="manual"><span><b>Manual</b><small>Switched from the Overview page or from Home Assistant (MQTT).</small></span></label>
-                        <label class="choice"><input type="radio" name="relay_mode" value="on_alarm"><span><b>On during an alert</b><small>E.g. start a pump or a siren while a limit is exceeded.</small></span></label>
-                        <label class="choice"><input type="radio" name="relay_mode" value="off_alarm"><span><b>Off during an alert</b><small>E.g. cut a pump when the tank runs low, or close a valve on a burst pipe.</small></span></label>
+                        <label class="choice"><input type="radio" name="relay_mode" value="manual"><span><b>Manual</b><small>Switched with hold-to-confirm on HUD or from Home Assistant (MQTT).</small></span></label>
+                        <label class="choice"><input type="radio" name="relay_mode" value="on_alarm"><span><b>On during an alert</b><small>Energizes J4 while the selected sensor exceeds its alert limits.</small></span></label>
+                        <label class="choice"><input type="radio" name="relay_mode" value="off_alarm"><span><b>Off during an alert</b><small>Cuts J4 power when a tank runs low or a leak/fault limit trips.</small></span></label>
                     </fieldset>
                     <fieldset id="relay-source-field" class="relay-source">
                         <legend>Follows the alerts of</legend>
-                        <p class="hint">Only one sensor can switch the relay. Its low / high alerts do; the other sensors only alert.</p>
+                        <p class="hint">One sensor drives relay J4; other enabled sensors still raise alerts and publish to MQTT.</p>
                         <div id="relay-source-list" class="choices"></div>
                     </fieldset>
                     <div id="relay-mode-warning" class="field-warning" hidden>That sensor has both alerts off, so the relay will stay off.</div>
@@ -133,7 +140,7 @@
                     <div class="field-grid">
                         <div class="field">
                             <label for="device-name">Display name</label>
-                            <input type="text" id="device-name" name="device_name" placeholder="e.g. Rainwater tank">
+                            <input type="text" id="device-name" name="device_name" placeholder="e.g. Utility room">
                             <small class="hint">Shown here and in Home Assistant.</small>
                         </div>
                         <div class="field">
@@ -153,19 +160,19 @@
                             <input type="password" id="mqtt-pass" name="mqtt_pass" autocomplete="new-password">
                         </div>
                         <div class="field">
-                            <label for="mqtt-device">MQTT device id</label>
-                            <input type="text" id="mqtt-device" name="mqtt_device" placeholder="rainwater_tank" required>
+                            <label for="mqtt-device">Home Assistant topic name</label>
+                            <input type="text" id="mqtt-device" name="mqtt_device" placeholder="utility_room" required>
                         </div>
                         <div class="field">
                             <span class="row-label">State topics</span>
-                            <div id="mqtt-topics" class="muted small"></div>
+                            <div id="mqtt-topics" class="muted small mono"></div>
                         </div>
                     </div>
                 </article>
 
                 <div id="save-bar" class="save-bar" hidden>
                     <span id="save-text">Unsaved changes</span>
-                    <div>
+                    <div class="save-actions">
                         <button type="button" id="discard-btn" class="btn ghost">Discard</button>
                         <button type="submit" class="btn primary">Save</button>
                     </div>
@@ -173,20 +180,19 @@
             </form>
         </section>
 
-        <!-- DEVICE -->
         <section id="tab-device" class="tab-panel" role="tabpanel" hidden>
             <article class="card">
-                <div class="card-head"><h2>Status</h2></div>
+                <div class="card-head"><h2>Diagnostics</h2></div>
                 <dl id="device-info" class="info-grid"></dl>
             </article>
             <article class="card">
                 <div class="card-head"><h2>Firmware update</h2></div>
-                <p class="muted small">Install <code>firmware.bin</code> from a release or a local build. It includes this web interface. Settings are kept. <code>firmware-full-usb.bin</code> is only for flashing an empty board over USB.</p>
+                <p class="muted small">Install <code>firmware.bin</code> from a release or local build (includes this web UI; settings preserved). Use <code>firmware-full-usb.bin</code> only when flashing a blank board over USB.</p>
                 <div class="upload-row">
                     <label class="btn file-btn">
                         <input type="file" id="upload-file" accept=".bin">Choose file…
                     </label>
-                    <span id="upload-name" class="upload-name muted">No file chosen</span>
+                    <span id="upload-name" class="upload-name muted mono">No file chosen</span>
                     <button type="button" id="upload-btn" class="btn primary" disabled>Install</button>
                 </div>
                 <div class="actions">
@@ -197,13 +203,30 @@
             <article class="card danger-zone">
                 <div class="card-head"><h2>Maintenance</h2></div>
                 <div class="actions">
-                    <button type="button" id="restart-btn" class="btn">Restart</button>
+                    <button type="button" id="restart-btn" class="btn">Restart device</button>
                     <button type="button" id="reset-btn" class="btn danger">Factory reset…</button>
                 </div>
-                <small class="hint">Factory reset erases WiFi, MQTT and sensor settings. The device then opens its setup access point.</small>
+                <small class="hint">Factory reset erases WiFi, MQTT and sensor settings and reopens the setup access point.</small>
             </article>
         </section>
     </main>
+
+    <footer id="prov-footer" class="prov-footer">
+        <span id="prov-left">ESP Measurement Platform</span>
+        <span id="prov-right"></span>
+    </footer>
+
+    <div id="confirm-sheet" class="sheet-backdrop" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+            <h2 id="sheet-title">Confirm</h2>
+            <p id="sheet-body" class="muted small"></p>
+            <input type="text" id="sheet-input" hidden autocomplete="off" spellcheck="false">
+            <div class="sheet-actions">
+                <button type="button" id="sheet-cancel" class="btn">Cancel</button>
+                <button type="button" id="sheet-ok" class="btn primary">Confirm</button>
+            </div>
+        </div>
+    </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
 

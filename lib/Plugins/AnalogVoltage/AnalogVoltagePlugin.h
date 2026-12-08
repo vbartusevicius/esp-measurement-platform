@@ -24,8 +24,14 @@ class AnalogVoltagePlugin : public IPlugin, public IMqttContributor
         static constexpr int INPUT_PIN = Board::V0_10_PIN;
         static constexpr float DIVIDER = Board::V0_10_DIVIDER;
         static constexpr int OVERSAMPLE = 16;
+        static constexpr int RECENT_CAPACITY = 60;
 
     private:
+        struct Sample {
+            float value;
+            unsigned long ms;
+        };
+
         HAL* hal = nullptr;
         Settings* storage = nullptr;
         Logger* logger = nullptr;
@@ -43,9 +49,15 @@ class AnalogVoltagePlugin : public IPlugin, public IMqttContributor
         float value = 0.0f;
         bool sensorConnected = false;
         bool sampled = false;
+        Sample recent[RECENT_CAPACITY] = {};
+        int recentCount = 0;
+        int recentHead = 0;
         TrendBuffer trend{60000UL};
         RollingExtremes extremes;
         TrendBuffer history{900000UL, 96};   // 24 h, 15 min points (web history)
+
+        void pushRecent(float val, unsigned long now);
+        const Sample& recentAt(int idx) const;
 
     public:
         const char* getId() const override;

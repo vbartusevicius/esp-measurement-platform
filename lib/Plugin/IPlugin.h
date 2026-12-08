@@ -66,6 +66,7 @@ class IPlugin
 
         // Stored history for the web UI chart. Default: none.
         virtual bool getChartData(std::vector<float>& points, int& spanSeconds) const { return false; }
+        virtual const char* getChartUnit() const { return nullptr; }
 
         // Board inputs it uses (Board::Input bits): two sensors can't share one.
         virtual uint8_t inputs() const = 0;

@@ -214,9 +214,18 @@ def simulate(name):
         trend = [round(pressure(t - (55 - i) * 5), 2) for i in range(56)]
         hist = [round(3.5 + 0.25 * math.sin(i / 7) + noise(i, 0.1) - (0.9 if 30 < i < 34 else 0), 2) for i in range(96)]
         volts = 0.5 + p * 0.4
+        rate_per_min = (trend[-1] - trend[-6]) * 60.0 / 25.0
+        mean = sum(trend) / len(trend)
+        sigma = math.sqrt(sum((v - mean) ** 2 for v in trend) / len(trend))
         stats = [dict(key='value', label='Value', value=f'{p:.1f} bar', numeric=p, render='text', primary=True),
                  dict(key='voltage', label='Input', value=f'{volts:.3f} V', numeric=volts, render='text', primary=False),
-                 dict(key='sensor', label='Sensor', value='Connected', numeric=1, render='text', primary=False)]
+                 dict(key='sensor', label='Sensor', value='Connected', numeric=1, render='text', primary=False),
+                 dict(key='rate_per_min', label='Rate', value=f'{rate_per_min:.2f} bar/min', numeric=round(rate_per_min, 2)),
+                 dict(key='sigma', label='Stability', value=f'{sigma:.2f} bar', numeric=round(sigma, 2)),
+                 dict(key='cycle_cut_in', label='Cut-In', value='2.8 bar', numeric=2.8),
+                 dict(key='cycle_cut_out', label='Cut-Out', value='4.2 bar', numeric=4.2),
+                 dict(key='cycle_period_s', label='Cycle Period', value='180 s', numeric=180.0),
+                 dict(key='cycle_fill_s', label='Fill Time', value='27 s', numeric=27.0)]
         screen = dict(kind='pressure', title='PRES', value=round(p, 2), text=f'{p:.1f}', unit='bar', decimals=1, valid=True,
                       scale_min=0, scale_max=10, trend_bucket_s=5, trend=trend,
                       lines=[dict(label='IN', value=f'{volts:.2f}V'), dict(label='RNG', value='10bar')],
@@ -237,13 +246,37 @@ def simulate(name):
         trend = [round((6.8 if (int(t / 60) - 55 + i) % 5 < 2 else (0.1 if s['leak'] else 0.0)) + noise(i, 0.4), 2) for i in range(56)]
         total = (4821300 if s.get('medium') == 'gas' else 1666600) + uptime() * 0.25
         cont = 27 if s['leak'] else 0
-        stats = [dict(key='medium', label='Medium', value=s.get('medium', 'water'), numeric=0),
+        med = s.get('medium', 'water')
+        quiet = sum(1 for v in hist if v <= 0.05)
+        total_slots = len(hist)
+        active_pct = (total_slots - quiet) * 100.0 / total_slots
+        peak_val = max(hist)
+        peak_idx = max(i for i, v in enumerate(hist) if v == peak_val)
+        peak_age_s = (total_slots - 1 - peak_idx) * 900
+        pace_30 = (usage / 1000.0) * 30.0
+        last_pulse_s = 3 if flow > 0.05 else 142
+        stats = [dict(key='medium', label='Medium', value=med, numeric=0),
                  dict(key='total_m3', label='Meter Reading', value=f'{total / 1000:.3f} m³', numeric=round(total / 1000, 3)),
                  dict(key='flow_rate', label='Flow Rate', value=f'{flow:.1f} L/min', numeric=round(flow, 1)),
                  dict(key='usage_24h', label='Usage 24h', value=f'{usage:.0f} L', numeric=round(usage)),
                  dict(key='continuous_h', label='Continuous Flow', value=f'{cont} h', numeric=cont),
                  dict(key='pulses', label='Pulses since Start', value=str(int(uptime() * 0.25)), numeric=int(uptime() * 0.25)),
-                 dict(key='liters_per_pulse', label='Litres per Pulse', value='1.0 L', numeric=1.0)]
+                 dict(key='liters_per_pulse', label='Litres per Pulse', value='1.0 L', numeric=1.0),
+                 dict(key='pace_30d_m3', label='30-Day Pace', value=f'{pace_30:.1f} m³', numeric=round(pace_30, 2)),
+                 dict(key='last_pulse_s', label='Last Pulse', value=f'{last_pulse_s} s', numeric=last_pulse_s),
+                 dict(key='quiet_slots', label='Quiet Slots', value=str(quiet), numeric=quiet),
+                 dict(key='total_slots', label='Total Slots', value=str(total_slots), numeric=total_slots),
+                 dict(key='active_pct', label='Active Duty', value=f'{active_pct:.0f}%', numeric=round(active_pct, 1)),
+                 dict(key='peak_bar_l', label='Peak Draw', value=f'{peak_val:.0f} L', numeric=round(peak_val, 1)),
+                 dict(key='peak_bar_age_s', label='Peak Age', value=f'{peak_age_s} s', numeric=peak_age_s)]
+        if quiet == 0 and min(hist) > 0:
+            floor_lph = min(hist) * 4.0
+            stats.append(dict(key='min_floor_lph', label='Baseline Floor', value=f'{floor_lph:.1f} L/h', numeric=round(floor_lph, 2)))
+        if med == 'gas':
+            kwh24 = (usage / 1000.0) * 10.55
+            kw_now = (flow * 60.0 / 1000.0) * 10.55
+            stats.append(dict(key='energy_24h_kwh', label='Energy 24h', value=f'{kwh24:.1f} kWh', numeric=round(kwh24, 2)))
+            stats.append(dict(key='power_kw', label='Burner Power', value=f'{kw_now:.1f} kW', numeric=round(kw_now, 2)))
         if s['leak']:
             stats.append(dict(key='leak', label='Leak', value='CONTINUOUS FLOW', numeric=1))
         screen = dict(kind='meter', title={'gas': 'GAS'}.get(s.get('medium'), 'WATR'), value=round(flow, 1), text=f'{flow:.1f}', unit='L/min', decimals=1, valid=True,
