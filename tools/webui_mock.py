@@ -14,7 +14,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8790
+PORT = int(sys.argv[1]) if __name__ == '__main__' and len(sys.argv) > 1 else 8790
 START = time.time()
 BOOT_UPTIME = 3 * 86400 + 5 * 3600   # pretend the device has been up 3 d 5 h
 
@@ -265,6 +265,7 @@ def simulate(name):
                  dict(key='pace_30d_m3', label='30-Day Pace', value=f'{pace_30:.1f} m³', numeric=round(pace_30, 2)),
                  dict(key='last_pulse_s', label='Last Pulse', value=f'{last_pulse_s} s', numeric=last_pulse_s),
                  dict(key='quiet_slots', label='Quiet Slots', value=str(quiet), numeric=quiet),
+                 dict(key='quiet_h', label='Quiet Time', value=f'{quiet * 0.25:.1f} h', numeric=round(quiet * 0.25, 2)),
                  dict(key='total_slots', label='Total Slots', value=str(total_slots), numeric=total_slots),
                  dict(key='active_pct', label='Active Duty', value=f'{active_pct:.0f}%', numeric=round(active_pct, 1)),
                  dict(key='peak_bar_l', label='Peak Draw', value=f'{peak_val:.0f} L', numeric=round(peak_val, 1)),

@@ -63,10 +63,12 @@ except Docker itself):
 - MQTT: `<device>/stat/<plugin id>` per sensor; HA object ids are `<plugin id>_<objectId>`
   (`HaDiscoveryContext::objectPrefix`); diagnostics and relay once per device.
 - OLED: one page per sensor, then DEV / LOG / WIFI (`PortraitPages::pageCount`); PAGE steps through them.
-- Web: `sensors[]` in status and config, `?sensor=<id>` on chart and alert ack. Overview sub-tabs: `state.view` is
-  `'all'` (summary cards) or a sensor id (detail, `#overview/<id>`); the relay is one bar on top of every Overview view
-  (`renderRelay` / `relayRule`). The Events tab merges `status.events` and the WebSocket `log_batch` lines
-  (`timelineEntries`), filtered by `state.filter`.
+- Web: `sensors[]` in status and config, `?sensor=<id>` on chart and alert ack. Cabinet HUD (`#overview` / `#overview/<id>`):
+  `state.expandedId` tracks the inline-expanded sensor card (auto-expanded when 1 sensor is active); `state.benchMode`
+  flips cards to live `J2` pinouts, raw electrical signals and 1-tap calibration; `renderRelay` / `relayRule` pins the
+  relay bar on top of HUD with a 0.6 s hold interlock in manual mode, mirrored in the persistent safety strip across all
+  tabs. All diagnostics (`cycle_*`, `quiet_*`, `peak_bar_*`, `pace_30d_m3`, `energy_24h_kwh`, `last_pulse_s`) come from
+  the C++ backend `getStats()`. The Events tab merges `status.events` and WebSocket `log_batch` (`timelineEntries`).
 
 ## Hardware and enclosure
 

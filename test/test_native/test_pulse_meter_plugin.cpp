@@ -250,3 +250,35 @@ TEST_F(PulseMeterPluginTest, StatsExposeLeakBaselinePeakPaceGasEnergyAndChartUni
     EXPECT_NEAR(findStat("energy_24h_kwh"), (16.0f / 1000.0f) * 10.55f, 0.01f);
     EXPECT_GE(findStat("last_pulse_s"), 200.0f);
 }
+
+TEST_F(PulseMeterPluginTest, WaterWithQuietHoursReportsQuietTimeWithoutLeakFloorOrGasEnergy)
+{
+    start("1");
+    std::vector<StatEntry> initial;
+    plugin.getStats(initial);
+    for (const StatEntry& s : initial) EXPECT_NE(String(s.key), String("last_pulse_s"));
+
+    // Activity in slot 0 only, then slots 1..3 remain completely quiet
+    pulseAt(2 * MIN);
+    pulseAt(3 * MIN);
+    runUntil(3UL * 15UL * MIN + 5UL * MIN);
+
+    std::vector<StatEntry> stats;
+    plugin.getStats(stats);
+    auto hasStat = [&](const char* key) {
+        for (const StatEntry& s : stats) if (String(s.key) == String(key)) return true;
+        return false;
+    };
+    auto findStat = [&](const char* key) -> float {
+        for (const StatEntry& s : stats) if (String(s.key) == String(key)) return s.numericValue;
+        return -999.0f;
+    };
+
+    EXPECT_FLOAT_EQ(findStat("quiet_slots"), 3.0f);
+    EXPECT_NEAR(findStat("quiet_h"), 0.75f, 0.01f);
+    EXPECT_FLOAT_EQ(findStat("total_slots"), 4.0f);
+    EXPECT_FALSE(hasStat("min_floor_lph"));
+    EXPECT_FALSE(hasStat("energy_24h_kwh"));
+    EXPECT_FALSE(hasStat("power_kw"));
+    EXPECT_TRUE(hasStat("last_pulse_s"));
+}

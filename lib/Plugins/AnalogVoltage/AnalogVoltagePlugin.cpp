@@ -97,7 +97,7 @@ void AnalogVoltagePlugin::getStats(std::vector<StatEntry>& entries) const
     entries.push_back({"voltage", "Input", String(this->inputVolts, 3) + " V", this->inputVolts});
     entries.push_back({"sensor", "Sensor", this->sensorConnected ? "Connected" : "Disconnected", this->sensorConnected ? 1.0f : 0.0f});
 
-    if (this->recentCount < 2) return;
+    if (!this->sensorConnected || this->recentCount < 2) return;
     const int n = this->recentCount;
     const int tailN = n < 6 ? n : 6;
     const Sample& tailStart = this->recentAt(n - tailN);

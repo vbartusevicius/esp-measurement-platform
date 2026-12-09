@@ -224,7 +224,9 @@ void PulseMeterPlugin::getStats(std::vector<StatEntry>& entries) const
         if (v >= peakBar) { peakBar = v; peakSlot = slot; }
     }
     if (totalSlots > 0) {
+        const float quietHours = (float)quietSlots * ((float)HISTORY_BAR_MS / 3600000.0f);
         entries.push_back({"quiet_slots", "Quiet Slots", String(quietSlots), (float)quietSlots});
+        entries.push_back({"quiet_h", "Quiet Time", String(quietHours, 1) + " h", quietHours});
         entries.push_back({"total_slots", "Total Slots", String(totalSlots), (float)totalSlots});
         const float activePct = (float)(totalSlots - quietSlots) * 100.0f / (float)totalSlots;
         entries.push_back({"active_pct", "Active Duty", String(activePct, 0) + "%", activePct});

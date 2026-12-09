@@ -26,6 +26,10 @@ function el(tag, className, text) {
 
 function num(v) { return isNum(v); }
 
+function unitLabel(u) {
+    return u === 'uSv/h' ? 'µSv/h' : (u || '');
+}
+
 function fmt(v, decimals = 0) {
     if (!num(v)) return '—';
     return Number(v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -197,14 +201,15 @@ function zoneBar(data, limOverride) {
     }
 
     const d = screen.decimals || 0;
+    const u = unitLabel(screen.unit);
     const mid = num(screen.low_24h) && num(screen.high_24h)
-        ? `24h ${fmt(screen.low_24h, d)}–${fmt(screen.high_24h, d)} ${screen.unit || ''}`
+        ? `24h ${fmt(screen.low_24h, d)}–${fmt(screen.high_24h, d)} ${u}`
         : limitState(data).text;
     const scale = el('div', 'zone-scale');
     scale.append(
         el('span', '', `${fmt(lo, d)}`),
         el('span', '', mid.trim()),
-        el('span', '', `${fmt(hi, d)} ${screen.unit || ''}`.trim())
+        el('span', '', `${fmt(hi, d)} ${u}`.trim())
     );
     wrap.append(track, scale);
     return wrap;
@@ -378,27 +383,40 @@ function pressureDetail(data) {
     }
 
     if (isPres && cycling) {
-        list.appendChild(diagItem('Switch Cut-In / Out', `${fmt(cutIn, d)} → ${fmt(cutOut, d)} ${screen.unit}`, `Δ ${fmt(cutOut - cutIn, d)} ${screen.unit} differential`));
+        const u = unitLabel(screen.unit);
+        list.appendChild(diagItem('Switch Cut-In / Out', `${fmt(cutIn, d)} → ${fmt(cutOut, d)} ${u}`, `Δ ${fmt(cutOut - cutIn, d)} ${u} differential`));
         const cycText = num(periodSec) ? formatDuration(periodSec) : (num(fillSec) ? `Fill ${formatDuration(fillSec)}` : 'Tracking…');
         const cycSub = shortCycle ? 'Bladder likely waterlogged (<60 s)' : (num(fillSec) && num(periodSec) ? `Fill ${formatDuration(fillSec)} · Healthy (>60 s)` : 'Healthy (>60 s protects motor)');
         list.appendChild(diagItem('Cycle Timing', cycText, cycSub, shortCycle ? 'warn' : 'ok'));
-        const precharge = Math.max(0, cutIn - 0.15);
-        list.appendChild(diagItem('Target Tank Air', `~${fmt(precharge, d)} ${screen.unit}`, 'Check empty (0.15 bar < cut-in)'));
+        const offset = u === 'bar' ? 0.15 : u === 'psi' ? 2.0 : u === 'kPa' ? 15.0 : null;
+        if (offset !== null) {
+            list.appendChild(diagItem('Target Tank Air', `~${fmt(Math.max(0, cutIn - offset), d)} ${u}`, `Check empty (${fmt(offset, u === 'bar' ? 2 : 0)} ${u} < cut-in)`));
+        } else {
+            list.appendChild(diagItem('Stability (σ)', num(sigma) ? `±${fmt(sigma, 2)} ${u}` : '—', 'Recent sample spread'));
+        }
     } else if (isPres) {
+        const u = unitLabel(screen.unit);
         const swing24 = num(screen.high_24h) && num(screen.low_24h) ? screen.high_24h - screen.low_24h : null;
-        list.appendChild(diagItem('24 h Swing', num(swing24) ? `${fmt(swing24, d)} ${screen.unit}` : '—', num(swing24) && swing24 < 0.3 ? 'Steady mains / closed system' : 'Normal demand variation'));
-        const hammer = num(screen.high_24h) && screen.high_24h > 5.5;
-        list.appendChild(diagItem('System Check', hammer ? 'High peak (>5.5 bar)' : 'No spikes', hammer ? 'Inspect PRV / expansion tank' : (num(sigma) ? `Noise σ ±${fmt(sigma, 2)} ${screen.unit}` : 'Monitoring…'), hammer ? 'warn' : 'ok'));
-        const v = screen.value;
-        const cls = v < 1.5 ? ['Low supply', 'warn'] : v > 5.5 ? ['High (check PRV)', 'warn'] : ['Optimal domestic', 'ok'];
-        list.appendChild(diagItem('Pressure Class', cls[0], 'Typical home: 2.0–4.5 bar', cls[1]));
+        list.appendChild(diagItem('24 h Swing', num(swing24) ? `${fmt(swing24, d)} ${u}` : '—', '24 h min–max span'));
+        list.appendChild(diagItem('Stability (σ)', num(sigma) ? `±${fmt(sigma, 2)} ${u}` : '—', 'Recent sample spread'));
+        if (u === 'bar' || u === 'psi') {
+            const loRef = u === 'bar' ? 1.5 : 22;
+            const hiRef = u === 'bar' ? 5.5 : 80;
+            const v = screen.value;
+            const cls = v < loRef ? ['Low supply', 'warn'] : v > hiRef ? ['High (check PRV)', 'warn'] : ['Optimal domestic', 'ok'];
+            list.appendChild(diagItem('Pressure Class', cls[0], u === 'bar' ? 'Typical home: 2.0–4.5 bar' : 'Typical home: 30–65 psi', cls[1]));
+        } else {
+            const { lo, hi } = sensorBounds(data);
+            list.appendChild(diagItem('Scale Position', `${fmt(((screen.value - lo) / (hi - lo)) * 100, 0)}%`, `${fmt(lo, d)}–${fmt(hi, d)} ${u}`));
+        }
     } else {
+        const u = unitLabel(screen.unit);
         const { lo, hi } = sensorBounds(data);
         const spanPct = ((screen.value - lo) / (hi - lo)) * 100;
-        list.appendChild(diagItem('Scale Position', `${fmt(spanPct, 0)}%`, `${fmt(lo, d)}–${fmt(hi, d)} ${screen.unit}`));
-        list.appendChild(diagItem('Stability (σ)', num(sigma) ? `±${fmt(sigma, 2)} ${screen.unit}` : '—', 'Recent sample spread'));
+        list.appendChild(diagItem('Scale Position', `${fmt(spanPct, 0)}%`, `${fmt(lo, d)}–${fmt(hi, d)} ${u}`));
+        list.appendChild(diagItem('Stability (σ)', num(sigma) ? `±${fmt(sigma, 2)} ${u}` : '—', 'Recent sample spread'));
         const swing24 = num(screen.high_24h) && num(screen.low_24h) ? screen.high_24h - screen.low_24h : null;
-        list.appendChild(diagItem('24 h Swing', num(swing24) ? `${fmt(swing24, d)} ${screen.unit}` : '—', '24 h min–max span'));
+        list.appendChild(diagItem('24 h Swing', num(swing24) ? `${fmt(swing24, d)} ${u}` : '—', '24 h min–max span'));
     }
     text.appendChild(list);
     box.appendChild(text);
@@ -409,13 +427,14 @@ function pressureTiles(data) {
     const screen = data.screen;
     const limits = data.limits || {};
     const d = screen.decimals || 0;
+    const u = unitLabel(screen.unit);
     return [
-        { label: '24 h low', value: fmt(screen.low_24h, d), unit: screen.unit },
-        { label: '24 h high', value: fmt(screen.high_24h, d), unit: screen.unit },
-        { label: 'Input signal', value: screen.signal || '—', note: '0–10 V terminal' },
+        { label: '24 h low', value: fmt(screen.low_24h, d), unit: u },
+        { label: '24 h high', value: fmt(screen.high_24h, d), unit: u },
+        { label: 'Input signal', value: screen.signal || '—', note: 'Terminal voltage' },
         { label: 'Alert limits', value: num(limits.low) || num(limits.high)
             ? `${num(limits.low) ? fmt(limits.low, d) : '—'} / ${num(limits.high) ? fmt(limits.high, d) : '—'}` : 'off',
-            unit: num(limits.low) || num(limits.high) ? screen.unit : '', note: 'min / max' },
+            unit: num(limits.low) || num(limits.high) ? u : '', note: 'min / max' },
     ];
 }
 
@@ -599,6 +618,7 @@ function meterDetail(data) {
 
     const list = el('div', 'diag-list');
     const quiet = stat(data, 'quiet_slots');
+    const quietH = stat(data, 'quiet_h');
     const totalSlots = stat(data, 'total_slots');
     const floorLph = stat(data, 'min_floor_lph');
     const peakBar = stat(data, 'peak_bar_l');
@@ -612,7 +632,8 @@ function meterDetail(data) {
         if (quiet === 0 && num(floorLph)) {
             list.appendChild(diagItem('Zero-Flow Check', `~${fmt(floorLph, 1)} L/h floor`, `0/${fmt(totalSlots)} quiet slots (~${fmt(floorLph * 24, 0)} L/day)`, 'alarm'));
         } else {
-            list.appendChild(diagItem('Zero-Flow Check', `${fmt(quiet * 0.25, 1)} h quiet`, `${fmt(quiet)}/${fmt(totalSlots)} slots at zero · tight`, 'ok'));
+            const hrs = num(quietH) ? quietH : quiet * 0.25;
+            list.appendChild(diagItem('Zero-Flow Check', `${fmt(hrs, 1)} h quiet`, `${fmt(quiet)}/${fmt(totalSlots)} slots at zero · tight`, 'ok'));
         }
     } else {
         list.appendChild(diagItem('Zero-Flow Check', 'Collecting…', 'Needs 15m history buckets'));
@@ -659,8 +680,9 @@ function hudHeadline(data) {
         const total = stat(data, 'total_m3');
         return { text: num(total) ? fmt(total, 3) : '—', unit: 'm³' };
     }
-    if (screen.sensor_ok === false || !screen.valid) return { text: '—', unit: screen.unit || '' };
-    return { text: fmt(screen.value, screen.decimals), unit: screen.unit || '' };
+    const u = unitLabel(screen.unit);
+    if (screen.sensor_ok === false || !screen.valid) return { text: '—', unit: u };
+    return { text: fmt(screen.value, screen.decimals), unit: u };
 }
 
 function hudSubtitle(data, history) {

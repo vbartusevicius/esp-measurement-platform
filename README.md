@@ -76,27 +76,27 @@ Each running sensor has one page: its reading with a 56-point trend and its aler
 
 ### Web UI
 
-Served by the device itself and built per sensor type, following the high-performance HMI guidelines (ISA-101): neutral greys, colour only for abnormal states, and every value shown against its normal and alert range.
+Served directly by the device (100 % offline, gzipped into firmware), designed as a dark-first instrument console with a manual Dark/Light toggle (`doc/ui-ux-brand-system.md`):
 
 | Tank | Pressure | Radiation, alert active |
 |:---:|:---:|:---:|
-| <img src="doc/images/webui-phone-tank.png" alt="Tank overview" width="250"> | <img src="doc/images/webui-phone-pressure.png" alt="Pressure overview" width="250"> | <img src="doc/images/webui-phone-radiation-high.png" alt="Radiation overview with an alert" width="250"> |
-| Forecast of when the tank reaches the alert level, from the last 24 h of use | Moving scale with the alert band and the 24 h range | Alert with acknowledge; dose on a log scale with published bands |
+| <img src="doc/images/webui-phone-tank.png" alt="Tank HUD" width="250"> | <img src="doc/images/webui-phone-pressure.png" alt="Pressure HUD with pump diagnostics" width="250"> | <img src="doc/images/webui-phone-radiation-high.png" alt="Radiation HUD with an alert" width="250"> |
+| Cutaway level & depletion forecast from 24 h usage | Operating zone bar & live pump-cycle / tank-air diagnostics | Alert with acknowledge; dose on a log scale with published bands |
 
 <details>
 <summary><b>Desktop layout, settings and events</b></summary>
 
-<img src="doc/images/webui-desktop.png" alt="Desktop overview" width="820">
+<img src="doc/images/webui-desktop.png" alt="Desktop HUD" width="820">
 
 <img src="doc/images/webui-settings.png" alt="Settings: one block per sensor with its poles, parameters and alert switches" width="820">
 
 <img src="doc/images/webui-events.png" alt="Events: device events and the system log on one timeline with filters" width="820">
 
-- **Overview:** the relay bar on top (state, the rule in words, e.g. "Turns off while TANK is outside 20–95 %", the last change; a switch in manual mode, a link to the rule in automatic mode). With one sensor, its full view below: headline reading, live or 24 h chart with lowest/average/highest. With several, sub-tabs **All sensors** + one per sensor (marked when it needs attention): *All sensors* lists every alert compactly and shows one equal card per sensor (value, state in words, two key figures, trend against its limits, freshness); a card or an alert's **Details** opens that sensor's tab with only its full view and its alerts. The tab is in the URL (`#overview/<sensor id>`).
-- **Events:** device events and the system log on one timeline, newest first and grouped by day, with filters (alerts, relay, sensor faults, network, device, system log; warnings only; per sensor; search), copy and download. The tab shows a badge for alert events not yet seen.
-- **Settings:** a collapsible block per sensor type (closed it shows its alert limits, or "Needs attention"), with an on/off switch showing the sensor-bank poles it needs (two sensors on one pole are refused), its parameters (e.g. a Geiger tube list that fills in known values) and its own ON/OFF alert switches; the relay rule and the sensor it follows; device name and MQTT. Alert and relay changes apply immediately; sensor and MQTT changes offer a restart.
-- **Device:** status, firmware upload, restart and factory reset.
-- Stale data shows its age, and a sensor fault shows "—" with a wiring hint instead of a believable zero.
+- **Persistent safety strip:** stays visible across every tab (`WS Live`, relay state, active alarms, MQTT/RSSI), plus a **Bench** commissioning toggle (flips every card to live `J2` terminal pinouts, electrical signals, last-pulse age and 1-tap Empty/Full or Min/Max V calibration) and a **Dark / Light** theme toggle.
+- **HUD (`#overview`):** relay bar on top (press-and-hold `0.6 s` interlock in manual mode, or live rule summary in automatic mode), alerts, and a glanceable card grid with vivid red/green operating zone bars and 24 h range whiskers. Clicking any card (or **Expand**, auto-expanded on single-sensor nodes, `#overview/<sensor id>`) opens its backend diagnostics (tank forecast, pump cut-in/cut-out & short-cycle check, radiation log scale, pulse-meter zero-flow leak check / 30-day pace / gas thermal kWh), interactive Live / 24 h chart, and a **Live Limit Tuner** that previews trips and applies limits without rebooting.
+- **Events (`#events`):** device events and WebSocket system log on one day-grouped timeline with category, sensor and search filters, copy and download.
+- **Settings (`#settings`):** collapsible block per sensor with its `J2` pole badge (input clashes refused), parameters (including Geiger tube presets), live alert switches, relay rule/source, and Home Assistant MQTT settings.
+- **Device (`#device`):** diagnostics grid, OTA `firmware.bin` update, restart and type-`RESET` factory reset sheet.
 </details>
 
 <details>

@@ -405,13 +405,14 @@ function benchPanel(sensor) {
     panel.appendChild(kv);
 
     const actions = el('div', 'bench-actions');
-    const rawNum = parseFloat(screen.raw);
+    const rawMeters = stat(sensor, 'raw');
+    const rawCm = num(rawMeters) ? rawMeters * 100 : parseFloat(screen.raw);
     const volts = stat(sensor, 'voltage');
-    if ((sensor.id === 'analog_distance' || sensor.id === 'ultrasonic_distance') && num(rawNum) && screen.sensor_ok) {
+    if ((sensor.id === 'analog_distance' || sensor.id === 'ultrasonic_distance') && num(rawCm) && screen.sensor_ok) {
         [['distance_empty', 'Capture Empty'], ['distance_full', 'Capture Full']].forEach(([key, label]) => {
-            const b = el('button', 'micro-btn', `${label} (${rawNum.toFixed(1)} cm)`);
+            const b = el('button', 'micro-btn', `${label} (${rawCm.toFixed(1)} cm)`);
             b.type = 'button';
-            b.addEventListener('click', (e) => { e.stopPropagation(); captureCal(sensor.id, key, rawNum.toFixed(1), label); });
+            b.addEventListener('click', (e) => { e.stopPropagation(); captureCal(sensor.id, key, rawCm.toFixed(1), label); });
             actions.appendChild(b);
         });
     } else if (sensor.id === 'analog_voltage' && num(volts) && screen.sensor_ok) {
@@ -533,7 +534,9 @@ function buildLiveTuner(sv, sensor, history, chartBox, zoneSlot) {
         return row;
     };
 
-    panel.append(makeRow('low', 'MIN Alert'), makeRow('high', 'MAX Alert'));
+    const showLow = (screen.kind !== 'radiation' && screen.kind !== 'meter') || draft.lowOn;
+    if (showLow) panel.appendChild(makeRow('low', 'MIN Alert'));
+    panel.appendChild(makeRow('high', 'MAX Alert'));
 
     const foot = el('div', 'tuner-actions');
     foot.appendChild(el('span', 'hint', 'Applies live (no reboot)'));
@@ -639,7 +642,16 @@ function buildHudCard(status, sensor, isSingle) {
     const draft = state.limitDraft[sensor.id];
     const previewLim = draft && draft.dirty ? { low: draft.lowOn ? draft.low : null, high: draft.highOn ? draft.high : null, state: (sv.limits || {}).state } : sv.limits;
 
-    const card = el('article', `hud-card ${st.cls}${expanded ? ' expanded' : ''}`);
+    const card = el('article', `hud-card ${st.cls}${expanded ? ' expanded' : (isSingle ? '' : ' clickable')}`);
+    if (!expanded && !isSingle) {
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a, input')) return;
+            state.expandedId = sensor.id;
+            history.replaceState(null, '', `#overview/${sensor.id}`);
+            loadHistory(sensor.id);
+            renderAll();
+        });
+    }
 
     const head = el('div', 'hud-head');
     const titleWrap = el('div', 'hud-title-wrap');
@@ -673,13 +685,6 @@ function buildHudCard(status, sensor, isSingle) {
     if (!expanded) {
         const spark = microSpark(screen.trend, sv.limits);
         if (spark) heroRow.appendChild(spark);
-        heroRow.style.cursor = 'pointer';
-        heroRow.addEventListener('click', () => {
-            state.expandedId = sensor.id;
-            history.replaceState(null, '', `#overview/${sensor.id}`);
-            loadHistory(sensor.id);
-            renderAll();
-        });
     }
     card.appendChild(heroRow);
 

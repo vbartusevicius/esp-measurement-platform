@@ -120,3 +120,47 @@ TEST_F(AnalogVoltagePluginTest, DetectsPumpCyclesAndShortCyclingFromRawSamples)
     EXPECT_GT(findStat("sigma"), 0.2f);
     EXPECT_GT(findStat("rate_per_min"), 0.0f);
 }
+
+TEST_F(AnalogVoltagePluginTest, SteadyPressureEmitsStabilityWithoutBogusCycles)
+{
+    plugin.setup(&hal, &storage, &logger, nullptr);
+    hal.millivolts = 625;   // 2.0 V -> 3.75 bar steady
+    for (int i = 0; i < 12; i++) {
+        FakeHAL::currentMillis = (unsigned long)i * 5000UL;
+        plugin.loop();
+    }
+
+    std::vector<StatEntry> stats;
+    plugin.getStats(stats);
+    auto hasStat = [&](const char* key) {
+        for (const StatEntry& s : stats) if (String(s.key) == String(key)) return true;
+        return false;
+    };
+
+    EXPECT_TRUE(hasStat("rate_per_min"));
+    EXPECT_TRUE(hasStat("sigma"));
+    EXPECT_FALSE(hasStat("cycle_cut_in"));
+    EXPECT_FALSE(hasStat("cycle_cut_out"));
+    EXPECT_FALSE(hasStat("cycle_period_s"));
+}
+
+TEST_F(AnalogVoltagePluginTest, DisconnectedSensorOmitsDerivedDiagnostics)
+{
+    plugin.setup(&hal, &storage, &logger, nullptr);
+    hal.millivolts = 625;
+    for (int i = 0; i < 6; i++) {
+        FakeHAL::currentMillis = (unsigned long)i * 5000UL;
+        plugin.loop();
+    }
+    hal.millivolts = 10;   // open wire fault
+    FakeHAL::currentMillis = 35000UL;
+    plugin.loop();
+
+    std::vector<StatEntry> stats;
+    plugin.getStats(stats);
+    for (const StatEntry& s : stats) {
+        EXPECT_NE(String(s.key), String("rate_per_min"));
+        EXPECT_NE(String(s.key), String("sigma"));
+        EXPECT_NE(String(s.key), String("cycle_cut_in"));
+    }
+}

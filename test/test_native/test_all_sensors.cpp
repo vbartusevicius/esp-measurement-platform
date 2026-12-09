@@ -284,3 +284,18 @@ TEST_F(AllSensorsTest, WebStatusListsEverySensorAndStaysSmallEnoughToSendEveryTw
     EXPECT_LT(text.length(), 10000u) << text.length();
     std::cout << "[ status JSON with five sensors: " << text.length() << " bytes ]" << std::endl;
 }
+
+TEST_F(AllSensorsTest, ChartJsonUsesLitresForPulseMeterAndScreenUnitForOthers)
+{
+    run(120, 3000, 6000);
+    JsonDocument meterChart;
+    StatusJson::writeChart(meterChart, hub, hub.indexOf("pulse_meter"));
+    EXPECT_STREQ(meterChart["sensor"], "pulse_meter");
+    EXPECT_STREQ(meterChart["unit"], "L");
+    EXPECT_EQ(meterChart["span_seconds"].as<int>(), 900);
+
+    JsonDocument tankChart;
+    StatusJson::writeChart(tankChart, hub, hub.indexOf("analog_distance"));
+    EXPECT_STREQ(tankChart["sensor"], "analog_distance");
+    EXPECT_STREQ(tankChart["unit"], "%");
+}
