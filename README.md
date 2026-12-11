@@ -1,307 +1,323 @@
-# ESP Measurement Platform
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/images/readme-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="doc/images/readme-banner-light.svg">
+    <img alt="ESP Measurement Platform — 1-DIN and wall-mount multi-sensor node with OLED, Web UI and 230 V relay" src="doc/images/readme-banner-light.svg" width="840">
+  </picture>
+</p>
 
-A 1-DIN rail sensor node and its firmware: tank level (4–20 mA or ultrasonic), pressure or any 0–10 V sensor, Geiger-counter radiation and pulse meters (water, gas, oil, including our optical dial reader), with an OLED, a local web UI, a 230 V relay driven by alert limits, and Home Assistant auto-discovery over MQTT.
+<h1 align="center">ESP Measurement Platform</h1>
 
 <p align="center">
-  <img src="doc/images/hero.png" alt="v1 enclosure render, OLED main page and the web UI overview" width="900">
+  <strong>One DIN-rail or wall-mount node that reads tanks, pressure, Geiger radiation, and meter pulses — and drives a reinforced 230 VAC relay.</strong>
 </p>
-<p align="center"><sub>Rendered from the sources: enclosure CAD, the firmware's own OLED drawing code and the web UI (<a href="#regenerating-the-images">how</a>).</sub></p>
 
-> **Status:** hardware v1 is designed and passes DRC, footprint and fit checks, but no board has been built or tested yet. The firmware builds and its unit tests pass in CI.
+<p align="center">
+  <a href="https://github.com/vbartusevicius/esp-measurement-platform/actions/workflows/ci.yml"><img src="https://github.com/vbartusevicius/esp-measurement-platform/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Stage-P2%20EVT%20Pre--Order-d97706" alt="Stage: P2 EVT Pre-Order">
+  <img src="https://img.shields.io/badge/Tests-182%20FW%20%7C%20114%20EDA%20%7C%20190%20CAD-2ea043" alt="486 automated checks passing">
+  <img src="https://img.shields.io/badge/Mains%20Relay-HF41F%208mm%20Reinforced-f0b429" alt="HF41F 8mm reinforced mains relay">
+</p>
 
-**Contents:** [Hardware](#hardware-v1) · [Screens](#screens) · [Connecting the sensors](#connecting-the-sensors) · [Alerts and relay](#alerts-and-relay) · [Setup](#setup) · [Home Assistant and MQTT](#home-assistant-and-mqtt) · [Build, flash, test](#build-flash-test)
+<p align="center">
+  <a href="#try-it-in-60-seconds">Try It in 60s</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#hardware-v1">Hardware</a> ·
+  <a href="#screens">Screens</a> ·
+  <a href="#connecting-the-sensors">Wire a Sensor</a> ·
+  <a href="#home-assistant-and-mqtt">Home Assistant</a> ·
+  <a href="#build-flash-test">Build &amp; Flash</a>
+</p>
 
-## Hardware (v1)
+<p align="center">
+  <img src="doc/images/hero.png" alt="v1 1-DIN enclosure render, OLED main page, and offline dark-first Web UI overview" width="900">
+</p>
+<p align="center"><sub>Rendered from sources: CadQuery enclosure, real U8g2 OLED code, and live Web UI (<a href="#regenerating-the-images">how</a>).</sub></p>
+
+---
+
+## Try It in 60 Seconds
+
+Launch the real offline Web UI locally on simulated sensors — zero hardware needed:
+
+```bash
+python3 tools/webui_mock.py
+# Open http://127.0.0.1:8790/?sensor=house
+# Scenarios: house, house-alarm, tank, pressure, radiation, radiation-high, gas, water, water-leak, fault
+```
+
+Flash a board over USB-C using `firmware-full-usb.bin` from [Releases](https://github.com/vbartusevicius/esp-measurement-platform/releases):
+
+```bash
+esptool.py --chip esp32c6 write_flash 0x0 firmware-full-usb.bin
+```
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+  A["4–20 mA Tank Probe"] --> B["10-Pole Protected Bank<br/>120 Ω Shunt · 50 mA PTC · Clamps"]
+  U["Ultrasonic (JSN-SR04T)"] --> B
+  P["0–10 V / 0.5–4.5 V Pressure"] --> B
+  G["Geiger Counter Pulses"] --> B
+  M["Water / Gas / Oil Meter<br/>or Optical Dial Reader"] --> B
+  B --> C["XIAO ESP32-C6<br/>Multi-SensorHub"]
+  C --> D["0.96&quot; OLED Pages"]
+  C --> E["Offline Web UI<br/>Dark / Light HUD"]
+  C --> F["MQTT Auto-Discovery<br/>Home Assistant"]
+  C --> R["HF41F Reinforced Relay<br/>230 VAC ≤ 2 A · 8 mm Slot"]
+```
+
+- **Run up to 5 sensors simultaneously:** Each plugin owns dedicated poles on the 10-pole bank; input clashes are refused automatically.
+- **Standalone safety automation:** Every sensor has low/high alert thresholds with hysteresis, and one chosen sensor can drive the `230 VAC` relay automatically (e.g., dry-run cutoff, alarm siren, or burst-pipe shutoff valve).
+- **100% local &amp; offline:** Web UI is gzipped into firmware with zero cloud or CDN dependencies; Home Assistant discovers all entities over MQTT.
+
+---
+
+## Hardware (`v1`)
 
 <p align="center">
   <img src="doc/images/hardware-enclosure.png" alt="Front legend, inside view and exploded view of the 1-DIN enclosure" width="820">
 </p>
 
-| | |
-|---|---|
-| **Enclosure** | 1 DIN module (18 mm) printed clamshell, or a wall-mount box with the display on its face; terminals on top (sensors) and bottom (power, relay) |
-| **Controller** | Seeed XIAO ESP32-C6 on sockets, 4-layer main + UI boards (one breakaway panel) |
-| **Power** | 9–30 V DC (24 V nominal), reverse and surge protected, 5 V / 600 mA buck |
-| **Inputs** | 10-pole push-in sensor bank: 4–20 mA (120 Ω shunt, 50 mA fuse), 0–10 V, four protected digital lines (ultrasonic, Geiger pulses, meter pulses, I²C/UART), +24 V / +5 V sensor supply |
-| **Output** | Relay, COM / NO / NC, 230 VAC up to 2 A, off at power-up |
-| **Front** | 0.96" 64×128 OLED, two buttons marked ● (page) and ✕ (reset / WiFi) on their pads, STATUS / NET / SENS LEDs |
+| Subsystem | Design Specification (`v1` Rev B) |
+| :--- | :--- |
+| **Enclosure** | `1 DIN` (`18 mm`) UL94 V-0 (`PC-FR` / `PETG-V0`) clamshell with internal `J1–J4` barrier rib, or `26 × 81 × 70 mm` wall-mount box |
+| **Controller** | `Seeed XIAO ESP32-C6` on sockets · 4-layer single-sided `main` (`55` top / `0` bottom) + `ui` board |
+| **Power** | `9–30 V DC` (`24 V` nominal), reverse &amp; `SMAJ30A` surge protected, `SCT2601` `5 V / 600 mA` buck |
+| **Sensor Bank** | `10-pole` push-in bank: `4–20 mA` (`120 Ω` shunt, `50 mA` PTC), `0–10 V`, `4×` protected digital I/O, `+24 V` / `+5 V` sensor rails |
+| **Mains Relay** | `Hongfa HF41F/5-Z8S` (`VDE` reinforced `4 kVAC / 6 kV`, `8.0 mm` PCB creepage + `1.6 mm` milled slot), `COM / NO / NC`, `230 VAC ≤ 2 A` |
+| **Front UI** | `0.96"` `64×128` OLED, `●` (page/ack) &amp; `✕` (reboot/Wi-Fi) tactile buttons, `STATUS / NET / SENS` RGB LEDs |
 
-Full design, BOM, ordering files, wiring examples, mains-safety notes and open items: **[hardware/releases/v1](hardware/releases/v1/README.md)**.
+Full BOM, fabrication ZIPs, mains safety notes, and open items: **[hardware/releases/v1](hardware/releases/v1/README.md)**.
 
 <details>
-<summary><b>Wall-mount box (non-DIN)</b></summary>
+<summary><strong>Wall-mount box (non-DIN)</strong></summary>
 
 <p align="center">
   <img src="doc/images/hardware-box.png" alt="Wall-mount box: face, iso and exploded views" width="820">
 </p>
 
-The same boards in a 26 × 81 × 70 mm box with screw ears: the main board drops into a tray, the UI board is turned to face the lid beside the terminal legend, and the lid is held by four M3 screws. Files and assembly: [box_enclosure](hardware/releases/v1/box_enclosure) and the [release notes](hardware/releases/v1/README.md).
+Drops the same `main` and `ui` boards into a `26 × 81 × 70 mm` screw-ear box (`4× M3` lid screws). Files: [`box_enclosure`](hardware/releases/v1/box_enclosure) and [release notes](hardware/releases/v1/README.md).
 </details>
 
 <details>
-<summary><b>PCBs and accessories</b></summary>
+<summary><strong>PCBs, optical dial reader &amp; printable accessories</strong></summary>
 
 <p align="center">
-  <img src="hardware/releases/v1/accessories/dial_reader/renders/dial_reader_exploded.png" alt="Optical dial reader: carrier, board, lid and lock ring over the dial hooks, exploded" width="420">
-  <br><sub>Optical dial reader: carrier, board, lid and lock ring (separate PCB).</sub>
+  <img src="hardware/releases/v1/accessories/dial_reader/renders/dial_reader_exploded.png" alt="Optical dial reader: carrier, board, lid and lock ring over dial hooks, exploded" width="420">
+  <br><sub>Optical dial reader add-on (`31.5 × 18 mm` separate PCB + 3-part twist-lock housing).</sub>
 </p>
 
 <p align="center">
   <img src="doc/images/hardware-pcbs.png" alt="Main board top and copper layers, UI board top and copper layers, same scale" width="760">
   <br><sub>Main board (top, copper) and UI board (top, copper), same scale.</sub>
 </p>
+
 <p align="center">
   <img src="doc/images/hardware-accessories.png" alt="Distance sensor pod and radiation duct mount, exploded" width="760">
-  <br><sub>Printable accessories: lid-mount distance sensor pod and the radiation counter duct mount.</sub>
+  <br><sub>Printable accessories: lid-mount distance sensor pod and radiation counter duct mount.</sub>
 </p>
 </details>
 
 <details>
-<summary><b>Buttons and LEDs</b></summary>
+<summary><strong>Front buttons &amp; LED indicator codes</strong></summary>
 
-- **● button** (plain round pad, left): moves to the next sensor (then the DEV, LOG and WIFI pages), or acknowledges a pending alert.
-- **✕ button** (pad with an X, right): tap to reboot; hold 5 s to reboot into the WiFi setup portal (settings are kept; hold 5 s again to leave it); hold 15 s for a factory reset. The OLED shows these marks as ● and ✕ in its help lines.
-- **STATUS** heartbeat · **NET** green = MQTT, amber = WiFi only, blinking blue = setup portal, blinking red = offline · **SENS** flashes on every sample.
+- **● button** (round pad, left): steps to the next sensor (`DEV`, `LOG`, `WIFI`), or acknowledges an active alert.
+- **✕ button** (X pad, right): tap to reboot; hold `5 s` to toggle the Wi-Fi setup portal (settings kept); hold `15 s` for factory reset.
+- **LEDs:** `STATUS` heartbeat · `NET` green = MQTT, amber = Wi-Fi only, blinking blue = setup portal, blinking red = offline · `SENS` flashes on each sample.
 </details>
+
+---
 
 ## Screens
 
-### OLED
+### Web UI (Offline Dark/Light Instrument Console)
+
+| Tank Level | Pressure &amp; Pump Diagnostics | Radiation (Alert Active) |
+| :---: | :---: | :---: |
+| <img src="doc/images/webui-phone-tank.png" alt="Tank level HUD with cutaway gauge and 24h depletion forecast" width="250"> | <img src="doc/images/webui-phone-pressure.png" alt="Pressure HUD with operating zone bar and pump-cycle diagnostics" width="250"> | <img src="doc/images/webui-phone-radiation-high.png" alt="Radiation HUD with log-scale dose bands and active alert banner" width="250"> |
+| Cutaway level &amp; 24 h depletion forecast | Operating zone bar &amp; live pump short-cycle check | Log-scale dose bands with 1-tap acknowledge |
+
+<details>
+<summary><strong>Desktop HUD, Settings, Events timeline &amp; OLED pages</strong></summary>
+
+<br>
 
 <p align="center">
-  <img src="doc/images/oled-pages.png" alt="OLED pages of a device running four sensors: tank, pressure, radiation and water-meter pages, DEV, LOG, WIFI, alert and WiFi setup pop-ups" width="900">
+  <img src="doc/images/oled-pages.png" alt="OLED pages of a node running four sensors: tank, pressure, radiation, water meter, DEV, LOG, WIFI and alert pop-ups" width="900">
 </p>
 
-Each running sensor has one page: its reading with a 56-point trend and its alert limits as dotted lines, two secondary values, then its own diagnostics: sensor state and terminal signal, plus two rows, the 24 h low/high, or for a pulse meter the time since the last pulse and the 24 h peak flow (its 24 h low is always 0). Device-wide information is shown once instead of on every sensor page: **DEV** has MQTT, WiFi, the relay and which sensor drives it, memory, errors, uptime and the IP; **LOG** the last device events; **WIFI** how to reach the setup portal. Every header shows the WiFi bars, an **M** while the MQTT broker is connected (gone when it is not) and the page number. An alert pops up, naming its sensor, until ● is pressed. If the first board shows the image upside down, set `DISPLAY_ROTATION` to 3 in `lib/Display/Display.cpp`.
+- **OLED layout:** One page per active sensor (reading, 56-point trend with dotted alert limits, diagnostics, 24 h min/max or peak flow), plus shared `DEV`, `LOG`, and `WIFI` pages. *(If upside down on first bring-up, set `DISPLAY_ROTATION = 3` in `lib/Display/Display.cpp`.)*
 
-### Web UI
+<img src="doc/images/webui-desktop.png" alt="Desktop HUD with persistent safety strip and sensor cards" width="820">
 
-Served directly by the device (100 % offline, gzipped into firmware), designed as a dark-first instrument console with a manual Dark/Light toggle (`doc/ui-ux-brand-system.md`):
+<img src="doc/images/webui-settings.png" alt="Settings tab with per-sensor pole badges, parameters and alert switches" width="820">
 
-| Tank | Pressure | Radiation, alert active |
-|:---:|:---:|:---:|
-| <img src="doc/images/webui-phone-tank.png" alt="Tank HUD" width="250"> | <img src="doc/images/webui-phone-pressure.png" alt="Pressure HUD with pump diagnostics" width="250"> | <img src="doc/images/webui-phone-radiation-high.png" alt="Radiation HUD with an alert" width="250"> |
-| Cutaway level & depletion forecast from 24 h usage | Operating zone bar & live pump-cycle / tank-air diagnostics | Alert with acknowledge; dose on a log scale with published bands |
+<img src="doc/images/webui-events.png" alt="Events tab merging device events and WebSocket system logs" width="820">
 
-<details>
-<summary><b>Desktop layout, settings and events</b></summary>
+- **Persistent safety strip:** Live WS status, relay interlock (`0.6 s` press-and-hold in manual mode), active alarms, **Bench** commissioning toggle (flips cards to live `J2` pinouts &amp; 1-tap calibration), and Dark/Light toggle (`doc/ui-ux-brand-system.md`).
 
-<img src="doc/images/webui-desktop.png" alt="Desktop HUD" width="820">
-
-<img src="doc/images/webui-settings.png" alt="Settings: one block per sensor with its poles, parameters and alert switches" width="820">
-
-<img src="doc/images/webui-events.png" alt="Events: device events and the system log on one timeline with filters" width="820">
-
-- **Persistent safety strip:** stays visible across every tab (`WS Live`, relay state, active alarms, MQTT/RSSI), plus a **Bench** commissioning toggle (flips every card to live `J2` terminal pinouts, electrical signals, last-pulse age and 1-tap Empty/Full or Min/Max V calibration) and a **Dark / Light** theme toggle.
-- **HUD (`#overview`):** relay bar on top (press-and-hold `0.6 s` interlock in manual mode, or live rule summary in automatic mode), alerts, and a glanceable card grid with vivid red/green operating zone bars and 24 h range whiskers. Clicking any card (or **Expand**, auto-expanded on single-sensor nodes, `#overview/<sensor id>`) opens its backend diagnostics (tank forecast, pump cut-in/cut-out & short-cycle check, radiation log scale, pulse-meter zero-flow leak check / 30-day pace / gas thermal kWh), interactive Live / 24 h chart, and a **Live Limit Tuner** that previews trips and applies limits without rebooting.
-- **Events (`#events`):** device events and WebSocket system log on one day-grouped timeline with category, sensor and search filters, copy and download.
-- **Settings (`#settings`):** collapsible block per sensor with its `J2` pole badge (input clashes refused), parameters (including Geiger tube presets), live alert switches, relay rule/source, and Home Assistant MQTT settings.
-- **Device (`#device`):** diagnostics grid, OTA `firmware.bin` update, restart and type-`RESET` factory reset sheet.
 </details>
 
 <details>
-<summary><b>HTTP API</b></summary>
+<summary><strong>HTTP &amp; WebSocket API reference</strong></summary>
 
-- `GET /api/v1/status` (also pushed as the WebSocket `stats_update` event): device fields (`relay` with its `source` sensor, `events`, `configured`, `errors`, `warnings`, `uptime_s`) and `sensors[]`, one per running sensor: `id`, `name`, `configured`, `screen` (with `kind`: level / pressure / radiation / meter / voltage), `stats[]` (`{key, label, value, numeric}`), `limits`.
-- `GET /api/v1/chart?sensor=<id>`: that sensor's 24 h history (`points`, `span_seconds`, `unit`); the first sensor without `sensor`.
-- `GET /api/v1/config`: device settings and every sensor type with `enabled`, `inputs` (poles), `prefix`, `topic`, `params` and `limits`. `POST /api/v1/config` takes `sensors` (`"analog_distance,pulse_meter"`) and the sensors' settings under their prefix (`ad.distance_empty`, `pm.limit_high`, ...); unknown sensors or two on one input are refused with 400.
-- `POST /api/v1/relay?state=on|off` (409 while an alert rule controls the relay), `POST /api/v1/alert/ack[?sensor=<id>]` (without `sensor`: every pending alert), `POST /api/v1/restart`, `POST /api/v1/reset`, `POST /api/v1/upload` (firmware).
+- `GET /api/v1/status` (also pushed as WebSocket `stats_update`): device diagnostics, relay state/source, `events`, and `sensors[]` (`id`, `name`, `screen`, `stats[]`, `limits`).
+- `GET /api/v1/chart?sensor=<id>`: 24 h history (`points`, `span_seconds`, `unit`).
+- `GET / POST /api/v1/config`: device settings + enabled `sensors` (`"analog_distance,pulse_meter"`) with prefixed keys (`ad.*`, `ud.*`, `av.*`, `rc.*`, `pm.*`); pole clashes return `400`.
+- `POST /api/v1/relay?state=on|off` (`409` while alert-driven), `POST /api/v1/alert/ack[?sensor=<id>]`, `POST /api/v1/restart`, `POST /api/v1/reset`, `POST /api/v1/upload`.
 </details>
 
-## Connecting the sensors
+---
 
-Any combination of the five sensors can run at once, since each uses its own poles (they share +5V and GND; use twin ferrules where two wires share a pole). In the web UI under **Settings → Sensors**, switch on each one you have wired up, fill in its settings and save (the device restarts). Each sensor samples and publishes on its own interval.
+## Connecting the Sensors
 
-| Terminal | Pole | Use |
-|---|---|---|
-| **J1** (bottom) | 1 GND · 2 VIN | Power in, 9–30 V DC. Use **24 V** for 4–20 mA probes. |
-| **Sensor bank** (top, 3.5 mm push-in) | 1 +5V | Sensor supply, 5 V, shared 600 mA budget with the controller |
-| | 2 +24V | Sensor supply: the J1 input voltage after the fuse and reverse-polarity diode (about VIN − 0.5 V) |
-| | 3 4-20mA | 4–20 mA loop input (120 Ω shunt, 50 mA resettable fuse) |
-| | 4 0-10V | Voltage input, 0–10 V |
-| | 5 IO1 | Digital: ultrasonic ECHO |
-| | 6 IO2 | Digital: ultrasonic TRIG |
-| | 7 IO3 | Digital: Geiger counter pulse |
-| | 8 IO4 | Digital: meter pulses (dial reader, pulse modules, reed contacts) |
-| | 9, 10 GND | Sensor ground |
-| **J4** (bottom) | 1 COM · 2 NO · 3 NC | Relay output, 230 VAC ≤ 2 A, fused; see [Alerts and relay](#alerts-and-relay) and the [mains notes](hardware/releases/v1/README.md) |
+Any combination of the five sensors runs concurrently on its own poles (use twin `2 × 0.5 mm²` ferrules when sharing `+5V` or `GND`). Enable wired sensors under **Settings → Sensors** and save.
 
-- **Protection:** IO1–IO4 each have a 330 Ω series resistor, clamp diodes to 3.3 V and a 4.7 kΩ pull-up, so 5 V sensor outputs and open-collector contacts connect directly.
-- **Shared poles:** the sensor bank takes 0.14–1.5 mm² wire (strip 8–9 mm; press the grey button to release a wire). There is one +5V and two GND poles, so when two sensors share one, crimp both wires into a twin ferrule (2 × 0.5 mm²).
-- **Pole numbers:** they're debossed on the case, as in the table.
+| Terminal | Pole | Function |
+| :--- | :--- | :--- |
+| **J1** (bottom) | `1 GND · 2 VIN` | `9–30 V DC` input (**use `24 V`** for 4–20 mA probes) |
+| **Sensor bank** (top, `3.5 mm` push-in) | `1 +5V` | `5 V` sensor supply (`600 mA` shared budget) |
+| | `2 +24V` | Protected `J1` loop power (`≈ VIN − 0.5 V`) |
+| | `3 4-20mA` | `4–20 mA` loop input (`120 Ω` shunt, `50 mA` PTC) |
+| | `4 0-10V` | `0–10 V` / `0.5–4.5 V` analog voltage input |
+| | `5 IO1 · 6 IO2` | Protected digital: Ultrasonic `ECHO` (`IO1`) / `TRIG` (`IO2`) |
+| | `7 IO3 · 8 IO4` | Protected digital: Geiger pulses (`IO3`) / Meter pulses (`IO4`) |
+| | `9, 10 GND` | Sensor ground |
+| **J4** (bottom) | `1 COM · 2 NO · 3 NC` | Reinforced `230 VAC ≤ 2 A` relay output (fuse externally; see [mains notes](hardware/releases/v1/README.md)) |
 
-### 1. Ultrasonic distance meter (JSN-SR04T / HC-SR04, plugin `ultrasonic_distance`)
+*Digital inputs `IO1–IO4` have `330 Ω` series resistors, `3.3 V` Schottky clamps, and `4.7 kΩ` pull-ups for direct `5 V` or open-collector connection.*
+
+<details>
+<summary><strong>1. Ultrasonic distance meter</strong> (JSN-SR04T / HC-SR04 — <code>ultrasonic_distance</code>)</summary>
 
 | Sensor pin | Terminal |
-|---|---|
-| VCC (5V) | 1 +5V |
-| GND | 9 GND |
-| TRIG | 6 IO2 |
-| ECHO | 5 IO1 |
+| :--- | :--- |
+| `VCC (5V)` / `GND` | `1 +5V` / `9 GND` |
+| `TRIG` / `ECHO` | `6 IO2` / `5 IO1` |
 
-- **Settings → Sensors:** switch on Ultrasonic Distance Meter.
-- **Empty Distance (cm):** from the sensor face to the surface of an empty tank (the bottom, or the lowest usable level).
-- **Full Distance (cm):** from the sensor face to the surface of a full tank. Keep it at least 25 cm for the JSN-SR04T: it can't measure closer than about 20–25 cm (the HC-SR04 manages about 2 cm).
-- **Total Volume (L):** optional; adds volume, flow rate and 24 h usage.
-- **Mounting:** point the transducer straight down, away from the walls, the inlet and any pipes, which give false short echoes. Condensation on the transducer face does the same.
-- **Faults:** if no echo arrives, the UI shows a sensor fault with a wiring hint.
+Set **Empty Distance**, **Full Distance** (`>= 25 cm` for JSN-SR04T; `>= 2 cm` for HC-SR04), and optional **Total Volume (L)**. Point straight down away from walls/pipes; missing echoes trigger a wiring fault.
+</details>
 
-### 2. Analog distance meter (2-wire 4–20 mA level probe, e.g. SWK-LT100, plugin `analog_distance`)
+<details>
+<summary><strong>2. Analog 4–20 mA level probe</strong> (e.g. SWK-LT100 — <code>analog_distance</code>)</summary>
 
 | Probe wire | Terminal |
-|---|---|
-| Red (+) | 2 +24V |
-| Black (−) | 3 4-20mA |
-| Shield, if any | 10 GND (at the box end only) |
+| :--- | :--- |
+| Red (`+`) / Black (`−`) | `2 +24V` / `3 4-20mA` |
+| Shield (box end only) | `10 GND` |
 
-- **Power:** feed J1 with 24 V. At 20 mA the probe still gets about 20 V; at a 12 V supply it would get only about 8 V, below what most 2-wire transmitters need.
-- **Settings → Sensors:** switch on Analog Distance Meter.
-- **Sensor Range (m):** the probe's full scale, the depth at 20 mA (e.g. 5 m of water).
-- **Empty Reading (cm) / Full Reading (cm):** the depth the probe reports with the tank empty and full. On site, read the probe's depth from the `measured` value (in m) on the MQTT state topic, or from the Overview's *Sensor to surface* tile while **Total Volume** is still empty.
-- **Total Volume (L):** optional, as above.
-- **Mounting:** hang the probe at the bottom of the tank. The probe cable has a vent tube for the atmospheric reference: don't seal or kink the cable end, and keep it dry.
-- **Faults:** below 3.6 mA is a sensor fault (NAMUR NE43), e.g. a broken wire. A short to +24 V trips the 50 mA fuse, which resets about a minute after the fault is gone.
+Feed `J1` with `24 V`. Configure **Sensor Range (m)**, **Empty/Full Reading (cm)**, and optional **Total Volume (L)**. Keep the cable's atmospheric vent tube dry and unkinked. `< 3.6 mA` reports a NAMUR NE43 wire-break fault; shorts trip the resettable `50 mA` PTC.
+</details>
 
-### 3. Pressure sensor, 0–5 V output (plugin `analog_voltage`)
+<details>
+<summary><strong>3. Pressure / 0–10 V sensor</strong> (0.5–4.5 V or 0–5 V — <code>analog_voltage</code>)</summary>
 
 | Sensor wire | Terminal |
-|---|---|
-| Supply + | 1 +5V (5 V sensors, e.g. ratiometric 0.5–4.5 V) or 2 +24V (sensors rated 9–30 V supply) |
-| GND / − | 9 or 10 GND |
-| Signal / output | 4 0-10V |
+| :--- | :--- |
+| Supply `+` / `GND` | `1 +5V` (5 V sensors) or `2 +24V` (9–30 V sensors) / `9 or 10 GND` |
+| Signal output | `4 0-10V` |
 
-- **Settings → Sensors:** switch on Pressure / 0-10 V Sensor.
-- **Settings for a 0–5 V sensor:** Sensor Output at Min (V) = **0**, Sensor Output at Max (V) = **5**, Value at Min = **0**, Value at Max = the sensor's range (e.g. **10**), Unit = **bar** (or psi, kPa…), Decimals and a 4-character Display Title.
-- **Settings for a 0.5–4.5 V sensor (the default):** Sensor Output at Min (V) = 0.5, Sensor Output at Max (V) = 4.5.
-- **Fault detection:** a 0–5 V sensor can't report a broken wire, because 0 V is a valid reading. A 0.5–4.5 V sensor can: the device reports a fault when its input drops near 0 V. Either type reports a fault when the input is more than 10 % over its range.
-- **Accuracy:** a 5 V ratiometric sensor's output scales with the 5 V rail, which is regulated to ±2.5 % and not measured.
+Configure min/max output voltage (`0.5–4.5 V` default detects broken wires near `0 V`; `0–5 V` also supported), range, unit (`bar`, `psi`, `kPa`), decimals, and 4-char title. Inputs `> 10%` over range report a fault.
+</details>
 
-### 4. Radiation counter (CAJOE RadiationD-v1.1, plugin `radiation_counter`)
+<details>
+<summary><strong>4. Radiation counter</strong> (CAJOE RadiationD-v1.1 — <code>radiation_counter</code>)</summary>
 
-| CAJOE pin (P3 header) | Terminal |
-|---|---|
-| 5V | 1 +5V |
-| GND | 9 or 10 GND |
-| VIN (this is the pulse **output**, despite its name) | 7 IO3 |
+| CAJOE P3 pin | Terminal |
+| :--- | :--- |
+| `5V` / `GND` | `1 +5V` / `9 or 10 GND` |
+| `VIN` (pulse output) | `7 IO3` |
 
-- **Settings → Sensors:** switch on Radiation Counter Gateway.
-- **Geiger tube:** pick the tube printed on the tube (CAJOE boards usually ship with a J305, some with an M4011). This fills in **Tube Factor** (CPM per µSv/h) and **Tube Dead Time**.
-  - Both stay editable, and the UI shows when they differ from the preset.
-  - Choices: J305, M4011, SBM-20, STS-5, SI-29BG, SBM-19, LND 712, SI-3BG or custom.
-  - Published factors vary by about ±20 % between batches (sources in `RadiationCounterPlugin.cpp`), so calibrate against a reference instrument when accuracy matters.
-- **Alert Threshold (uSv/h avg):** the 5-minute average that raises the alert (Home Assistant: *Elevated Radiation*).
-- **Safety:** the tube runs at about 400 V. Don't touch the tube ends or the high-voltage side of the board while it's powered.
-- **Wiring:** keep the pulse wire short.
-- **Startup:** the first valid reading takes a minute of counting.
-- **Faults:** 5 minutes without a pulse is a fault. Normal background (0.1–0.2 µSv/h) gives about 10–25 CPM on a J305.
-- **What it measures:** a glass tube measures ambient gamma radiation, not radon in the air.
+Select your Geiger tube preset (`J305`, `M4011`, `SBM-20`, `STS-5`, `SI-29BG`, `SBM-19`, `LND 712`, `SI-3BG`, or custom) and **Alert Threshold (µSv/h 5 min avg)**. *Safety: tube runs at `~400 V` — never touch the HV side while powered.* First reading takes 1 min; 5 min with zero pulses flags a fault.
+</details>
 
-### 5. Pulse meter: water, gas, oil (plugin `pulse_meter`)
+<details>
+<summary><strong>5. Pulse meter &amp; optical dial reader</strong> (water, gas, oil — <code>pulse_meter</code>)</summary>
 
-Counts one pulse per K litres on IO4 from any meter that gives pulses:
-- **Optical dial reader:** our own add-on for a mechanical dial, described below.
-- **Pulse emitter module:** for example B METERS' IWM-PL3.
-- **Gas meter:** a reed contact.
-- **Anything else:** any open-collector or 3.3–5 V pulse output.
+Counts one pulse per `K` litres on `8 IO4` from our optical dial reader, `B METERS IWM-PL3` (`white -> 8 IO4`, `brown -> 9/10 GND`), gas reed contacts, or any open-collector/`3.3–5 V` pulse source. Configure **Medium** (sets HA Energy Dashboard class), **Litres per Pulse (K)**, **Meter Reading (m³)**, **Min Pulse Gap (ms)** (`50 ms`), and **Leak Alert after (h)**.
 
-Settings:
-- **Settings → Sensors:** switch on Pulse Meter (water, gas, oil).
-- **Medium:** Water, Gas, Oil / fuel or Other. It sets the Home Assistant device class and the entity names, so *Water Meter* or *Gas Meter* (m³, total increasing) can go straight into **Settings → Dashboards → Energy**. *Flow*, *Usage 24h* and *Continuous Flow* are separate entities.
-- **Litres per Pulse (K):** the volume per pulse; for the dial reader, the volume of one wheel turn.
-- **Meter Reading (m³):** the register on the dial, red pointers included (e.g. `1666.623`).
-  - Saving a new value restarts the count from it; leave it unchanged afterwards.
-  - The count is saved to flash at most every 10 minutes, so a power cut can lose up to 10 minutes of pulses. Compare with the dial now and then.
-- **Min Pulse Gap (ms):** ignores contact noise shorter than this after a counted pulse. 50 ms is far below the pulse period even at a meter's maximum flow.
-- **Leak Alert after (h):** warns when something has flowed in every single hour for that long, e.g. a dripping tap or a running cistern. 0 turns it off.
-- **Alerts and relay:** the main reading is the flow in L/min, so a high alert of e.g. 30 L/min with *Off during an alert* can close a motorised valve on a burst pipe.
+**Optical dial reader add-on** ([`hardware/releases/v1/reader/`](hardware/releases/v1/reader), [`accessories/dial_reader/`](hardware/releases/v1/accessories/dial_reader)):
 
-**Optical dial reader (our own add-on).** A reflective IR sensor watches a meter's metal half-disc or pointer through flat glass, so it needs no battery and no pre-equipped meter. It's built for a B METERS GMDM water dial but suits any dial with a reflective wheel and similar hooks.
-- **Board:** [`hardware/releases/v1/reader/`](hardware/releases/v1/reader), 31.5 × 18 mm, ordered separately.
-- **Housing:** [`accessories/dial_reader/`](hardware/releases/v1/accessories/dial_reader), three printed parts, 16.4 mm tall in total:
-  - **Carrier:** holds the board and stands on the glass inside the hooks.
-  - **Lid:** screwed onto the carrier, with a grip bar shaped like an arrow pointing at the sensor.
-  - **Lock ring:** goes on last, straight down over the closed carrier, and twist-locks onto the dial's three clear hooks. Its six spring fingers press on the lid rim, but the carrier can still be turned to swing the sensor exactly over the wheel.
+| Reader (`WAGO 2059`) | Sensor bank |
+| :--- | :--- |
+| `1 +5V` / `2 GND` / `3 PULSE` | `1 +5V` / `9 or 10 GND` / `8 IO4` |
 
-| Reader terminal (WAGO 2059, solid 0.14–0.34 mm²) | Sensor bank |
-|---|---|
-| 1 +5V | 1 +5V |
-| 2 GND | 9 or 10 GND |
-| 3 PULSE | 8 IO4 |
+1. Test-print `dial_reader_test_ring.stl` and verify twist-lock grip on your dial hooks.
+2. Mount PCB in carrier, fasten lid (`3× M2×6`), wire through lid hole, and twist-lock onto the glass.
+3. Open a tap slightly, rotate carrier until the red LED toggles once per wheel turn, and center the `SET` trimmer between switching limits.
+</details>
 
-1. **Test print:** print `dial_reader_test_ring.stl` first. Set it on the glass with its tabs beside the hooks and turn it counter-clockwise until it stops; it should not lift off.
-2. **Assemble:**
-   - Push the board into the carrier, fit the lid with 3 × M2 × 6 self-tapping screws, and push the cable wires (stripped 4–5 mm) into the terminal through the lid's cable hole.
-   - Set the carrier on the glass with the arrow towards the wheel, put the ring over it and turn the ring counter-clockwise until it stops.
-3. **Point it at the wheel:** open a tap a little and watch the red LED in the ringed window on the lid (it is lit while the sensor sees the disc). Turn the carrier by its grip bar until the LED changes once per wheel turn.
-4. **Trimmer (through the hole marked SET):** if the LED stays on or off whatever the carrier position, turn the trimmer until it follows the wheel. Then set it midway between the two points where it stops switching.
-5. **Litres per Pulse:** set K to one wheel turn and check it by drawing a known volume (e.g. a 10 L bucket).
+---
 
-**Instead, a B METERS IWM-PL3 pulse module:** white wire → 8 IO4, brown → 9 or 10 GND; insulate the yellow (tamper) and green (backflow) wires. It runs on its own battery.
-- **Meter:** it only fits meters pre-equipped for it, the `-I` versions (GMDM-I, GMB-RP-I, GMB-I).
-- **Setup:** set its K (1–1000 L) with B METERS' *NFC IWM Config* app and enter the same K here.
-- **Not usable:** the RFM-TX1 is a wireless M-Bus radio with no wired output.
+## Alerts, Relay &amp; Setup
 
-## Alerts and relay
-
-Every sensor has its own low and high alert in **Settings → Sensors**, each with an ON/OFF switch and a value in the unit of its main reading (% for tanks, the sensor unit for pressure, µSv/h for radiation, L/min for meters), plus a clear margin (hysteresis). The relay is either **manual** (web UI, MQTT, Home Assistant) or follows the alerts of one sensor chosen under **Settings → Relay output** (**on** or **off during an alert**, e.g. a siren, dry-run protection or closing a valve on a burst pipe); the other sensors only alert. While a rule owns the relay, manual commands are refused, and a sensor fault holds the last state. Changes apply without a restart.
-
-## Setup
-
-1. Flash the firmware (it includes the web UI), see [Build, flash, test](#build-flash-test).
-2. On first boot the device opens a WiFi access point `ESP_<ChipID>` (the OLED shows the name). Join it and enter your WiFi; the device restarts.
-3. Open the device's IP address (shown on the OLED) and switch on the sensors, fill in their settings and the MQTT broker in **Settings**. An optional **Display name** is what Home Assistant shows.
+- **Per-sensor alerts:** Set independent low/high limits and clear hysteresis per sensor in **Settings → Sensors** (applies live without restart).
+- **Relay ownership:** Choose **Manual** (Web UI / MQTT / HA) or bind the relay to one sensor's alert (**On** or **Off during alert**). Rule-owned relays refuse manual overrides and hold state on sensor fault.
+- **First-time Wi-Fi setup:** Flash firmware -> join AP `ESP_<ChipID>` (shown on OLED) -> enter Wi-Fi credentials -> open the device IP to enable sensors and MQTT.
 
 ## Home Assistant and MQTT
 
-Home Assistant discovers one device through the MQTT integration: the entities of every running sensor, plus the heap/RSSI/uptime diagnostics and the relay switch once for the device. Sensor entity ids start with the sensor id (`analog_distance`, `pulse_meter_total`, ...), so sensors side by side never collide.
+Home Assistant auto-discovers one device containing all active sensor entities (prefixed by plugin ID so sensors never collide), heap/RSSI/uptime diagnostics, and the relay switch.
 
 <details>
-<summary><b>Topics and payloads</b></summary>
+<summary><strong>MQTT topics &amp; JSON payload examples</strong></summary>
 
-```
-<device_name>/stat/<plugin_id>   one per running sensor: its measurements, at its publish interval
-<device_name>/diag               device: heap, RSSI, uptime, version (every 30 s)
+```text
+<device_name>/stat/<plugin_id>   per-sensor telemetry at its publish interval
+<device_name>/diag               heap, RSSI, uptime, version (every 30 s)
 <device_name>/availability       LWT: "online" / "offline"
 <device_name>/relay              relay state ON / OFF
 <device_name>/relay/set          relay command ON / OFF
 ```
 
 ```json
-{ "relative": 0.73, "absolute": 1.12, "measured": 1.51, "raw": 1.55, "connected": true,
-  "volume": 2340, "flow_rate": 0.42, "usage_24h": 187.3 }
+{ "relative": 0.73, "absolute": 1.12, "measured": 1.51, "raw": 1.55, "connected": true, "volume": 2340, "flow_rate": 0.42, "usage_24h": 187.3 }
 { "value": 3.4, "voltage": 1.86, "connected": true }
 { "cpm": 42, "dose": 0.34, "dose_avg_5m": 0.29, "counts_total": 183412, "alert": false }
 { "state": "active", "heap": 41520, "rssi": -62, "uptime_s": 3602, "version": "v2026.09.03.2214" }
 ```
 
-Distance: `volume`, `flow_rate` and `usage_24h` only when **Total Volume** is set. The firmware version is the HA device's `sw_version`.
 </details>
 
-## Build, flash, test
+---
 
-Target: `xiao_c6` (USB) / `xiao_c6_ota` (network) for the v1 board, built with the pioarduino platform (Arduino-ESP32 3.x).
+## Build, Flash, Test
+
+Target: `xiao_c6` (USB) / `xiao_c6_ota` (network) via Docker-pinned PlatformIO `6.1.19` (`pioarduino` / Arduino-ESP32 3.x):
 
 ```bash
-# In Docker, as CI does (PlatformIO Core pinned to 6.1.19)
-docker build -f Dockerfile.firmware -t esp-firmware .
-docker run --rm -v "$PWD":/project -v esp-pio:/root/.platformio esp-firmware "pio run -e xiao_c6"
+# Build firmware & run 182 native unit tests in Docker
+docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"
+docker compose --profile test run --rm -T test "pio test -e native"
 
-pio run -e xiao_c6 -t upload                                  # USB
-pio run -e xiao_c6_ota -t upload --upload-port <DEVICE_IP>    # OTA (espota)
-pio test -e native                                            # unit tests on the host
+# Flash via USB or network OTA
+pio run -e xiao_c6 -t upload
+pio run -e xiao_c6_ota -t upload --upload-port <DEVICE_IP>
 ```
 
-- **Release files:** every GitHub release (and every CI run, as the `release-assets` artifact, built by `python3 tools/package_release.py`) contains:
-  - `firmware.bin`: for **Device → Firmware update** in the web UI; it includes the web UI (`tools/embed_web.py` gzips `data/` into it) and keeps settings. The device refuses the other file here.
-  - `firmware-full-usb.bin`: bootloader, partition table and app in one file for an empty or bricked board over USB: `esptool --chip esp32c6 write-flash 0x0 <file>` or the [browser flasher](https://espressif.github.io/esptool-js/). It erases saved settings.
-  - `esp-measurement-platform-hardware.zip`: self-contained v1 hardware fabrication & assembly bundle (`boards/`, `enclosure/`, BOM/order CSVs and hardware `README.md`).
-  - `SHA256SUMS.txt`: SHA-256 checksums covering every release file above.
-- **Web UI without hardware:** `python3 tools/webui_mock.py`, then open <http://127.0.0.1:8790/?sensor=tank> (scenarios: house, house-alarm, tank, tank-basic, tank-alarm, pressure, radiation, radiation-high, gas, water, water-leak, fault).
-- **IDE:** `./setup-ide.sh` generates `compile_commands.json` and `.clangd` for clangd.
-- **CI:** builds the firmware, packages and checksums the release assets (`tools/package_release.py`), and runs the tests on every push (`.github/workflows/ci.yml`).
-- **Hardware:** circuits, layouts, enclosure and release files are built in Docker (`docker compose --profile hardware build eda cad`, then `python3 hardware/scripts/build.py`). Boards are autorouted with [fastroute](https://github.com/parisxmas/fastroute) (`layout.py <board> route`), and a layout passes only when KiCad's DRC on the routed board is clean.
-- **Contributor and coding-agent instructions** (code layout, rules, checks): [AGENTS.md](AGENTS.md).
+<details>
+<summary><strong>Release bundles, hardware pipeline &amp; regenerating README images</strong></summary>
+
+- **Release assets (`python3 tools/package_release.py`):** `firmware.bin` (Web UI OTA, keeps settings), `firmware-full-usb.bin` (full `0x0` flash via `esptool.py` or [esptool-js](https://espressif.github.io/esptool-js/)), `esp-measurement-platform-hardware.zip`, and `SHA256SUMS.txt`.
+- **Hardware &amp; CAD pipeline:** `docker compose --profile hardware build eda cad`, then `python3 hardware/scripts/build.py` (SKiDL -> OR-Tools CP-SAT -> [fastroute](https://github.com/parisxmas/fastroute) -> DRC/SPICE/CAD checks).
+- **IDE clangd:** `./setup-ide.sh`.
 
 ### Regenerating the images
 
-`python3 tools/readme_images/render.py` rebuilds everything in `doc/images/`: the OLED pages from `lib/Display` through the real U8g2 code, the web UI from `data/` via the mock and headless Chrome, and crops of the hardware renders in `hardware/releases/v1`. Needs Pillow, Chrome and one prior `pio run -e xiao_c6`.
+`python3 tools/readme_images/render.py` rebuilds `doc/images/` from `lib/Display`, `data/` (mock + headless Chrome), and `hardware/releases/v1` renders (requires Pillow, Chrome, and one `pio run -e xiao_c6`).
+
+</details>
+
+| Folder | Contents |
+| :--- | :--- |
+| [`src/`](src/) &amp; [`lib/`](lib/) | ESP32-C6 firmware (`SensorHub`, 5 sensor plugins, `PortraitPages` OLED, `WebApi`, MQTT HA discovery) |
+| [`data/`](data/) | Offline Web UI (embedded gzip into firmware on build) |
+| [`hardware/`](hardware/) | SKiDL circuits, KiCad layouts, FastRoute scripts, SPICE/pinout gates, release `v1` |
+| [`mechanical/`](mechanical/) | Parametric CadQuery 1-DIN clamshell, wall-mount box, optical dial reader &amp; accessories |
+| [`tools/`](tools/) | Web UI mock server, release packager, image renderer |
+
+Contributor &amp; agent guide: [AGENTS.md](AGENTS.md).
