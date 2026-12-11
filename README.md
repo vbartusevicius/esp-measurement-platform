@@ -6,8 +6,6 @@
   </picture>
 </p>
 
-<h1 align="center">ESP Measurement Platform</h1>
-
 <p align="center">
   <strong>One DIN-rail or wall-mount node that reads tanks, pressure, Geiger radiation, and meter pulses — and drives a reinforced 230 VAC relay.</strong>
 </p>
