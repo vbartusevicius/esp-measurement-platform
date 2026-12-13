@@ -16,15 +16,30 @@
     XIAO stays detachable
   source: LCSC
   lcsc: C27985232
-- item: Power terminal (hand-soldered SMD, main J1)
+- item: Power screw terminal (hand-soldered THT) (main J1)
   qty: 1
-  part: WAGO 2086-1202/700-000/997-604 (2-pole 3.5 mm SMD push-in, push-button, 300
-    V / 10 A UL)
-  description: J1 GND / VIN+; JLCPCB has no stock (C3309855), so it is soldered by
-    hand after assembly
-  source: Digi-Key / Newark / Mouser
-  digikey: 2946-2086-1202/700-000/997-604CT-ND
-  mouser: 1089-208612027000009
+  part: 'Cixi Kefa Elec KF350-3.5-2P (LCSC C474892): 2-pole 3.5 mm vertical THT screw
+    terminal, 300 V / 10 A'
+  description: SELV 9-30 V DC input (GND / VIN+); excluded from JLCPCB SMT BOM/CPL
+    for 100% Top-only Economic PCBA
+  source: LCSC
+  lcsc: C474892
+- item: Sensor screw terminals 3P (hand-soldered THT) (main J5, main J6)
+  qty: 2
+  part: 'Cixi Kefa Elec KF350-3.5-3P (LCSC C474893): 3-pole 3.5 mm vertical THT screw
+    terminal, 300 V / 10 A'
+  description: Top sensor bank poles 5-10 (IO1..IO4, GND, GND); excluded from JLCPCB
+    SMT BOM/CPL for Top-only Economic PCBA
+  source: LCSC
+  lcsc: C474893
+- item: Sensor screw terminal 4P (hand-soldered THT) (main J2)
+  qty: 1
+  part: 'LXWCONN LXW128V-3.50-4P (LCSC C53447011): 4-pole 3.5 mm vertical THT screw
+    terminal, 300 V / 10 A'
+  description: Top sensor bank poles 1-4 (+5V, +24V, 4-20mA, 0-10V); excluded from
+    JLCPCB SMT BOM/CPL for Top-only Economic PCBA
+  source: LCSC
+  lcsc: C53447011
 - item: OLED display (14-pin 0.62 mm solder FPC)
   qty: 1
   part: QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY (0.96 in 64x128 SSD1312

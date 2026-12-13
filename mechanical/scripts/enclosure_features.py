@@ -264,6 +264,8 @@ def part_boxes():
         thick = SPEC["boards"][board]["thickness"]
         for ref, c in components(board).items():
             h = c["height"]
+            if h <= 0:
+                continue
             n0, n1 = (-thick - h, -thick) if c["side"] == "back" else (0.0, h)
             b = c["bbox"]
             boxes.append(span_box(board_point(board, b["x0"], b["y0"], n0),

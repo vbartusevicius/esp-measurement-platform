@@ -108,15 +108,25 @@ SIDE_GAP = 0.6   # between side labels and windows / keepers / each other
 
 def side_keepouts():
     """(u0, v0, u1, v1) of what lies under or in the right side face: the snap
-    keepers cut into the wall from inside and the J4 screwdriver holes."""
+    keepers cut into the wall from inside and the screwdriver access openings."""
     import build_enclosure as be_
     boxes = []
     for k in be_.shoulder_snap_keepers():
         bb = k.val().BoundingBox()
         if bb.xmax > be_.INNER_W / 2:
             boxes.append((-bb.zmax, bb.ymin, -bb.zmin, bb.ymax))
-    boxes += [(-h["z"] - h["d"] / 2, h["y"] - h["d"] / 2, -h["z"] + h["d"] / 2, h["y"] + h["d"] / 2)
-              for h in be_.screw_holes()]
+    by_ref = {}
+    for h in be_.screw_holes():
+        by_ref.setdefault(h["ref"], []).append(h)
+    for group in by_ref.values():
+        if group[0].get("slot") and len(group) > 1:
+            zs = [h["z"] for h in group]
+            y, r = group[0]["y"], group[0]["d"] / 2
+            boxes.append((-max(zs) - r, y - r, -min(zs) + r, y + r))
+        else:
+            for h in group:
+                r = h["d"] / 2
+                boxes.append((-h["z"] - r, h["y"] - r, -h["z"] + r, h["y"] + r))
     return boxes
 
 
@@ -128,35 +138,45 @@ def side_to_enc(u, v):
 
 def side_labels():
     """Engraved into the base's right side face beside the terminals, 3 mm:
-    each sensor-bank pole's signal name reading upwards beside it (pole
-    numbers 1..10 would not pass the stroke check at the 3.5 mm pitch; the
-    README numbers them), and J1 (supply) and J4 (relay) pole names in one row
-    just above J4's screwdriver holes, each block titled with its rating. Label
-    coordinates are (u, v) = (-z, y)."""
+    each sensor-bank pole's signal name reading upwards just below the top
+    screwdriver slots (pole numbers 1..10 would not pass the stroke check at the
+    3.5 mm pitch; the README numbers them), and J1 (supply) and J4 (relay) pole
+    names in one row just above the bottom screwdriver openings, each block
+    titled with its rating. Label coordinates are (u, v) = (-z, y)."""
     import build_enclosure as be_
     out = []
+    holes = be_.screw_holes()
+    top_holes = [h for h in holes if h["y"] > ef.HIDDEN_H / 2]
+    bot_holes = [h for h in holes if h["y"] < ef.HIDDEN_H / 2]
     names = ("5V", "24V", "mA", "10V", "IO1", "IO2", "IO3", "IO4", "GND", "GND")
     zs = be_.sensor_pole_z()
-    top = ef.HIDDEN_H - be_.WALL - LABEL_H / 2 - 0.4
+    top_edge = (min(h["y"] - h["d"] / 2 for h in top_holes) - SIDE_GAP) if top_holes else \
+        (ef.HIDDEN_H - be_.WALL - 0.4)
     for z, name in zip(zs, names):
         probe = Label(name, -z, 0.0, LABEL_H, 90.0)
         length = probe.box()[3] - probe.box()[1]
-        out.append(Label(name, -z, top + LABEL_H / 2 - length / 2, LABEL_H, 90.0))
-    window_top = max(h["y"] + h["d"] / 2 for h in be_.screw_holes()) + SIDE_GAP
+        out.append(Label(name, -z, top_edge - length / 2, LABEL_H, 90.0))
+    window_top = max(h["y"] + h["d"] / 2 for h in bot_holes) + SIDE_GAP
     names_by_ref = {"J1": {"1": "GND", "2": "VIN"},
                     "J4": dict(zip(("1", "2", "3"), ef.SPEC["terminals"]["relay_out"]["labels"]))}
     titles = {"J1": "9-30V", "J4": "230V"}
     for ref, by_pin in names_by_ref.items():
         pins = be_._pin_z_positions(ref)
+        ref_holes = [h for h in bot_holes if h["ref"] == ref]
+        ref_top = (max(h["y"] + h["d"] / 2 for h in ref_holes) + SIDE_GAP) if ref_holes else window_top
         tops = []
         for pin, z in pins.items():
             probe = Label(by_pin[pin], -z, 0.0, LABEL_H, 90.0)
             length = probe.box()[3] - probe.box()[1]
-            out.append(Label(by_pin[pin], -z, window_top + length / 2, LABEL_H, 90.0))
-            tops.append(window_top + length)
+            out.append(Label(by_pin[pin], -z, ref_top + length / 2, LABEL_H, 90.0))
+            tops.append(ref_top + length)
         centre = -sum(pins.values()) / len(pins)
+        body = next(b for b in be_.part_boxes() if (b["board"], b["ref"]) == ("main", ref))
         title = Label(titles[ref], centre, max(tops) + SIDE_GAP + LABEL_H / 2, LABEL_H)
-        while any(overlaps(title.box(), k, SIDE_GAP) for k in side_keepouts()):
+        keepouts = side_keepouts()
+        while any(overlaps(title.box(), k, SIDE_GAP) for k in keepouts) and title.x + 0.25 < -body["z0"] - 0.5:
+            title.x += 0.25
+        while any(overlaps(title.box(), k, SIDE_GAP) for k in keepouts):
             title.y += 0.25
         out.append(title)
     return out

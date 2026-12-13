@@ -274,9 +274,9 @@ def test_linear_connector_pin_monotonicity(loaded_boards, board):
     expected_pitches = {
         "FPC-05F-8PH20": (8, 0.50),
         "QG-6428TSWCG02": (14, 0.62),
-        "2086-1202/700-000/997-604": (2, 3.50),
-        "2086-1203/700-000/997-605": (3, 3.50),
-        "2086-1204/700-000/997-605": (4, 3.50),
+        "KF350-3.5-2P": (2, 3.50),
+        "KF350-3.5-3P": (3, 3.50),
+        "LXW128V-3.50-4P": (4, 3.50),
         "DG127R-5.08-03P-14-00A(H)": (3, 5.08),
         "2059-303/998-403": (3, 3.00),
     }
@@ -587,3 +587,75 @@ def test_diode_dc_bias_and_silkscreen_cathode_proximity(loaded_boards, board):
             f"{board}:{ref} ({entry.mpn}) silkscreen cathode mark closer to Anode ({dist_a:.2f} mm) "
             f"than Cathode ({dist_k:.2f} mm)"
         )
+
+
+def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
+    """Independent 3D SO(3) developable-ribbon proof for the Type-B FFC between `main:J3` and `ui:J1`,
+    plus Top-only SMT check (every JLC-placed part on `main` and `ui` sits on F.Cu; only bare-copper
+    `ui:J2` sits on B.Cu)."""
+    _, main_bom, main_fps, _ = loaded_boards["main"]
+    _, ui_bom, ui_fps, _ = loaded_boards["ui"]
+
+    # Every assembled part on main & ui must be on F.Cu (0 Bottom SMT); only bare-copper ui:J2 is B.Cu
+    for board_name, bom, fps in (("main", main_bom, main_fps), ("ui", ui_bom, ui_fps)):
+        for ref, fp in sorted(fps.items()):
+            if (board_name, ref) == ("ui", "J2"):
+                assert fp.IsFlipped(), "ui:J2 OLED hotbar pads must remain on B.Cu"
+                assert bom[ref].place == "NO", "ui:J2 must be excluded from SMT assembly"
+            else:
+                assert not fp.IsFlipped(), f"{board_name}:{ref} must sit on F.Cu for 100% Top-only Economic PCBA"
+
+    # Extract actual pad positions (board x right, y up) for J3 (main) and J1 (ui)
+    def pad_xy(fp: pcbnew.FOOTPRINT, num: str) -> tuple[float, float]:
+        p = next(pad for pad in fp.Pads() if pad.GetNumber() == num)
+        return pcbnew.ToMM(p.GetPosition().x), -pcbnew.ToMM(p.GetPosition().y)
+
+    def cross(a: tuple[float, float, float], b: tuple[float, float, float]) -> tuple[float, float, float]:
+        return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+    def dot(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    def unit(v: tuple[float, float, float]) -> tuple[float, float, float]:
+        n = math.sqrt(dot(v, v))
+        return v[0] / n, v[1] / n, v[2] / n
+
+    # Map main board (x_b, y_b, n) -> enclosure (+X = +n, +Y = +y_b, +Z = -x_b)
+    def main_vec(dx: float, dy: float, dn: float = 0.0) -> tuple[float, float, float]:
+        return (dn, dy, -dx)
+
+    # Map ui board (x_b, y_b, n) -> enclosure (+X = +x_b, +Y = +y_b, +Z = +n)
+    def ui_vec(dx: float, dy: float, dn: float = 0.0) -> tuple[float, float, float]:
+        return (dx, dy, dn)
+
+    j3, j1 = main_fps["J3"], ui_fps["J1"]
+    # Signal row (pins 1..8) sits at the rear of FPC-05F-8PH20; mounting tabs (9, 10) flank the front mouth
+    m_p1, m_p8 = pad_xy(j3, "1"), pad_xy(j3, "8")
+    m_sig = ((m_p1[0] + m_p8[0]) / 2, (m_p1[1] + m_p8[1]) / 2)
+    m_ear = ((pad_xy(j3, "9")[0] + pad_xy(j3, "10")[0]) / 2, (pad_xy(j3, "9")[1] + pad_xy(j3, "10")[1]) / 2)
+    # T_main: ribbon direction exiting main:J3 (signal row -> mouth)
+    t_main = unit(main_vec(m_ear[0] - m_sig[0], m_ear[1] - m_sig[1]))
+    # W_main: transverse vector pin 1 -> pin 8
+    w_main = unit(main_vec(m_p8[0] - m_p1[0], m_p8[1] - m_p1[1]))
+    # Bottom-contact on F.Cu: contacts face -n (towards PCB)
+    m_contact_main = main_vec(0.0, 0.0, -1.0)
+
+    u_p1, u_p8 = pad_xy(j1, "1"), pad_xy(j1, "8")
+    u_sig = ((u_p1[0] + u_p8[0]) / 2, (u_p1[1] + u_p8[1]) / 2)
+    u_ear = ((pad_xy(j1, "9")[0] + pad_xy(j1, "10")[0]) / 2, (pad_xy(j1, "9")[1] + pad_xy(j1, "10")[1]) / 2)
+    # T_ui: ribbon direction arriving INTO ui:J1 (mouth -> signal row)
+    t_ui = unit(ui_vec(u_sig[0] - u_ear[0], u_sig[1] - u_ear[1]))
+    w_ui = unit(ui_vec(u_p8[0] - u_p1[0], u_p8[1] - u_p1[1]))
+    m_contact_ui = ui_vec(0.0, 0.0, -1.0)
+
+    # For a flat developable ribbon (SO(3), det = +1), det([T, W, M_same]) is invariant along the ribbon:
+    # same-side (Type A) requires det_ui == det_main; opposite-side (Type B) requires det_ui == -det_main.
+    det_main = dot(cross(t_main, w_main), m_contact_main)
+    det_ui = dot(cross(t_ui, w_ui), m_contact_ui)
+    assert det_main == pytest.approx(-1.0, abs=1e-3), f"Unexpected main:J3 triad det={det_main}"
+    assert det_ui == pytest.approx(+1.0, abs=1e-3), (
+        f"ui:J1 triad det={det_ui} does not match Type-B opposite-side FFC (expected +1.0 for 1:1 pin parity)"
+    )
+    # Verify ui:J1 mouth faces +Y directly towards the FFC pass-through slot on Edge.Cuts
+    assert t_ui[1] == pytest.approx(-1.0, abs=1e-3), "ui:J1 cable arrival should be -Y (mouth facing +Y slot)"
+    assert w_ui[0] == pytest.approx(-1.0, abs=1e-3), "ui:J1 pin 1..8 should run +X -> -X (matching 3D copper stitch)"

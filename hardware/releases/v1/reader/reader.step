@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('KiCad electronic assembly'),'2;1');
-FILE_NAME('reader.step','2026-12-07T19:41:17',('Pcbnew'),('Kicad'),
+FILE_NAME('reader.step','2026-12-13T18:44:24',('Pcbnew'),('Kicad'),
   'Open CASCADE STEP processor 7.6','KiCad to STEP converter','Unknown'
   );
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
@@ -79,8 +79,8 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #57 = PRODUCT_DEFINITION_SHAPE('','',#58);
 #58 = PRODUCT_DEFINITION('design','',#59,#62);
 #59 = PRODUCT_DEFINITION_FORMATION('','',#60);
-#60 = PRODUCT('Open CASCADE STEP translator 7.9 12',
-  'Open CASCADE STEP translator 7.9 12','',(#61));
+#60 = PRODUCT('Open CASCADE STEP translator 7.9 17',
+  'Open CASCADE STEP translator 7.9 17','',(#61));
 #61 = PRODUCT_CONTEXT('',#2,'mechanical');
 #62 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #63 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#64),#214);
@@ -287,8 +287,8 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #249 = PRODUCT_DEFINITION_SHAPE('','',#250);
 #250 = PRODUCT_DEFINITION('design','',#251,#254);
 #251 = PRODUCT_DEFINITION_FORMATION('','',#252);
-#252 = PRODUCT('Open CASCADE STEP translator 7.9 13',
-  'Open CASCADE STEP translator 7.9 13','',(#253));
+#252 = PRODUCT('Open CASCADE STEP translator 7.9 18',
+  'Open CASCADE STEP translator 7.9 18','',(#253));
 #253 = PRODUCT_CONTEXT('',#2,'mechanical');
 #254 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #255 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#256),#406);

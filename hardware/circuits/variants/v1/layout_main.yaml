@@ -46,12 +46,12 @@ frame:
 
 heights:
   default: 1.2
-  J1: 8.3
-  J2: 8.3
-  J3: 1.2
+  J1: 8.8
+  J2: 8.5
+  J3: 2.0
   J4: 10.1
-  J5: 8.3
-  J6: 8.3
+  J5: 8.8
+  J6: 8.8
   U3: 11.0
   K1: 5.0
   Q1: 1.2
@@ -80,11 +80,11 @@ placement:
 
 parts:
   # --- Mechanical & isolation-bridging anchors (locked: true) ---
-  J1:  { x: 6.4,   y: 7.25,  rot: 0,   block: terminals_bottom, locked: true }
+  J1:  { x: 6.4,   y: 1.60,  rot: 0,   block: terminals_bottom, locked: true }
   J4:  { x: 30.8,  y: 3.0,   rot: 0,   block: terminals_bottom, locked: true }
   K1:  { x: 23.8,  y: 15.4,  rot: 0,   block: relay,            locked: true }
-  J2:  { x: 31.10, y: 70.15, rot: 180, block: terminals_top,    locked: true }
-  J5:  { x: 18.00, y: 70.15, rot: 180, block: terminals_top,    locked: true }
-  J6:  { x: 6.65,  y: 70.15, rot: 180, block: terminals_top,    locked: true }
+  J2:  { x: 31.10, y: 75.70, rot: 180, block: terminals_top,    locked: true }
+  J5:  { x: 18.00, y: 75.80, rot: 180, block: terminals_top,    locked: true }
+  J6:  { x: 6.65,  y: 75.80, rot: 180, block: terminals_top,    locked: true }
   J3:  { x: 5.5,   y: 44.0,  rot: -90, block: int_ui,           locked: true }
   U3:  { x: 27.6,  y: 40.5,  rot: 90,  block: mcu,              locked: true }

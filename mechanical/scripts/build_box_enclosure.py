@@ -43,8 +43,9 @@ MAIN = ef.board_slab("main")
 MAIN_PARTS = [p for p in ef.part_boxes() if p["board"] == "main"]
 UI_PARTS_DIN = [p for p in ef.part_boxes() if p["board"] == "ui"]
 
-# Lid outer face: UI stack (back-side parts to the DIN front face) above the tallest main part
-XF = round(max(p["x1"] for p in MAIN_PARTS) + UI_GAP + (ef.TOTAL_D - min(p["z0"] for p in UI_PARTS_DIN)) + 0.05, 1)
+# Lid outer face: UI stack (board back / back-side parts to the DIN front face) above the tallest main part
+UI_MIN_Z = min([ef.board_slab("ui")["z0"] - 0.3] + [p["z0"] for p in UI_PARTS_DIN])
+XF = round(max(p["x1"] for p in MAIN_PARTS) + UI_GAP + (ef.TOTAL_D - UI_MIN_Z) + 0.05, 1)
 XI = XF - WALL                  # lid inner face = top of the tray walls
 XB = round(MAIN["x0"] - be.THT_TAIL - 0.5 - BACK, 1)   # back outer face
 
@@ -245,8 +246,8 @@ def build_lid():
     for y in BOSS_Y:
         for z in BOSS_Z:
             lid = lid.cut(x_cylinder(y, z, XI - 1, XF + 1, BOSS["hole"]))
-    for hole in be.screw_holes():
-        lid = lid.cut(x_cylinder(hole["y"], hole["z"], XI - 1, XF + 1, hole["d"]))
+    for cut in be.screw_cut_solids(XI - 1, XF + 1):
+        lid = lid.cut(cut)
     return lid.cut(legend())
 
 

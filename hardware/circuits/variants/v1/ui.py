@@ -1,9 +1,13 @@
-"""V1 UI board (1 DIN front, 13.8 x 40.5 mm): 0.96" 64x128 SSD1312 portrait
-OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY, 14.0 x 28.0 x 1.22 mm)
-connected via a 14-pin 0.62 mm pitch direct-solder FPC footprint J2 on the back
-with its 3.3 V charge-pump passives on the back, two Omron B3U-1000P switches
-pressed through printed plungers, and three WS2812B-MINI-V3J RGB LEDs (gull-wing legs) below the buttons;
-FFC J1 to the main board."""
+"""V1 UI board (1 DIN front, 13.8 x 40.5 mm, 100% Top-only SMT): 0.96" 64x128
+SSD1312 portrait OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY,
+14.0 x 28.0 x 1.22 mm) connected via a bare-copper 14-pin 0.62 mm pitch
+direct-solder FPC footprint J2 on B.Cu (0.0 mm height, excluded from CPL/BOM),
+with all 19 SMT parts (3.3 V charge-pump passives, button-ladder passives,
+SN74AHCT1G125 buffer U1, and 8-pin 0.5 mm bottom-contact FFC connector J1
+C2856797) on F.Cu beneath the 3.79 mm OLED air gap alongside two Omron
+B3U-1000P switches and three WS2812B-MINI-V3J RGB LEDs. A 6.0 x 1.6 mm milled
+pass-through slot in front of J1 (+y mouth) routes the Type-B FFC ribbon to
+main J3 with exact 1:1 pin chirality."""
 
 from blocks import ui
 from common import block, power, power_flag

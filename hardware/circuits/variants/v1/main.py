@@ -1,12 +1,12 @@
 """V1 main board (vertical along the left wall of the 1-DIN case, 39.8 x 77.4 mm,
 4 layers, 1.2 mm).
 
-Connectors (wire entries parallel to the board; WAGO 2086 3.5 mm SMD push-in with the release
-buttons in the wire-entry face, except the 230 V relay output, which is a screw terminal: no
-side-entry push-in at 5 mm pitch rated >= 250 V fits under the 11.6 mm to the case wall
-with its release reachable, and a KF142R's levers would stand 13.7 mm, out of the case side):
+Connectors (wire entries parallel to the board, M2/M2.5 screw heads facing +X
+towards the enclosure's right wall and reached through screwdriver-access
+openings; THT screw terminals J1/J2/J5/J6 are hand-soldered and excluded from
+JLCPCB SMT BOM/CPL so the combined v1/panel stays 100% Top-only Economic PCBA):
   - Bottom shoulder (wire entry facing -y, flush with y=0):
-      J1 (WAGO 2086-1202, 2 poles, SELV domain; hand-fitted, JLC has no stock):
+      J1 (Cixi Kefa KF350-3.5-2P, LCSC C474892, 2 poles, 3.5 mm THT screw, 300 V / 10 A, SELV, hand-fitted):
         1 = GND  (DC input ground — on the far side)
         2 = VIN+ (9-30 V DC input, nominal 24 V)
       --- 8.0 mm reinforced creepage keepout + 1.6 mm milled PCB slot ---
@@ -16,7 +16,8 @@ with its release reachable, and a KF142R's levers would stand 13.7 mm, out of th
         2 = NO   (Relay Normally Open)
         3 = NC   (Relay Normally Closed)
   - Top shoulder (wire entry facing +y, flush with y=81): 10-pole sensor bank, SELV domain,
-    WAGO 2086-1204 (J2, poles 1-4) + 2086-1203 (J5, poles 5-7) + 2086-1203 (J6, poles 8-10):
+    vertical 3.5 mm THT screw terminals (300 V / 10 A, hand-fitted):
+    LXW128V-3.50-4P (J2, C53447011, poles 1-4) + KF350-3.5-3P (J5, C474893, poles 5-7) + KF350-3.5-3P (J6, C474893, poles 8-10):
         1 = +5V    (Regulated 600 mA sensor supply out)
         2 = +24V   (Protected loop supply out)
         3 = 4-20mA (Dedicated 4-20 mA loop input, 50 mA PTC + 120R shunt built-in)
@@ -28,7 +29,7 @@ with its release reachable, and a KF142R's levers would stand 13.7 mm, out of th
         9 = GND    (Sensor ground)
        10 = GND    (Sensor ground)
   - Internal UI link:
-      J3: 8-pin 0.5 mm FFC to the front UI board J1
+      J3: 8-pin 0.5 mm bottom-contact FFC to the front UI board J1 (Type-B reverse cable)
 """
 
 from builtins import NC
@@ -37,10 +38,10 @@ from blocks import mcu_xiao, power_24v, sensor_io
 from common import block, part, power, power_flag, src
 
 FPC_8P = "gateway_fp:FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P"
-WAGO_2P = "gateway_fp:TerminalBlock_WAGO_2086-1202_SMD"
+KF350_2P = "gateway_fp:TerminalBlock_Kefa_KF350-3.5-2P"
 SCREW_3P = "gateway_fp:TerminalBlock_Degson_DG127R-5.08-03P"
-WAGO_4P = "gateway_fp:TerminalBlock_WAGO_2086-1204_SMD"
-WAGO_3P = "gateway_fp:TerminalBlock_WAGO_2086-1203_SMD"
+LXW128_4P = "gateway_fp:TerminalBlock_LXW_LXW128V-3.50-4P"
+KF350_3P = "gateway_fp:TerminalBlock_Kefa_KF350-3.5-3P"
 UI_LINK = ("+3V3", "GND", "BTN_LADDER", "LED_DATA", "+5V", "I2C_SDA", "I2C_SCL", "GND")
 
 
@@ -67,9 +68,10 @@ def build():
     ui = mcu_xiao.build(gnd, v3, v5, s_io)
 
     block("terminals_bottom")
-    j1 = part("Connector", "Screw_Terminal_01x02", "2086-1202/700-000/997-604", WAGO_2P,
-              src(mpn="2086-1202/700-000/997-604", mfr="WAGO", hand=True,
-                  source="Bottom-front 2-pole 3.5 mm SMD push-in terminal (SELV): 1=GND, 2=VIN+ (9-30 V)"),
+    j1 = part("Connector", "Screw_Terminal_01x02", "KF350-3.5-2P", KF350_2P,
+              src(mpn="KF350-3.5-2P", mfr="Cixi Kefa Elec", lcsc="C474892", hand=True,
+                  source="Bottom-front 2-pole 3.5 mm THT screw terminal (300 V / 10 A, SELV, hand-fitted): "
+                         "1=GND, 2=VIN+ (9-30 V); screws reached through the case's right side"),
               ref="J1")
     j1[1] += gnd
     j1[2] += vin_raw
@@ -87,26 +89,29 @@ def build():
         power_flag(net)
 
     block("terminals_top")
-    j2 = part("Connector", "Screw_Terminal_01x04", "2086-1204/700-000/997-605", WAGO_4P,
-              src(mpn="2086-1204/700-000/997-605", mfr="WAGO", lcsc="C3309718",
-                  source="Top sensor bank poles 1..4 (3.5 mm SMD push-in, side entry): 1=+5V, 2=+24V, 3=4-20mA, 4=0-10V"),
+    j2 = part("Connector", "Screw_Terminal_01x04", "LXW128V-3.50-4P", LXW128_4P,
+              src(mpn="LXW128V-3.50-4P", mfr="LXWCONN", lcsc="C53447011", hand=True,
+                  source="Top sensor bank poles 1..4 (3.5 mm THT screw, 300 V / 10 A, hand-fitted): "
+                         "1=+5V, 2=+24V, 3=4-20mA, 4=0-10V; screws reached through the case's right side"),
               ref="J2")
     j2[1] += v5
     j2[2] += v24_loop
     j2[3] += s_io["ma_term"]
     j2[4] += s_io["v0_10_term"]
 
-    j5 = part("Connector", "Screw_Terminal_01x03", "2086-1203/700-000/997-605", WAGO_3P,
-              src(mpn="2086-1203/700-000/997-605", mfr="WAGO", lcsc="C3309626",
-                  source="Top sensor bank poles 5..7: 1=IO1 (ECHO/SDA/RX), 2=IO2 (TRIG/SCL/TX), 3=IO3 (Geiger PULSE)"),
+    j5 = part("Connector", "Screw_Terminal_01x03", "KF350-3.5-3P", KF350_3P,
+              src(mpn="KF350-3.5-3P", mfr="Cixi Kefa Elec", lcsc="C474893", hand=True,
+                  source="Top sensor bank poles 5..7 (3.5 mm THT screw, 300 V / 10 A, hand-fitted): "
+                         "1=IO1 (ECHO/SDA/RX), 2=IO2 (TRIG/SCL/TX), 3=IO3 (Geiger PULSE)"),
               ref="J5")
     j5[1] += s_io["io1_term"]
     j5[2] += s_io["io2_term"]
     j5[3] += s_io["io3_term"]
 
-    j6 = part("Connector", "Screw_Terminal_01x03", "2086-1203/700-000/997-605", WAGO_3P,
-              src(mpn="2086-1203/700-000/997-605", mfr="WAGO", lcsc="C3309626",
-                  source="Top sensor bank poles 8..10: 1=IO4 (meter pulse), 2=GND, 3=GND"),
+    j6 = part("Connector", "Screw_Terminal_01x03", "KF350-3.5-3P", KF350_3P,
+              src(mpn="KF350-3.5-3P", mfr="Cixi Kefa Elec", lcsc="C474893", hand=True,
+                  source="Top sensor bank poles 8..10 (3.5 mm THT screw, 300 V / 10 A, hand-fitted): "
+                         "1=IO4 (meter pulse), 2=GND, 3=GND"),
               ref="J6")
     j6[1] += s_io["io4_term"]
     j6[2] += gnd

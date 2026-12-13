@@ -758,6 +758,9 @@ def build_board_subdeck(
             "2086-1202/700-000/997-604",
             "2086-1203/700-000/997-605",
             "2086-1204/700-000/997-605",
+            "KF350-3.5-2P",
+            "KF350-3.5-3P",
+            "LXW128V-3.50-4P",
             "DG127R-5.08-03P-14-00A(H)",
             "FPC-05F-8PH20",
             "2059-303/998-403",
@@ -839,7 +842,7 @@ def stitch_3d_interconnects(
         top_terms = [
             (k, main_3d(*c))
             for k, c in eb_main.pad_coords_mm.items()
-            if eb_main.bom[k[0]].mpn in ("2086-1204/700-000/997-605", "2086-1203/700-000/997-605")
+            if eb_main.bom[k[0]].mpn in ("LXW128V-3.50-4P", "KF350-3.5-3P")
         ]
         # Ordered along enclosure Z ascending (front-to-back along the 10-pole top bank = poles 1..10)
         poles_1_to_10 = sorted(top_terms, key=lambda item: item[1][2])

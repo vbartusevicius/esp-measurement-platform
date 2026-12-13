@@ -2,17 +2,18 @@
 # All figures marked (est.) until refreshed by /hardware-product-os:bom-cost-down or live quotes.
 currency: EUR
 vat_rate_lt: 0.21
-last_updated: "2026-12-03"
+last_updated: "2026-12-13"
 confidence: estimated
 
 bom_snapshot:
   source_files:
     - "hardware/releases/v1/order_lcsc.csv"
+    - "hardware/releases/v1/panel/panel_bom_jlc.csv"
     - "hardware/product/spec.yaml"
-  boards_per_unit: 2 # main + ui on breakaway panel (reader is separate accessory SKU)
-  smt_unique_lines: 40 # across main + ui + reader
-  hand_fit_highlights: "XIAO ESP32-C6, OLED JLX12864OLED-S096W, 8P FFC cable, 1x7 sockets, Omron G6B-2114P-US relay"
-  enclosure_process: "3D-printed 1-DIN or wall-box (must be UL94 V-0 if 230 VAC mains relay is sold commercially)"
+  boards_per_unit: 2 # main + ui on 100% Top-only Economic PCBA breakaway panel (76T/0B SMT; reader is separate accessory SKU)
+  smt_unique_lines: 32 # consolidated v1/panel (main + ui); 44 total LCSC lines across main + ui + reader + off-board
+  hand_fit_highlights: "XIAO ESP32-C6, OLED QG-6428TSWCG02 (B.Cu bare-copper hotbar), 8P Type-B FFC cable (C5242660), 1x7 sockets, THT 3.5 mm screw terminals J1/J2/J5/J6 (C474892/C474893/C53447011)"
+  enclosure_process: "3D-printed 1-DIN or wall-box (must be UL94 V-0 PolyMax PC-FR or PETG-V0 when J4 switches 230 VAC)"
 
 target_retail_ex_vat_eur: 89.00 # Base 1-DIN sensor node excl. external probes (~EUR 107.69 incl. 21% VAT, est.)
 target_channel: "Direct EU + Tindie / Home Assistant community"
@@ -26,15 +27,15 @@ fixed_nre_est_eur:
 
 tiers:
   qty_5:
-    pcb_smt_parts_eur: 20.00 # main+ui panel (est.)
-    jlc_setup_and_feeders_amortized_eur: 18.00 # (est.)
-    hand_fit_parts_eur: 16.50 # XIAO + OLED + FFC + relay + sockets (est.)
+    pcb_smt_parts_eur: 11.90 # main+ui 100% Top-only Economic PCBA panel, WAGO 2086 replaced by hand-fit THT screw terminals (est.)
+    jlc_setup_and_feeders_amortized_eur: 8.50 # Top-only Economic PCBA (eliminated double-sided Standard PCBA surcharge, est.)
+    hand_fit_parts_eur: 14.50 # XIAO + OLED + Type-B FFC + sockets + KF350/LXW128V THT terminals EUR 0.61/u (est.)
     enclosure_eur: 14.00 # 1-DIN printed case (est.)
     packaging_and_freight_eur: 6.50 # (est.)
-    assembly_and_test_labor_eur: 15.00 # 30 min incl. OLED FPC fold & 2-board assembly (est.)
-    yield_scrap_eur: 5.00 # (est.)
-    landed_cogs_eur: 95.00
-    gross_margin_pct: -6.7
+    assembly_and_test_labor_eur: 15.00 # 30 min incl. 4x THT screw terminals + OLED FPC fold + 2-board assembly (est.)
+    yield_scrap_eur: 4.60 # (est.)
+    landed_cogs_eur: 75.00 # -EUR 20.00/u ex-VAT (~-EUR 144 landed / 5u batch vs double-sided + WAGO 2086, est.)
+    gross_margin_pct: 15.7
 
   qty_50:
     pcb_smt_parts_eur: 14.00 # (est.)

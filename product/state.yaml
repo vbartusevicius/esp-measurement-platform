@@ -8,31 +8,32 @@ commercial_role: "Personal / non-commercial 1-DIN Home Assistant sensor hub (own
 stage: P2_EVT_PERSONAL_READY
 physical_units_built: 0
 units_sold: 0
-last_pulse_date: "2026-12-03"
+last_pulse_date: "2026-12-13"
 
-next_action: "Place personal 5u v1.1 (rev B) EVT order via product/orders/order-5u-2026-12-03.md (43/43 JLC parts in stock incl. Hongfa HF41F/5-Z8S C41432860 = 2,000; print UL94 V-0 PolyMax PC-FR or Prusament PETG-V0 with J1-J4 barrier rib; execute bench/bringup-v1.md)"
+next_action: "Run independent /hardware-product-os:gate-review (adversarial-hw-auditor) on the refreshed v1 rev B Top-only panel + THT screw-terminal release before any spend, then place personal 5u EVT order (verify C5242660 stock & JLC 3D preview for K1/J3/J1/reader:U1) and execute bench/bringup-v1.md"
 
 open_blockers:
-  - "Low JLC stock watch before checkout: C3309718 (main:J2 WAGO 4P = 81), C5242660 (8P FFC = 82); mandatory JLC 3D preview check on C3309626 (J5/J6), C2984661 (reader:U1 TCRT5000), and K1 (C41432860 HF41F/5-Z8S)"
+  - "Pre-order gate-review pending: run read-only adversarial-hw-auditor (/hardware-product-os:gate-review) on the 2026-12-13 refreshed Top-only v1/panel + vertical 3.5 mm THT screw-terminal release before placing the 5u EVT order"
+  - "Low JLC stock watch before checkout: C5242660 (DEALON 8P Type-B FFC = 82 pcs); mandatory JLC 3D preview check on K1 (C41432860 HF41F/5-Z8S), main:J3 / ui:J1 (C2856797 FPC-05F-8PH20), and optional reader:U1 (C2984661 TCRT5000)"
   - "0 physical v1.1 (rev B) boards built or tested; xiao_c6 firmware untested on hardware (OLED rotation, ADC ladder, 120 ohm shunt scaling, 230 VAC relay switching under load)"
-  - "Optical dial reader IR contrast through real water-meter glass is unproven on bench"
+  - "Optical dial reader IR contrast through real water-meter glass is unproven on bench (reader:J1 retains WAGO 2059-303/998-403 C3309252 2.7 mm SMD because KF350-3.5-3P is 8.8 mm tall [+6.1 mm above 11.8 mm lid, raising RING_TOP 15.2->21.3 mm], 10.5-11.45 mm wide [exceeding 10.4 mm clear span between carrier posts y=3.8..14.2 mm], and requires 3 open lid holes over meter glass; reader is never on v1/panel)"
 
 gates:
   P0_DIGITAL_TWIN:
     status: PASS
     criteria:
-      - item: "EDA hardware tests (DRC 0/0, 8.0 mm creepage rule, track joints, JLC assembly, release currency, chirality/polarity, ngspice copper)"
+      - item: "EDA hardware tests (DRC 0/0, 8.0 mm creepage rule, track joints, JLC assembly, release currency, 3D SO(3) FFC chirality & Top-only SMT, ngspice copper)"
         status: PASS
-        evidence: "Docker eda pytest 2026-12-03 (v1.1 rev B): 114 passed, 0 failed (6.76s); main 103/103 routed, 0 DRC errors, 9.19 mm K1 pad-to-pad / >=8.12 mm lateral + 1.6 mm milled slot / 13.34 mm vertical SELV-RELAY clearance"
-      - item: "CAD mechanical tests (DIN + barrier rib + wall-box + dial-reader + distance-pod + radiation-duct + print rules)"
+        evidence: "Docker eda pytest 2026-12-13 (v1.1 rev B Top-only UI + THT screw terminals): 119 passed, 0 failed (7.60s); main 0 DRC / 0 unrouted (92/92), ui 0 DRC / 0 unrouted (42/42, 6.0x1.6 mm FFC pass-through slot x=3.9..9.9 y=17.8..19.4, Type-B FFC det_main=-1.0/det_ui=+1.0 proven on routed copper), panel 0 DRC (32 BOM lines, 76 SMT placements, 0 Bottom CPL rows); jlc_cpl_audit.py PASS (0 FAILs) on main (52/0B), ui (24/0B), panel (76/0B); C474892/C474893/C53447011 excluded from SMT BOM/CPL and present in order_lcsc.csv + panel_hand_fit.csv"
+      - item: "CAD mechanical tests (DIN + barrier rib + right-wall screw slots + wall-box + dial-reader + distance-pod + radiation-duct + print rules)"
         status: PASS
-        evidence: "Docker cad pytest 2026-12-03 (v1.1 rev B): 186 passed, 0 failed (417.71s); mechanical/tests/test_fit.py 4/4 passed"
-      - item: "Released STL mesh audit, 3D enclosure fit audits (DIN + wall-box) & release packager tests"
+        evidence: "Docker cad pytest 2026-12-13 (v1.1 rev B): 189 passed, 0 failed (519.46s); mechanical/tests/test_fit.py passed inside EDA suite; J1-to-barrier Z gap 8.11 mm, J4-to-barrier 3.59 mm, barrier-to-PCB 0.35 mm, screw-terminal wall gaps 2.80-3.10 mm (J1/J2/J5/J6) & 1.50 mm (J4); UI moved SMT <=1.25 mm (2.54 mm gap to OLED back) and J1 2.0 mm (1.79 mm gap to OLED back)"
+      - item: "Released STL mesh audit, 3D enclosure fit audits (DIN + wall-box) & product repo validation"
         status: PASS
-        evidence: "Docker cad 2026-12-03 (v1.1 rev B): mesh_audit 13/13 OK (0 problems, 0 open/nonmanifold edges); enclosure_fit_audit DIN 0 clashes (J1-J4 barrier rib >=0.35 mm to PCB, >=0.40 mm to K1, all 6 axes retained, -x clear); box_enclosure 0 clashes; tools unittest 5/5 OK"
+        evidence: "Docker cad 2026-12-13: mesh_audit 0 STL problems across enclosure (base/cover, 0 open/nonmanifold edges, 1 solid each), box_enclosure (box_base/box_lid, 0.000 mm3 overlap), and dial_reader (4/4 OK); enclosure_fit_audit DIN 0 clashes (all 5 terminals 0.200 mm clearance, -x insertion clear, 6-axis retention, OLED seats in 1.0 mm cover pocket); validate_product_repo.py OK"
       - item: "All-5-sensor SensorHub native tests + xiao_c6 firmware build (0 project warnings, ISR IRAM verified)"
         status: PASS
-        evidence: "Docker test 2026-12-03: 182 passed, 0 failed (29 suites, 5.03s); Docker firmware xiao_c6 SUCCESS (12.22s, RAM 17.5%, Flash 74.4%, 0 project warnings, all 5 ISR symbols in .iram0.text)"
+        evidence: "Docker test 2026-12-03 (firmware unchanged): 182 passed, 0 failed (29 suites, 5.03s); Docker firmware xiao_c6 SUCCESS (12.22s, RAM 17.5%, Flash 74.4%, 0 project warnings, all 5 ISR symbols in .iram0.text)"
 
   P2_EVT_PROTO:
     status: OPEN
@@ -71,3 +72,9 @@ bench_plans:
 orders:
   - "product/orders/order-5u-2026-12-03.md"
 bench_results: []
+
+manufacturing_finish:
+  environment: "Indoor 1-DIN electrical distribution cabinet or wall box (dry; J4 switches 230 VAC with 8.0 mm reinforced creepage & milled slot)"
+  pcb_finish: "HASL-LF (Lead-Free HASL), 4L 1.2 mm FR-4 (100% Top-only Economic PCBA on v1/panel 76T/0B + v1/reader; 1.2 mm thickness mandatory for DIN enclosure slots)"
+  pcb_conformal_coat: "None required (dry indoor cabinet; never bridge the 1.6 mm J4/K1 milled isolation slot)"
+  enclosure_3dp: "UL94 V-0 MANDATORY when J4 switches 230 VAC — PolyMax PC-FR, Prusament PETG-V0, or SLS/MJF PA12-FR (Craftcloud EU / own V-0 FDM); standard PETG/PLA/PA12 permitted ONLY for SELV-only builds without mains on J4; dial-reader / outdoor sensor pods: UV ASA or PA12 + UV clearcoat"

@@ -1,3 +1,6 @@
 Designator,Value,Manufacturer part,Notes
-J1,2086-1202/700-000/997-604,2086-1202/700-000/997-604,"Bottom-front 2-pole 3.5 mm SMD push-in terminal (SELV): 1=GND, 2=VIN+ (9-30 V)"
+J1,KF350-3.5-2P,KF350-3.5-2P,"Bottom-front 2-pole 3.5 mm THT screw terminal (300 V / 10 A, SELV, hand-fitted): 1=GND, 2=VIN+ (9-30 V); screws reached through the case's right side"
+J2,LXW128V-3.50-4P,LXW128V-3.50-4P,"Top sensor bank poles 1..4 (3.5 mm THT screw, 300 V / 10 A, hand-fitted): 1=+5V, 2=+24V, 3=4-20mA, 4=0-10V; screws reached through the case's right side"
+J5,KF350-3.5-3P,KF350-3.5-3P,"Top sensor bank poles 5..7 (3.5 mm THT screw, 300 V / 10 A, hand-fitted): 1=IO1 (ECHO/SDA/RX), 2=IO2 (TRIG/SCL/TX), 3=IO3 (Geiger PULSE)"
+J6,KF350-3.5-3P,KF350-3.5-3P,"Top sensor bank poles 8..10 (3.5 mm THT screw, 300 V / 10 A, hand-fitted): 1=IO4 (meter pulse), 2=GND, 3=GND"
 U3,XIAO ESP32C6,102010636,XIAO ESP32C6 Pre-Soldered on two 1x7 5.0 mm female socket strips

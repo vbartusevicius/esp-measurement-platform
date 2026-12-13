@@ -139,6 +139,28 @@ def collect_assembly_parts(variant, spec):
             "digikey": "2946-2086-1202/700-000/997-604CT-ND",
             "mouser": "1089-208612027000009",
         })
+    for mpn, label, part_desc, note in (
+        ("KF350-3.5-2P", "Power screw terminal (hand-soldered THT)",
+         "Cixi Kefa Elec KF350-3.5-2P (LCSC C474892): 2-pole 3.5 mm vertical THT screw terminal, 300 V / 10 A",
+         "SELV 9-30 V DC input (GND / VIN+); excluded from JLCPCB SMT BOM/CPL for 100% Top-only Economic PCBA"),
+        ("KF350-3.5-3P", "Sensor screw terminals 3P (hand-soldered THT)",
+         "Cixi Kefa Elec KF350-3.5-3P (LCSC C474893): 3-pole 3.5 mm vertical THT screw terminal, 300 V / 10 A",
+         "Top sensor bank poles 5-10 (IO1..IO4, GND, GND); excluded from JLCPCB SMT BOM/CPL for Top-only Economic PCBA"),
+        ("LXW128V-3.50-4P", "Sensor screw terminal 4P (hand-soldered THT)",
+         "LXWCONN LXW128V-3.50-4P (LCSC C53447011): 4-pole 3.5 mm vertical THT screw terminal, 300 V / 10 A",
+         "Top sensor bank poles 1-4 (+5V, +24V, 4-20mA, 0-10V); excluded from JLCPCB SMT BOM/CPL for Top-only Economic PCBA"),
+    ):
+        if mpn in hand_by_mpn:
+            entry = hand_by_mpn[mpn]
+            locs = entry["locs"]
+            items.append({
+                "item": f"{label} ({', '.join(locs)})",
+                "qty": len(locs),
+                "part": part_desc,
+                "description": note,
+                "source": "LCSC",
+                "lcsc": entry["p"]["lcsc"],
+            })
     if any(p["mpn"] in ("QG-6428TSWCG02", "FPC-05F-14PH20") for _, p in all_parts):
         items.append({
             "item": "OLED display (14-pin 0.62 mm solder FPC)",

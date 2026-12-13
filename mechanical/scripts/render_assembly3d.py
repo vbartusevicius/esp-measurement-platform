@@ -116,6 +116,14 @@ def realistic_part(b, comp):
             return [(housing, GREEN_TERM)] + [(bt, ORANGE_BTN) for bt in btns]
         return [(box(x0, x1, y0, y1, z0, z1), GREEN_TERM)]
 
+    if ("KF350" in fp or "LXW128" in fp) and perp:
+        # green vertical THT screw terminal block with silver M2 screw heads on +x face
+        n_poles = 4 if "4P" in fp else (3 if "3P" in fp else 2)
+        zs = [cz + (i - (n_poles - 1) / 2) * 3.5 for i in range(n_poles)]
+        housing = box(x0, x1, y0, y1, z0 + 0.1, z1 - 0.1)
+        screws = [cq.Workplane("YZ").center(cy, z).circle(1.0).extrude(0.4).translate((x1 - 0.5, 0, 0)) for z in zs]
+        return [(housing, GREEN_TERM)] + [(sc, SILVER) for sc in screws]
+
     if "WAGO_2086" in fp and perp:
         # black housing; per pole a round wire hole and a grey push-button on the entry face (+y, top bank)
         n_poles = 4 if "1204" in fp else 3

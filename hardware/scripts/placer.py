@@ -353,8 +353,9 @@ def _anchor_obstacles(
                     pcbnew.ToMM(pbb.GetRight()) + 0.45,
                     -pcbnew.ToMM(pbb.GetTop()) + 0.45,
                 ))
-        # Fine-pitch FFC / FPC via-escape shadow on opposite face
-        if "FPC_" in spec.fpid or "OLED_FPC" in spec.fpid:
+        # Fine-pitch FFC connector via-escape shadow on opposite face (skip bare-copper B.Cu
+        # OLED hotbar pads so 4-layer F.Cu charge-pump passives can sit directly over J2).
+        if "FPC_" in spec.fpid and "OLED_FPC" not in spec.fpid:
             sig_pads = [pad.GetBoundingBox() for pad in fp.Pads() if pad.GetNetname()]
             if sig_pads:
                 obs[opp_side].append(_rect_box(

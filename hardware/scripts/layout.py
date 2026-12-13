@@ -67,6 +67,9 @@ MODELS_3D = {
     "TerminalBlock_WAGO_2086-1203_SMD": ("TerminalBlock_WAGO_2086-1203_SMD.step", 0),
     "TerminalBlock_WAGO_2086-1202_SMD": ("TerminalBlock_WAGO_2086-1202_SMD.step", 0),
     "TerminalBlock_Degson_DG127R-5.08-03P": ("TerminalBlock_Degson_DG127R-5.08-03P.step", 0),
+    "TerminalBlock_Kefa_KF350-3.5-2P": ("TerminalBlock_Kefa_KF350-3.5-2P.step", 0),
+    "TerminalBlock_Kefa_KF350-3.5-3P": ("TerminalBlock_Kefa_KF350-3.5-3P.step", 0),
+    "TerminalBlock_LXW_LXW128V-3.50-4P": ("TerminalBlock_LXW_LXW128V-3.50-4P.step", 0),
     "TerminalBlock_WAGO_2059-303_SMD": ("TerminalBlock_WAGO_2059-303_SMD.step", 0),
     "Vishay_TCRT5000_Clips": ("Vishay_TCRT5000_Clips.step", 0),
     "Relay_DPDT_Omron_G6K-2F-Y": ("Relay_DPDT_Omron_G6K-2F-Y.step", 0),
@@ -1229,7 +1232,8 @@ def route(board_name, time_limit=600):
     # fastroute exits 0 with unrouted connections too (it writes the best board
     # so far); only a failed run exits non-zero. KiCad's DRC below decides.
     run = subprocess.run([FASTROUTE, "-de", str(dsn), "-do", str(ses), f"--max-time={time_limit}",
-                          "--router.fanout.enabled=false", "--no-neckdown-classes=RELAY-Power",
+                          "--router.fanout.enabled=false", "--router.autorouter.max_threads=1",
+                          "--no-neckdown-classes=RELAY-Power",
                           f"--report={report}"], capture_output=True, text=True)
     if run.returncode or not ses.exists():
         sys.exit(f"{board_name}: fastroute failed (exit {run.returncode}):\n{(run.stdout + run.stderr)[-3000:]}")

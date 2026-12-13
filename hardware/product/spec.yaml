@@ -34,7 +34,7 @@ enclosure:
 
 variants:
   v1:
-    description: "1 DIN (18 mm), vertical main board + front UI board, 10-pole top sensor bank (WAGO 2086 3.5 mm: J2 4P + J5 3P + J6 3P) + bottom 2-pole power (J1) and 3-pole 230 VAC relay (J4)"
+    description: "1 DIN (18 mm), vertical main board + single-sided F.Cu front UI board, 10-pole top sensor bank (vertical 3.5 mm THT screw terminals: J2 LXW128V-3.50-4P + J5/J6 KF350-3.5-3P) + bottom 2-pole power (J1 KF350-3.5-2P) and 3-pole 230 VAC relay (J4 DG127R-5.08-03P)"
     modules: 1
     boards: [main, ui]            # in the enclosure, on one breakaway panel
     accessory_boards: [reader]    # separate orders, never on the panel: optical dial reader
@@ -71,7 +71,7 @@ terminals:
     ref: J1
     poles: 2
     pitch: 3.5
-    type: push-in spring, push-button in the wire-entry face (WAGO 2086-1202/700-000/997-604, hand-fitted)
+    type: screw, M2 in the top face, reached through opening in the case's right side (Cixi Kefa KF350-3.5-2P, LCSC C474892, 300 V / 10 A, THT hand-fitted)
     labels: [GND, VIN+]
   relay_out:
     board: main
@@ -89,7 +89,7 @@ terminals:
     refs: [J2, J5, J6]   # poles 1-4, 5-7, 8-10
     poles: 10
     pitch: 3.5
-    type: push-in spring, push-button, side entry (WAGO 2086-1204 + 2 x 2086-1203, SMD)
+    type: screw, M2 in the top face, reached through openings in the case's right side (LXW128V-3.50-4P C53447011 + 2 x KF350-3.5-3P C474893, 300 V / 10 A, THT hand-fitted)
     labels: [+5V, +24V, 4-20mA, 0-10V, IO1, IO2, IO3, IO4, GND, GND]
 
 front_ui:

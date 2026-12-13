@@ -13,7 +13,11 @@ per wheel turn. A red LED (on while the output is low) shows the switching
 point for setting the trimmer; its 1k feed also pulls the output up locally
 (to <= 3.3 V, so IO4 is never driven above its rail).
 
-J1 (WAGO 2059-303 SMD push-in, 2.7 mm tall, wire entry towards the cable hole, to the main unit's sensor bank):
+J1 (WAGO 2059-303 SMD push-in, 2.7 mm tall, wire entry towards the cable hole, to the main unit's sensor bank;
+retained instead of KF350-3.5-3P because KF350 is 8.8 mm tall [+6.1 mm above the 11.8 mm dial-reader lid,
+raising RING_TOP from 15.2 to 21.3 mm], 10.5-11.45 mm wide [exceeding the 10.4 mm clear span between
+carrier clamping-post keepouts y=3.8..14.2 mm], and requires 3 open lid screw holes over meter glass;
+reader is ordered separately and never sits on v1/panel):
   1 = +5V   (pole 1)
   2 = GND   (pole 9 or 10)
   3 = PULSE (pole 8, IO4)

@@ -160,7 +160,10 @@ def test_j4_screws_are_reachable_through_the_lid():
                 assert not base.isInside(p) and not lid.isInside(p), (hole, x)
 
 
-def test_lid_has_no_opening_over_the_push_in_power_terminal():
+def test_lid_stays_solid_between_j1_and_j4_isolation_barrier():
+    """The lid remains solid over the 8.0 mm SELV-to-230 VAC barrier zone between J1 and J4."""
     lid = bx.build_lid().val()
-    for z in be._pin_z_positions("J1").values():
-        assert lid.isInside(cq.Vector(bx.XF - 0.3, be.screw_holes()[0]["y"], z))
+    j1_z = min(be._pin_z_positions("J1").values())
+    j4_z = max(be._pin_z_positions("J4").values())
+    z_mid = (j1_z + j4_z) / 2
+    assert lid.isInside(cq.Vector(bx.XF - 0.3, 4.0, z_mid))

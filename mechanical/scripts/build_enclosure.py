@@ -281,28 +281,63 @@ def rib_bodies():
                 z - RIB["half_z"], z + RIB["half_z"]) for y, z in main_ribs()]
 
 
-# Degson DG127R-5.08-03P (J4, 230 V relay output): M2.5 screws in the body's top face, which on
-# the vertical main board faces the right wall; their axes sit at mid-depth of the 8.1 mm body
-# (customer drawing rev D0). A hole through the right wall over each screw takes a 2.5 mm blade;
-# the screw heads stay 1.5 mm inside the wall, beyond the reach of an IP20 test finger.
-SCREW_REFS = ("J4",)
-SCREW_ACCESS = {"axis_from_face": 4.05, "hole": 3.0}
+# Right-angle THT screw terminals on the vertical main board whose M2 / M2.5 screws sit in
+# the body's top face (facing +X toward the right wall):
+#   - J4 (Degson DG127R-5.08-03P, 5.08 mm pitch, 230 VAC): 3 individual Ø3.0 mm holes
+#   - J1 (KF350-3.5-2P), J2 (LXW128V-3.50-4P), J5/J6 (KF350-3.5-3P, 3.5 mm pitch, SELV):
+#     Ø3.0 mm stadium slot per block (eliminates thin 0.5 mm PA12 webs between 3.5 mm-pitch
+#     holes while remaining IP20 finger-safe; screw heads sit 2.8-3.1 mm inside the wall, and
+#     1.35 mm solid PA12 bridges separate J2, J5 and J6).
+SCREW_REFS = ("J1", "J4", "J2", "J5", "J6")
+SCREW_ACCESS = {
+    "J1": {"axis_from_face": 3.40, "hole": 3.0, "slot": True, "side": "bottom"},
+    "J4": {"axis_from_face": 4.05, "hole": 3.0, "slot": False, "side": "bottom"},
+    "J2": {"axis_from_face": 3.50, "hole": 3.0, "slot": True, "side": "top"},
+    "J5": {"axis_from_face": 3.40, "hole": 3.0, "slot": True, "side": "top"},
+    "J6": {"axis_from_face": 3.40, "hole": 3.0, "slot": True, "side": "top"},
+}
 
 
 def screw_holes():
-    """Screwdriver holes through the base's right wall, one per screw of SCREW_REFS."""
+    """Screwdriver access holes through the base's right wall, one entry per screw of SCREW_REFS."""
     holes = []
     for ref in SCREW_REFS:
+        cfg = SCREW_ACCESS[ref]
         body = next(b for b in part_boxes() if (b["board"], b["ref"]) == ("main", ref))
-        y = body["y0"] + SCREW_ACCESS["axis_from_face"]
+        y = (body["y0"] + cfg["axis_from_face"]) if cfg["side"] == "bottom" else (body["y1"] - cfg["axis_from_face"])
         for z in _pin_z_positions(ref).values():
-            holes.append({"ref": ref, "y": y, "z": z, "d": SCREW_ACCESS["hole"], "body_x1": body["x1"]})
+            holes.append({"ref": ref, "y": y, "z": z, "d": cfg["hole"], "body_x1": body["x1"], "slot": cfg["slot"]})
     return holes
 
 
-def screw_hole_solid(hole):
+def screw_hole_solid(hole, x0=None, x1=None):
+    x0 = (INNER_W / 2 - 0.01) if x0 is None else x0
+    x1 = (WIDTH / 2 + 1.01) if x1 is None else x1
     return (cq.Workplane("YZ").center(hole["y"], hole["z"]).circle(hole["d"] / 2)
-            .extrude(WIDTH / 2 - INNER_W / 2 + 1.02).translate((INNER_W / 2 - 0.01, 0, 0)))
+            .extrude(x1 - x0).translate((x0, 0, 0)))
+
+
+def screw_cut_solids(x0=None, x1=None):
+    """Right-wall / lid cut solids: individual cylinders for 5.08 mm J4 and stadium slots per
+    3.5 mm-pitch SELV block (J1, J2, J5, J6)."""
+    x0 = (INNER_W / 2 - 0.01) if x0 is None else x0
+    x1 = (WIDTH / 2 + 1.01) if x1 is None else x1
+    cuts = []
+    by_ref = {}
+    for h in screw_holes():
+        by_ref.setdefault(h["ref"], []).append(h)
+    for ref, group in by_ref.items():
+        if group[0]["slot"] and len(group) > 1:
+            zs = [h["z"] for h in group]
+            y, d = group[0]["y"], group[0]["d"]
+            solid = box(x0, x1, y - d / 2, y + d / 2, min(zs), max(zs))
+            for z in (min(zs), max(zs)):
+                solid = solid.union(screw_hole_solid({"y": y, "z": z, "d": d}, x0, x1))
+            cuts.append(solid)
+        else:
+            for h in group:
+                cuts.append(screw_hole_solid(h, x0, x1))
+    return cuts
 
 
 FLOOR_RELIEF = 0.6   # deepest recess into the 1.6 mm floor (1.0 mm stays)
@@ -461,8 +496,8 @@ def build_base():
         base = base.union(walls_clip(body))
     for keeper in shoulder_snap_keepers():
         base = base.cut(keeper)
-    for hole in screw_holes():
-        base = base.cut(screw_hole_solid(hole))
+    for cut in screw_cut_solids():
+        base = base.cut(cut)
     for cut in floor_reliefs():
         base = base.cut(cut)
     for cut in side_legend_cuts():

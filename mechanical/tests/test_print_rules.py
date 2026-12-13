@@ -261,23 +261,29 @@ def test_j4_screws_are_reachable_through_the_side(solids):
 
 
 def test_j4_screw_heads_stay_inside_the_wall():
-    """Nothing of the 230 V terminal reaches the case side (a KF142R's levers stood 13.7 mm, out of it)."""
-    assert _body("J4")["x1"] <= be.INNER_W / 2 - 0.5
+    """Nothing of any screw terminal (J1, J2, J4, J5, J6) reaches the case side."""
+    for ref in be.SCREW_REFS:
+        assert _body(ref)["x1"] <= be.INNER_W / 2 - 0.5, ref
 
 
 def test_j1_push_buttons_open_in_the_bottom_face(solids):
-    """WAGO 2086: buttons and wire entries in the wire-entry face, which the bottom-wall slot exposes."""
+    """J1 wire-entry face sits open in the bottom-wall slot."""
     body = _body("J1")
     for x in (body["x0"] + 0.5, (body["x0"] + body["x1"]) / 2, body["x1"] - 0.5):
         for z in (body["z0"] + 0.5, (body["z0"] + body["z1"]) / 2, body["z1"] - 0.5):
             assert not any(inside(s, x, be.WALL / 2, z) for s in solids), (x, z)
 
 
-@pytest.mark.parametrize(("ref", "length", "depth"), [("J1", 7.7, 13.6), ("J4", 3 * 5.08, 8.1)])
+@pytest.mark.parametrize(("ref", "length", "depth"), [
+    ("J1", 7.0, 6.9),
+    ("J4", 3 * 5.08, 8.1),
+    ("J2", 14.0, 7.0),
+    ("J5", 10.5, 6.9),
+    ("J6", 10.5, 6.9),
+])
 def test_bottom_terminal_bodies_follow_the_datasheets(ref, length, depth):
-    """WAGO 2086: L = (poles - 1) x 3.5 + 4.2; Degson DG127R: L = 3 x 5.08, depth 8.1 mm.
-    The part box is courtyard + Fab outline: it holds the datasheet body, the WAGO's rear solder
-    pads (behind the body) and at most 0.25 mm of courtyard margin along the pole row."""
+    """KF350-3.5 (2P=7.0, 3P=10.5, D=6.9), LXW128V-3.50 (4P=14.0, D=7.0), Degson DG127R (3x5.08, D=8.1).
+    The part box is courtyard + Fab outline: it holds the datasheet body with at most 0.25 mm margin."""
     body = _body(ref)
     assert length <= body["z1"] - body["z0"] <= length + 0.25, ref
     assert body["y1"] - body["y0"] >= depth - 0.05, ref
