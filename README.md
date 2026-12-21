@@ -319,3 +319,10 @@ pio run -e xiao_c6_ota -t upload --upload-port <DEVICE_IP>
 | [`tools/`](tools/) | Web UI mock server, release packager, image renderer |
 
 Contributor &amp; agent guide: [AGENTS.md](AGENTS.md).
+
+## Licensing
+
+Hardware designs are licensed under CERN-OHL-S-2.0
+(CERN-OHL-P-2.0 for separately identified permissive documentation).
+Firmware and software are dual-licensed under MIT or GPL-3.0-or-later.
+Third-party GPL components remain GPL-licensed. See [LICENSE.md](LICENSE.md).
