@@ -74,7 +74,7 @@ except Docker itself):
 
 All EDA and CAD work runs in containers. Build them with `docker compose --profile hardware build eda cad`, then run
 commands as `docker compose --profile hardware run --rm eda "<command>"` (or `cad`). The repository is mounted at
-`/work`. The images are amd64 and run emulated on Apple Silicon, so allow for slow runs.
+`/work`. The EDA image is multi-arch and runs natively on Apple Silicon; other images keep their compose-declared platform.
 
 ### Pipeline
 

@@ -11,7 +11,7 @@
 services:
   eda:
     profiles: ["hardware"]
-    image: knx-dali-gateway-eda
+    image: esp-measurement-platform-eda
     build:
       context: .
       dockerfile: docker/eda/Dockerfile
