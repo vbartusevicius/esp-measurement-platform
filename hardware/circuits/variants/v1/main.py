@@ -29,7 +29,7 @@ JLCPCB SMT BOM/CPL so the combined v1/panel stays 100% Top-only Economic PCBA):
         9 = GND    (Sensor ground)
        10 = GND    (Sensor ground)
   - Internal UI link:
-      J3: 8-pin 0.5 mm bottom-contact FFC to the front UI board J1 (Type-B reverse cable)
+      J3: 8-pin 0.5 mm bottom-contact FFC to the front UI board J1 (opposite-side-contact cable)
 """
 
 from builtins import NC

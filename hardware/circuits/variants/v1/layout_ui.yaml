@@ -7,7 +7,7 @@
 # (y 11.5..39.5, 3.79 mm real air gap to OLED back), two Omron B3U-1000P
 # switches at y 9.3, three WS2812B-MINI-V3J RGB LEDs at y 3.8, 8-pin 0.5 mm
 # bottom-contact FFC connector J1 (XUNPU FPC-05F-8PH20, H=2.0 mm, mouth +y
-# toward the pass-through slot; Type-B FFC passes through slot with R>=1.5 mm
+# toward the pass-through slot; opposite-side-contact FFC passes through slot with R>=1.5 mm
 # and total Z<=1.6 mm on F.Cu), plus all 18 unlocked passives/buffer (C1..C11,
 # R1..R6, U1 SOT-23-5, all <=1.25 mm) solved by the 2-stage OR-Tools CP-SAT placer.
 # Back (B.Cu): bare-copper 14-pin 0.62 mm pitch hotbar FPC footprint J2 at
@@ -17,7 +17,7 @@ frame:
   size: { x: 13.8, y: 40.5 }
   outline: [[0.0, 0.0], [13.8, 0.0], [13.8, 40.5], [11.8, 40.5], [11.8, 39.2], [2.0, 39.2], [2.0, 40.5], [0.0, 40.5]]
   slots:
-    # 6.0 x 1.6 mm pass-through slot for the 4.5 mm-wide 8-pin Type-B FFC exiting J1 (+y mouth at y=16.17)
+    # 6.0 x 1.6 mm pass-through slot for the 4.5 mm-wide 8-pin opposite-side-contact FFC exiting J1 (+y mouth at y=16.17)
     - { x0: 3.9, y0: 17.8, x1: 9.9, y1: 19.4 }
   copper_keepout:
     # Enforce >=0.30 mm copper clearance around the milled FFC pass-through slot on all copper layers

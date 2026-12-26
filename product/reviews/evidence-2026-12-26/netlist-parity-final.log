@@ -1,0 +1,14 @@
+PASS /Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/main/main.kicad_pcb: nodes=151 ok=151 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/reader/reader.kicad_pcb: nodes=39 ok=39 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/ui/ui.kicad_pcb: nodes=75 ok=75 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v3/main/main.kicad_pcb: nodes=250 ok=250 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v3/ui/ui.kicad_pcb: nodes=75 ok=75 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/crown/crown.kicad_pcb: nodes=318 ok=318 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/dome/dome.kicad_pcb: nodes=50 ok=50 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/dome_legacy/dome_legacy.kicad_pcb: nodes=24 ok=24 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/main/main.kicad_pcb: nodes=143 ok=143 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/power/power.kicad_pcb: nodes=86 ok=86 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/probe/probe.kicad_pcb: nodes=74 ok=74 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/weather-station/hardware/releases/v1/rain_ring/rain_ring.kicad_pcb: nodes=10 ok=10 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+PASS /Users/valentinas/Projects/wiegand-gate-controller/hardware/releases/v1/main/main.kicad_pcb: nodes=319 ok=319 missing_ref=0 missing_pin=0 mismatch=0 extra_connected=0
+rc=0

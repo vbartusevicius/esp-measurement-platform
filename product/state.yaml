@@ -8,23 +8,21 @@ commercial_role: "Personal / non-commercial 1-DIN Home Assistant sensor hub (own
 stage: P2_EVT_PERSONAL_READY
 physical_units_built: 0
 units_sold: 0
-last_pulse_date: "2026-12-13"
+last_pulse_date: "2026-12-26"
 
-next_action: "Run independent /hardware-product-os:gate-review (adversarial-hw-auditor) on the refreshed v1 rev B Top-only panel + THT screw-terminal release before any spend, then place personal 5u EVT order (verify C5242660 stock & JLC 3D preview for K1/J3/J1/reader:U1) and execute bench/bringup-v1.md"
+next_action: "Inspect JLC placement preview (K1, main J3, ui J1), confirm FC-0.5A C5242661, commit/tag the release, then owner may place the personal 5u EVT order and run low-voltage bench bring-up before any 230 V test"
 
 open_blockers:
-  - "Pre-order gate-review pending: run read-only adversarial-hw-auditor (/hardware-product-os:gate-review) on the 2026-12-13 refreshed Top-only v1/panel + vertical 3.5 mm THT screw-terminal release before placing the 5u EVT order"
-  - "Low JLC stock watch before checkout: C5242660 (DEALON 8P Type-B FFC = 82 pcs); mandatory JLC 3D preview check on K1 (C41432860 HF41F/5-Z8S), main:J3 / ui:J1 (C2856797 FPC-05F-8PH20), and optional reader:U1 (C2984661 TCRT5000)"
-  - "0 physical v1.1 (rev B) boards built or tested; xiao_c6 firmware untested on hardware (OLED rotation, ADC ladder, 120 ohm shunt scaling, 230 VAC relay switching under load)"
-  - "Optical dial reader IR contrast through real water-meter glass is unproven on bench (reader:J1 retains WAGO 2059-303/998-403 C3309252 2.7 mm SMD because KF350-3.5-3P is 8.8 mm tall [+6.1 mm above 11.8 mm lid, raising RING_TOP 15.2->21.3 mm], 10.5-11.45 mm wide [exceeding 10.4 mm clear span between carrier posts y=3.8..14.2 mm], and requires 3 open lid holes over meter glass; reader is never on v1/panel)"
-
+  - "JLC placement preview pending for K1, main J3 and ui J1"
+  - "0 physical v1 rev B boards built; low-voltage bring-up must pass before any 230 V on J4"
+  - "Optical reader contrast through real meter glass unproven; reader is not on the panel"
 gates:
   P0_DIGITAL_TWIN:
     status: PASS
     criteria:
       - item: "EDA hardware tests (DRC 0/0, 8.0 mm creepage rule, track joints, JLC assembly, release currency, 3D SO(3) FFC chirality & Top-only SMT, ngspice copper)"
         status: PASS
-        evidence: "Docker eda pytest 2026-12-13 (v1.1 rev B Top-only UI + THT screw terminals): 119 passed, 0 failed (7.60s); main 0 DRC / 0 unrouted (92/92), ui 0 DRC / 0 unrouted (42/42, 6.0x1.6 mm FFC pass-through slot x=3.9..9.9 y=17.8..19.4, Type-B FFC det_main=-1.0/det_ui=+1.0 proven on routed copper), panel 0 DRC (32 BOM lines, 76 SMT placements, 0 Bottom CPL rows); jlc_cpl_audit.py PASS (0 FAILs) on main (52/0B), ui (24/0B), panel (76/0B); C474892/C474893/C53447011 excluded from SMT BOM/CPL and present in order_lcsc.csv + panel_hand_fit.csv"
+        evidence: "Docker eda pytest 2026-12-13 (v1.1 rev B Top-only UI + THT screw terminals): 119 passed, 0 failed (7.60s); main 0 DRC / 0 unrouted (92/92), ui 0 DRC / 0 unrouted (42/42, 6.0x1.6 mm FFC pass-through slot x=3.9..9.9 y=17.8..19.4, opposite-side-contact FFC det_main=-1.0/det_ui=+1.0 proven on routed copper), panel 0 DRC (32 BOM lines, 76 SMT placements, 0 Bottom CPL rows); jlc_cpl_audit.py PASS (0 FAILs) on main (52/0B), ui (24/0B), panel (76/0B); C474892/C474893/C53447011 excluded from SMT BOM/CPL and present in order_lcsc.csv + panel_hand_fit.csv"
       - item: "CAD mechanical tests (DIN + barrier rib + right-wall screw slots + wall-box + dial-reader + distance-pod + radiation-duct + print rules)"
         status: PASS
         evidence: "Docker cad pytest 2026-12-13 (v1.1 rev B): 189 passed, 0 failed (519.46s); mechanical/tests/test_fit.py passed inside EDA suite; J1-to-barrier Z gap 8.11 mm, J4-to-barrier 3.59 mm, barrier-to-PCB 0.35 mm, screw-terminal wall gaps 2.80-3.10 mm (J1/J2/J5/J6) & 1.50 mm (J4); UI moved SMT <=1.25 mm (2.54 mm gap to OLED back) and J1 2.0 mm (1.79 mm gap to OLED back)"
@@ -65,6 +63,8 @@ reviews:
     revision: B
     verdict: "GO (v1.1 rev B Reinforced 230 VAC Personal EVT — Hongfa HF41F/5-Z8S + 8.0 mm creepage + J1-J4 barrier rib)"
     file: "product/reviews/gate-P2_EVT-2026-12-03.md"
+  - date: "2026-12-26"
+    file: "product/reviews/gate-EVT-2026-12-26.md"
 compliance_dossiers:
   - "product/compliance/dossier-2026-12-03.md"
 bench_plans:

@@ -3,13 +3,13 @@ Item,Qty,Designator,Value,Manufacturer,MPN,LCSC,Package,Type,Place,Description
 2,1,D1,B5819W,CJ,B5819W SL,C8598,D_SOD-123,SMD,YES,Reverse-polarity protection: a swapped +5V/GND cable can't reach the comparator
 3,1,D2,red,Foshan NationStar,NCD0805R1,C84256,LED_0805_2012Metric,SMD,YES,"Red indicator, on while the output is low: set the trimmer so it blinks once per wheel turn"
 4,1,C1,10u 25V,Samsung,CL21A106KAYNNNE,C15850,C_0805_2012Metric,SMD,YES,+5V_S decoupling
-5,1,U2,LMV331,Texas Instruments,LMV331IDBVR,C34731,SOT-23-5,SMD,YES,"Open-collector comparator, 2.7-5.5 V, 60 uA"
-6,1,R5,1k,UNI-ROYAL,0805W8F1001T5E,C17513,R_0805_2012Metric,SMD,YES,Indicator LED feed (~3 mA) and local output pull-up
-7,1,R3,10k,UNI-ROYAL,0805W8F1002T5E,C17414,R_0805_2012Metric,SMD,YES,Comparator input resistor (hysteresis divider with the 390k)
-8,1,R1,220R,UNI-ROYAL,0805W8F2200T5E,C17557,R_0805_2012Metric,SMD,YES,TCRT5000 emitter: (4.7 V - 1.2 V) / 220R = 16 mA (60 mA max)
-9,1,R6,330R,UNI-ROYAL,0805W8F3300T5E,C17630,R_0805_2012Metric,SMD,YES,Output series resistor (cable ESD / short protection)
-10,1,R2,4k7,UNI-ROYAL,0805W8F4701T5E,C17673,R_0805_2012Metric,SMD,YES,Phototransistor emitter load: 0.2-0.9 mA -> 0.9-4.2 V
-11,1,R4,470k,UNI-ROYAL,0805W8F4703T5E,C17709,R_0805_2012Metric,SMD,YES,Positive feedback: ~3.2 V x 10k / 480k = 67 mV hysteresis (Basic)
-12,1,U1,TCRT5000,Vishay,TCRT5000,C2984661,Vishay_TCRT5000_Clips,THT,YES,"Reflective IR sensor (950 nm, peak at 2.5 mm, 0.2-15 mm range) on the back, looking at the metallic half-disc through the dial glass"
-13,1,J1,2059-303/998-403,WAGO,2059-303/998-403,C3309252,TerminalBlock_WAGO_2059-303_SMD,SMD,YES,"3-pole 3 mm SMD push-in terminal (0.14-0.34 mm2 solid) to the main unit: 1=+5V, 2=GND, 3=PULSE (IO4)"
-14,3,"C2,C3,C4",100n 50V,YAGEO,CC0805KRX7R9BB104,C49678,C_0805_2012Metric,SMD,YES,+5V_S decoupling
+5,3,"C2,C3,C4",100n 50V,Samsung,CL21B104KCFNNNE,C28233,C_0805_2012Metric,SMD,YES,+5V_S decoupling
+6,1,U2,LMV331,Texas Instruments,LMV331IDBVR,C34731,SOT-23-5,SMD,YES,"Open-collector comparator, 2.7-5.5 V, 60 uA"
+7,1,R5,1k,UNI-ROYAL,0805W8F1001T5E,C17513,R_0805_2012Metric,SMD,YES,Indicator LED feed (~3 mA) and local output pull-up
+8,1,R3,10k,UNI-ROYAL,0805W8F1002T5E,C17414,R_0805_2012Metric,SMD,YES,Comparator input resistor (hysteresis divider with the 390k)
+9,1,R1,220R,UNI-ROYAL,0805W8F2200T5E,C17557,R_0805_2012Metric,SMD,YES,TCRT5000 emitter: (4.7 V - 1.2 V) / 220R = 16 mA (60 mA max)
+10,1,R6,330R,UNI-ROYAL,0805W8F3300T5E,C17630,R_0805_2012Metric,SMD,YES,Output series resistor (cable ESD / short protection)
+11,1,R2,4k7,UNI-ROYAL,0805W8F4701T5E,C17673,R_0805_2012Metric,SMD,YES,Phototransistor emitter load: 0.2-0.9 mA -> 0.9-4.2 V
+12,1,R4,470k,UNI-ROYAL,0805W8F4703T5E,C17709,R_0805_2012Metric,SMD,YES,Positive feedback: ~3.2 V x 10k / 480k = 67 mV hysteresis (Basic)
+13,1,U1,TCRT5000,Vishay,TCRT5000,C2984661,Vishay_TCRT5000_Clips,THT,YES,"Reflective IR sensor (950 nm, peak at 2.5 mm, 0.2-15 mm range) on the back, looking at the metallic half-disc through the dial glass"
+14,1,J1,2059-303/998-403,WAGO,2059-303/998-403,C3309252,TerminalBlock_WAGO_2059-303_SMD,SMD,YES,"3-pole 3 mm SMD push-in terminal (0.14-0.34 mm2 solid) to the main unit: 1=+5V, 2=GND, 3=PULSE (IO4)"

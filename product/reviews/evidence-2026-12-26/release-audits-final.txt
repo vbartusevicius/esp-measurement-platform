@@ -1,0 +1,106 @@
+== esp-measurement-platform main
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (52 parts, 0 FAILs)
+jlc_rc=0
+== esp-measurement-platform ui
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (24 parts, 0 FAILs)
+jlc_rc=0
+== esp-measurement-platform reader
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (16 parts, 0 FAILs)
+jlc_rc=0
+== esp-measurement-platform panel
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (76 parts, 0 FAILs)
+jlc_rc=0
+== knx-dali-gateway main
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (79 parts, 0 FAILs)
+jlc_rc=0
+== knx-dali-gateway ui
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (24 parts, 0 FAILs)
+jlc_rc=0
+== knx-dali-gateway panel
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (103 parts, 0 FAILs)
+jlc_rc=0
+== weather-station main
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (38 parts, 0 FAILs)
+jlc_rc=0
+== weather-station crown
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (93 parts, 0 FAILs)
+jlc_rc=0
+== weather-station dome
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (14 parts, 0 FAILs)
+jlc_rc=0
+== weather-station probe
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (21 parts, 0 FAILs)
+jlc_rc=0
+== weather-station power
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (33 parts, 0 FAILs)
+jlc_rc=0
+== weather-station rain_ring
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (1 parts, 0 FAILs)
+jlc_rc=0
+== weather-station panel
+# JLCPCB PCBA & CPL Audit — Verdict: `PASS` (199 parts, 0 FAILs)
+jlc_rc=0
+== wiegand-gate-controller main
+# JLCPCB PCBA & CPL Audit — Verdict: `FAIL` (111 parts, 1 FAILs)
+- [FAIL] C28233 (duplicate_lcsc_bom_row): LCSC C28233 appears on 2 separate BOM lines — group BOM strictly by LCSC Part #
+jlc_rc=1
+== panel esp-measurement-platform
+PANEL_AUDIT /Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/panel/panel.kicad_pcb
+STATUS PASS
+Mouse-bite holes: 45 candidate NPTH holes in 9 row(s)
+Row 1: horizontal at y=-77.40 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 2: horizontal at y=-77.40 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 3: horizontal at y=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 4: horizontal at y=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 5: vertical at x=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 6: vertical at x=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 7: vertical at x=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 8: vertical at x=55.60 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 9: vertical at x=55.60 mm, 5 holes, min edge gap 0.35 mm - PASS
+Fiducials: 3 - PASS
+Tooling holes near 2.0 mm: 4 - PASS
+Panel outline: 71.60 x 91.40 mm - PASS (JLCPCB minimum 70 x 70 mm)
+Tab width: NOT CHECKED (not derivable reliably from .kicad_pcb alone)
+Rail width: NOT CHECKED (not derivable reliably from .kicad_pcb alone)
+panel_rc=0
+== panel knx-dali-gateway
+PANEL_AUDIT /Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v3/panel/panel.kicad_pcb
+STATUS PASS
+Mouse-bite holes: 50 candidate NPTH holes in 10 row(s)
+Row 1: horizontal at y=-78.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 2: horizontal at y=-78.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 3: horizontal at y=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 4: horizontal at y=0.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 5: vertical at x=-10.30 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 6: vertical at x=-10.30 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 7: vertical at x=39.80 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 8: vertical at x=41.80 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 9: vertical at x=55.60 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 10: vertical at x=55.60 mm, 5 holes, min edge gap 0.35 mm - PASS
+Fiducials: 6 - PASS
+Tooling holes near 2.0 mm: 4 - PASS
+Panel outline: 79.90 x 92.00 mm - PASS (JLCPCB minimum 70 x 70 mm)
+Tab width: NOT CHECKED (not derivable reliably from .kicad_pcb alone)
+Rail width: NOT CHECKED (not derivable reliably from .kicad_pcb alone)
+panel_rc=0
+== panel weather-station
+PANEL_AUDIT /Users/valentinas/Projects/weather-station/hardware/releases/v1/panel/panel.kicad_pcb
+STATUS PASS
+Mouse-bite holes: 55 candidate NPTH holes in 11 row(s)
+Row 1: horizontal at y=7.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 2: horizontal at y=90.50 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 3: horizontal at y=90.50 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 4: vertical at x=7.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 5: vertical at x=7.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 6: vertical at x=7.23 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 7: vertical at x=22.19 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 8: vertical at x=24.20 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 9: vertical at x=67.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 10: vertical at x=69.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Row 11: vertical at x=117.00 mm, 5 holes, min edge gap 0.35 mm - PASS
+Fiducials: 6 - PASS
+Tooling holes near 2.0 mm: 4 - PASS
+Panel outline: 124.00 x 97.50 mm - PASS (JLCPCB minimum 70 x 70 mm)
+Tab width: NOT CHECKED (not derivable reliably from .kicad_pcb alone)
+Rail width: NOT CHECKED (not derivable reliably from .kicad_pcb alone)
+panel_rc=0

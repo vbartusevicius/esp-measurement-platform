@@ -22,9 +22,12 @@ import pcbnew
 
 REPO = Path("/work")
 SLOT_W = 2.0       # mm routing slot between adjacent sub-boards
-TAB_H = 3.2        # mm vertical width of each mouse-bite breakaway tab
-HOLE_DIA = 0.5     # mm NPTH mouse-bite drill diameter
-HOLE_Y_OFFS = (-0.9, -0.3, 0.3, 0.9)  # 4 mouse-bite holes per tab end (0.6 mm pitch)
+RAIL_W = 5.0       # mm breakaway rail width
+TAB_H = 5.0        # mm width of each mouse-bite breakaway tab along the board edge
+HOLE_DIA = 0.6     # mm NPTH mouse-bite drill diameter
+HOLE_PITCH = 0.95  # mm, leaving 0.35 mm edge-to-edge between holes
+HOLE_Y_OFFS = tuple(i * HOLE_PITCH for i in (-2, -1, 0, 1, 2))  # 5 holes per tab edge
+MIN_PANEL = 70.0   # mm minimum assembled-panel width and height
 
 # Offset sub-board reference numbers (+100 for ui, +200 for interface) so designators stay
 # standard IPC prefixes (R101, C101, D101, U101) — required by Aisler Smart Match (which
@@ -98,6 +101,20 @@ def is_vertical_edge_at_x(drw: pcbnew.BOARD_ITEM, x_target: float) -> bool:
     return abs(sx - x_target) < 0.08 and abs(ex - x_target) < 0.08
 
 
+
+def rotate_board_deg(brd: pcbnew.BOARD, deg: float) -> None:
+    center = pcbnew.VECTOR2I_MM(0, 0)
+    angle = pcbnew.EDA_ANGLE(deg, pcbnew.DEGREES_T)
+    for fp in brd.GetFootprints():
+        fp.Rotate(center, angle)
+    for trk in brd.GetTracks():
+        trk.Rotate(center, angle)
+    for zone in brd.Zones():
+        zone.Rotate(center, angle)
+    for drw in brd.GetDrawings():
+        drw.Rotate(center, angle)
+
+
 def board_edge_bounds(brd: pcbnew.BOARD) -> tuple[float, float, float, float]:
     xs, ys = [], []
     for d in brd.GetDrawings():
@@ -107,6 +124,403 @@ def board_edge_bounds(brd: pcbnew.BOARD) -> tuple[float, float, float, float]:
     x0, x1 = min(xs), max(xs)
     y0, y1 = min(ys), max(ys)
     return x0, y0, x1 - x0, y1 - y0
+
+
+def box_distance(box: tuple[float, float, float, float], x: float, y: float) -> float:
+    x0, y0, x1, y1 = box
+    dx = max(x0 - x, x - x1, 0.0)
+    dy = max(y0 - y, y - y1, 0.0)
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def part_boxes(pcb: pcbnew.BOARD, ignore_refs: set[str] | None = None) -> list[tuple[float, float, float, float]]:
+    """SMT footprint courtyard extents, falling back to pads plus 0.3 mm body overhang."""
+    out = []
+    ignore_refs = ignore_refs or set()
+    for fp in pcb.GetFootprints():
+        if fp.GetReference() in ignore_refs or fp.GetReference().startswith(("MB", "TOOLING", "FID_")) or fp.GetReference() == "MOUSE_BITES":
+            continue
+        fp.BuildCourtyardCaches()
+        bbs = []
+        for side in (0, 1):
+            courtyard = fp.GetCachedCourtyard(side)
+            if courtyard.OutlineCount():
+                bbs.append(courtyard.BBox())
+        if not bbs:
+            pads = list(fp.Pads())
+            if not pads:
+                continue
+            bbs = [p.GetBoundingBox() for p in pads]
+            out.append((min(pcbnew.ToMM(b.GetLeft()) for b in bbs) - 0.3,
+                        min(pcbnew.ToMM(b.GetTop()) for b in bbs) - 0.3,
+                        max(pcbnew.ToMM(b.GetRight()) for b in bbs) + 0.3,
+                        max(pcbnew.ToMM(b.GetBottom()) for b in bbs) + 0.3))
+        else:
+            out.append((min(pcbnew.ToMM(b.GetLeft()) for b in bbs),
+                        min(pcbnew.ToMM(b.GetTop()) for b in bbs),
+                        max(pcbnew.ToMM(b.GetRight()) for b in bbs),
+                        max(pcbnew.ToMM(b.GetBottom()) for b in bbs)))
+    return out
+
+
+def copper_boxes(pcb: pcbnew.BOARD) -> list[tuple[float, float, float, float]]:
+    """Axis-aligned bounds of non-zone copper. Zone copper is cleared by rule areas and refilling."""
+    boxes = []
+    for fp in pcb.GetFootprints():
+        for pad in fp.Pads():
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+                continue
+            b = pad.GetBoundingBox()
+            boxes.append((pcbnew.ToMM(b.GetLeft()), pcbnew.ToMM(b.GetTop()),
+                          pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom())))
+    for item in pcb.GetTracks():
+        b = item.GetBoundingBox()
+        boxes.append((pcbnew.ToMM(b.GetLeft()), pcbnew.ToMM(b.GetTop()),
+                      pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom())))
+    return boxes
+
+
+def clear_of_parts(boxes, x: float, c: float, hw: float, margin: float = 1.3) -> bool:
+    """True when no part box comes within margin of the tab mouth on vertical edge x."""
+    best = 1e9
+    for bx0, by0, bx1, by1 in boxes:
+        mx0 = mx1 = x
+        my0, my1 = c - hw, c + hw
+        dx = max(bx0 - mx1, mx0 - bx1, 0.0)
+        dy = max(by0 - my1, my0 - by1, 0.0)
+        best = min(best, (dx * dx + dy * dy) ** 0.5)
+    return best >= margin
+
+
+def clear_of_copper(boxes, holes: list[tuple[float, float]]) -> bool:
+    """Hole edge to non-zone copper at least 0.3 mm (centre distance >= radius + 0.3)."""
+    need = HOLE_DIA / 2 + 0.3
+    return all(box_distance(b, x, y) >= need for x, y in holes for b in boxes)
+
+
+def clear_of_part_courtyards(boxes, holes: list[tuple[float, float]]) -> bool:
+    """Hole edge to footprint courtyard at least 1.0 mm."""
+    need = HOLE_DIA / 2 + 1.0
+    return all(box_distance(b, x, y) >= need for x, y in holes for b in boxes)
+
+
+def pick_tab_centres(parts, copper, edges_x: tuple[float, ...], lo: float, hi: float) -> list[float]:
+    """Roughly symmetric part-free vertical tab centres, two below 60 mm of edge and three above."""
+    length = hi - lo
+    count = 2 if length < 60.0 else 3
+    hw = TAB_H / 2
+    a, b = lo + hw + 0.5, hi - hw - 0.5
+    if b < a:
+        return []
+    step = 0.25
+    cands = [round(a + i * step, 4) for i in range(int((b - a) / step) + 1)]
+    ok = []
+    for c in cands:
+        holes = [(x, c + d) for x in edges_x for d in HOLE_Y_OFFS]
+        if clear_of_part_courtyards(parts, holes) and clear_of_copper(copper, holes):
+            ok.append(c)
+    if not ok:
+        return []
+    fractions = {1: (0.5,), 2: (0.25, 0.75), 3: (0.2, 0.5, 0.8)}[count]
+    picks = []
+    for frac in fractions:
+        target = lo + frac * length
+        choices = [c for c in ok if all(abs(c - q) >= TAB_H + 0.5 for q in picks)]
+        if not choices:
+            break
+        picks.append(min(choices, key=lambda c: (abs(c - target), c)))
+    if len(picks) < count and count > 1:
+        fallback = [c for c in ok if all(abs(c - q) >= TAB_H + 0.5 for q in picks)]
+        if len(picks) == 0 and fallback:
+            picks = [round(min(fallback, key=lambda c: abs(c - (lo + length / 2))), 4)]
+    return sorted(picks)
+
+
+def edge_segments_vertical(pcb: pcbnew.BOARD, x: float, lo: float, hi: float) -> list:
+    out = []
+    for d in pcb.GetDrawings():
+        if d.GetLayer() != pcbnew.Edge_Cuts or not isinstance(d, pcbnew.PCB_SHAPE) or d.GetShape() != pcbnew.SHAPE_T_SEGMENT:
+            continue
+        sx, sy = pcbnew.ToMM(d.GetStart().x), pcbnew.ToMM(d.GetStart().y)
+        ex, ey = pcbnew.ToMM(d.GetEnd().x), pcbnew.ToMM(d.GetEnd().y)
+        if abs(sx - x) < 0.08 and abs(ex - x) < 0.08:
+            a, b = sorted((sy, ey))
+            if b > lo - 0.2 and a < hi + 0.2:
+                out.append((d, round(a, 4), round(b, 4)))
+    return out
+
+
+def vertical_edge_ranges(pcb: pcbnew.BOARD, x: float) -> list[tuple[float, float]]:
+    return sorted((a, b) for _d, a, b in edge_segments_vertical(pcb, x, -1e6, 1e6))
+
+
+def cut_vertical_edge(pcb: pcbnew.BOARD, x: float, centre: float, hw: float) -> bool:
+    for d, a, b in edge_segments_vertical(pcb, x, centre - hw, centre + hw):
+        if a <= centre - hw - 0.3 and b >= centre + hw + 0.3:
+            pcb.Delete(d)
+            add_edge_line(pcb, x, a, x, centre - hw)
+            add_edge_line(pcb, x, centre + hw, x, b)
+            return True
+    return False
+
+
+def add_tab_keepout_vertical(pcb: pcbnew.BOARD, x: float, c: float) -> None:
+    zone = pcbnew.ZONE(pcb)
+    zone.SetIsRuleArea(True)
+    zone.SetDoNotAllowTracks(False)
+    zone.SetDoNotAllowVias(False)
+    zone.SetDoNotAllowPads(False)
+    zone.SetDoNotAllowFootprints(False)
+    zone.SetDoNotAllowZoneFills(True)
+    layer_set = pcbnew.LSET()
+    for layer in pcb.GetEnabledLayers().CuStack():
+        layer_set.AddLayer(layer)
+    zone.SetLayerSet(layer_set)
+    outline = zone.Outline()
+    outline.NewOutline()
+    half_y = TAB_H / 2 + 0.25
+    half_x = 0.85
+    for px, py in ((x - half_x, c - half_y), (x + half_x, c - half_y),
+                   (x + half_x, c + half_y), (x - half_x, c + half_y)):
+        outline.Append(pcbnew.FromMM(px), pcbnew.FromMM(py))
+    pcb.Add(zone)
+
+
+def bridge_vertical(pcb: pcbnew.BOARD, c: float, xa: float, xb: float,
+                    mb: list[tuple[float, float]], hole_edges: tuple[float, ...]) -> None:
+    hw = TAB_H / 2
+    if not (cut_vertical_edge(pcb, xa, c, hw) and cut_vertical_edge(pcb, xb, c, hw)):
+        raise RuntimeError(f"vertical tab at y={c:.2f} does not land on both edges ({xa:.2f}, {xb:.2f})")
+    add_edge_line(pcb, xa, c - hw, xb, c - hw)
+    add_edge_line(pcb, xa, c + hw, xb, c + hw)
+    for x in hole_edges:
+        for d in HOLE_Y_OFFS:
+            mb.append((x, c + d))
+        add_tab_keepout_vertical(pcb, x, c)
+
+
+def clear_of_parts_h(boxes, y: float, c: float, hw: float, margin: float = 1.3) -> bool:
+    best = 1e9
+    for bx0, by0, bx1, by1 in boxes:
+        mx0, mx1 = c - hw, c + hw
+        my0 = my1 = y
+        dx = max(bx0 - mx1, mx0 - bx1, 0.0)
+        dy = max(by0 - my1, my0 - by1, 0.0)
+        best = min(best, (dx * dx + dy * dy) ** 0.5)
+    return best >= margin
+
+
+def pick_tab_centres_h(parts, copper, edges_y: tuple[float, ...], lo: float, hi: float) -> list[float]:
+    length = hi - lo
+    count = 2 if length < 60.0 else 3
+    hw = TAB_H / 2
+    a, b = lo + hw + 0.5, hi - hw - 0.5
+    if b < a:
+        return []
+    step = 0.25
+    cands = [round(a + i * step, 4) for i in range(int((b - a) / step) + 1)]
+    ok = []
+    for c in cands:
+        holes = [(c + d, y) for y in edges_y for d in HOLE_Y_OFFS]
+        if clear_of_part_courtyards(parts, holes) and clear_of_copper(copper, holes):
+            ok.append(c)
+    if not ok:
+        return []
+    fractions = {1: (0.5,), 2: (0.25, 0.75), 3: (0.2, 0.5, 0.8)}[count]
+    picks = []
+    for frac in fractions:
+        target = lo + frac * length
+        choices = [c for c in ok if all(abs(c - q) >= TAB_H + 0.5 for q in picks)]
+        if not choices:
+            break
+        picks.append(min(choices, key=lambda c: (abs(c - target), c)))
+    return sorted(picks)
+
+
+def edge_segments_horizontal(pcb: pcbnew.BOARD, y: float, lo: float, hi: float) -> list:
+    out = []
+    for d in pcb.GetDrawings():
+        if d.GetLayer() != pcbnew.Edge_Cuts or not isinstance(d, pcbnew.PCB_SHAPE) or d.GetShape() != pcbnew.SHAPE_T_SEGMENT:
+            continue
+        sx, sy = pcbnew.ToMM(d.GetStart().x), pcbnew.ToMM(d.GetStart().y)
+        ex, ey = pcbnew.ToMM(d.GetEnd().x), pcbnew.ToMM(d.GetEnd().y)
+        if abs(sy - y) < 0.08 and abs(ey - y) < 0.08:
+            a, b = sorted((sx, ex))
+            if b > lo - 0.2 and a < hi + 0.2:
+                out.append((d, round(a, 4), round(b, 4)))
+    return out
+
+
+def horizontal_edge_ranges(pcb: pcbnew.BOARD, y: float) -> list[tuple[float, float]]:
+    return sorted((a, b) for _d, a, b in edge_segments_horizontal(pcb, y, -1e6, 1e6))
+
+
+def cut_horizontal_edge(pcb: pcbnew.BOARD, y: float, centre: float, hw: float) -> bool:
+    for d, a, b in edge_segments_horizontal(pcb, y, centre - hw, centre + hw):
+        if a <= centre - hw - 0.3 and b >= centre + hw + 0.3:
+            pcb.Delete(d)
+            add_edge_line(pcb, a, y, centre - hw, y)
+            add_edge_line(pcb, centre + hw, y, b, y)
+            return True
+    return False
+
+
+def add_tab_keepout_horizontal(pcb: pcbnew.BOARD, y: float, c: float) -> None:
+    zone = pcbnew.ZONE(pcb)
+    zone.SetIsRuleArea(True)
+    zone.SetDoNotAllowTracks(False)
+    zone.SetDoNotAllowVias(False)
+    zone.SetDoNotAllowPads(False)
+    zone.SetDoNotAllowFootprints(False)
+    zone.SetDoNotAllowZoneFills(True)
+    layer_set = pcbnew.LSET()
+    for layer in pcb.GetEnabledLayers().CuStack():
+        layer_set.AddLayer(layer)
+    zone.SetLayerSet(layer_set)
+    outline = zone.Outline()
+    outline.NewOutline()
+    half_x = TAB_H / 2 + 0.25
+    half_y = 0.85
+    for px, py in ((c - half_x, y - half_y), (c + half_x, y - half_y),
+                   (c + half_x, y + half_y), (c - half_x, y + half_y)):
+        outline.Append(pcbnew.FromMM(px), pcbnew.FromMM(py))
+    pcb.Add(zone)
+
+
+def bridge_horizontal(pcb: pcbnew.BOARD, c: float, ya: float, yb: float,
+                      mb: list[tuple[float, float]], hole_edges: tuple[float, ...]) -> None:
+    hw = TAB_H / 2
+    if not (cut_horizontal_edge(pcb, ya, c, hw) and cut_horizontal_edge(pcb, yb, c, hw)):
+        raise RuntimeError(f"horizontal tab at x={c:.2f} does not land on both edges ({ya:.2f}, {yb:.2f})")
+    add_edge_line(pcb, c - hw, ya, c - hw, yb)
+    add_edge_line(pcb, c + hw, ya, c + hw, yb)
+    for y in hole_edges:
+        for d in HOLE_Y_OFFS:
+            mb.append((c + d, y))
+        add_tab_keepout_horizontal(pcb, y, c)
+
+
+def add_rail_rect(pcb: pcbnew.BOARD, x0: float, y0: float, x1: float, y1: float) -> None:
+    add_edge_line(pcb, x0, y0, x1, y0)
+    add_edge_line(pcb, x1, y0, x1, y1)
+    add_edge_line(pcb, x1, y1, x0, y1)
+    add_edge_line(pcb, x0, y1, x0, y0)
+
+
+def add_npth(pcb: pcbnew.BOARD, ref: str, x: float, y: float, dia: float) -> None:
+    fp = pcbnew.FOOTPRINT(pcb)
+    fp.SetReference(ref)
+    fp.SetValue("DNP")
+    fp.Reference().SetVisible(False)
+    fp.Value().SetVisible(False)
+    fp.SetDNP(True)
+    fp.SetExcludedFromBOM(True)
+    fp.SetExcludedFromPosFiles(True)
+    pad = pcbnew.PAD(fp)
+    pad.SetNumber("1")
+    pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+    pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
+    pad.SetSize(pcbnew.VECTOR2I_MM(dia, dia))
+    pad.SetDrillSize(pcbnew.VECTOR2I_MM(dia, dia))
+    pad.SetLayerSet(pad.UnplatedHoleMask())
+    fp.Add(pad)
+    fp.SetPosition(pcbnew.VECTOR2I_MM(x, y))
+    pcb.Add(fp)
+
+
+def add_fiducial(pcb: pcbnew.BOARD, ref: str, x: float, y: float, bottom: bool) -> None:
+    fp = pcbnew.FOOTPRINT(pcb)
+    fp.SetReference(ref)
+    fp.SetValue("FIDUCIAL")
+    fp.Reference().SetVisible(False)
+    fp.Value().SetVisible(False)
+    fp.SetDNP(True)
+    fp.SetExcludedFromBOM(True)
+    fp.SetExcludedFromPosFiles(True)
+    pad = pcbnew.PAD(fp)
+    pad.SetNumber("1")
+    pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+    pad.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
+    pad.SetSize(pcbnew.VECTOR2I_MM(1.0, 1.0))
+    pad.SetLocalSolderMaskMargin(pcbnew.FromMM(0.5))
+    layers = pcbnew.LSET()
+    layers.AddLayer(pcbnew.B_Cu if bottom else pcbnew.F_Cu)
+    layers.AddLayer(pcbnew.B_Mask if bottom else pcbnew.F_Mask)
+    pad.SetLayerSet(layers)
+    fp.Add(pad)
+    fp.SetPosition(pcbnew.VECTOR2I_MM(x, y))
+    pcb.Add(fp)
+
+
+def assembled_sides(pcb: pcbnew.BOARD, board_checks: dict[str, list]) -> set[bool]:
+    sides = set()
+    for bname, checks in board_checks.items():
+        for c in checks:
+            if c.assembly != "jlc":
+                continue
+            fp = pcb.FindFootprintByReference(offset_ref(bname, c.ref))
+            if fp is not None:
+                sides.add(fp.IsFlipped())
+    return sides or {False}
+
+
+def strip_hand_fit_courtyards(pcb: pcbnew.BOARD, refs: set[str]) -> None:
+    """Remove courtyard-only graphics from post-separation hand-fit parts in the panel copy."""
+    for fp in pcb.GetFootprints():
+        if fp.GetReference() not in refs:
+            continue
+        for item in list(fp.GraphicalItems()):
+            if item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
+                fp.Remove(item)
+        fp.BuildCourtyardCaches()
+
+
+def add_closed_frame_contour(pcb: pcbnew.BOARD, left_outer: float, left_inner: float,
+                             right_inner: float, right_outer: float, top_outer: float,
+                             top_inner: float, bottom_inner: float, bottom_outer: float,
+                             endcap: float = 0.0) -> None:
+    """Closed rectangular 5 mm frame, optionally with small end extensions on the crossbars."""
+    if endcap:
+        pts = [
+            (left_outer - endcap, top_outer), (right_outer + endcap, top_outer),
+            (right_outer + endcap, top_inner), (right_outer, top_inner),
+            (right_outer, bottom_inner), (right_outer + endcap, bottom_inner),
+            (right_outer + endcap, bottom_outer), (left_outer - endcap, bottom_outer),
+            (left_outer - endcap, bottom_inner), (left_outer, bottom_inner),
+            (left_outer, top_inner), (left_outer - endcap, top_inner),
+        ]
+        for i, (x0, y0) in enumerate(pts):
+            x1, y1 = pts[(i + 1) % len(pts)]
+            add_edge_line(pcb, x0, y0, x1, y1)
+    else:
+        add_edge_line(pcb, left_outer, top_outer, right_outer, top_outer)
+        add_edge_line(pcb, right_outer, top_outer, right_outer, bottom_outer)
+        add_edge_line(pcb, right_outer, bottom_outer, left_outer, bottom_outer)
+        add_edge_line(pcb, left_outer, bottom_outer, left_outer, top_outer)
+    add_edge_line(pcb, left_inner, top_inner, right_inner, top_inner)
+    add_edge_line(pcb, right_inner, top_inner, right_inner, bottom_inner)
+    add_edge_line(pcb, right_inner, bottom_inner, left_inner, bottom_inner)
+    add_edge_line(pcb, left_inner, bottom_inner, left_inner, top_inner)
+
+
+def add_panel_features(pcb: pcbnew.BOARD, x0: float, y0: float, x1: float, y1: float,
+                       bottom_smt: bool) -> None:
+    """Three non-symmetric fiducials per assembled side and four 2 mm tooling holes."""
+    h = y1 - y0
+    positions = [
+        (x0 + 3.85, y0 + 0.22 * h),
+        (x0 + 3.85, y0 + 0.78 * h),
+        (x1 - 3.85, y0 + 0.50 * h),
+    ]
+    for side in sorted({False, bottom_smt}):
+        suffix = "B" if side else "F"
+        for i, (x, y) in enumerate(positions, 1):
+            add_fiducial(pcb, f"FID_{suffix}{i}", x, y, side)
+    for i, (x, y) in enumerate((
+        (x0 + RAIL_W / 2, y0 + 5.0), (x1 - RAIL_W / 2, y0 + 5.0),
+        (x0 + RAIL_W / 2, y1 - 5.0), (x1 - RAIL_W / 2, y1 - 5.0),
+    ), 1):
+        add_npth(pcb, f"TOOLING{i}", x, y, 2.0)
 
 
 def build_panel(
@@ -121,9 +535,12 @@ def build_panel(
 
     # Pre-load all boards first so SWIG type descriptors stay clean
     loaded: dict[str, tuple[pcbnew.BOARD, float, float, float, float]] = {}
+    panel_rotations = {}
     for bname in boards:
         bpath = REPO / "hardware/layout" / variant / bname / f"{bname}.kicad_pcb"
         brd = pcbnew.LoadBoard(str(bpath))
+        if bname in panel_rotations:
+            rotate_board_deg(brd, panel_rotations[bname])
         x0, y0, w, h = board_edge_bounds(brd)
         loaded[bname] = (brd, x0, y0, w, h)
 
@@ -149,7 +566,8 @@ def build_panel(
         src, bx0, by0, bw, bh = loaded[bname]
 
         target_x0 = round(cur_right + SLOT_W, 4)
-        # Align top edge (y_max = 0.0) across all boards on the panel
+        # Align bottom edges; the UI board has no compliant second edge, so avoid
+        # adding unusable empty panel area.
         dx = round(target_x0 - bx0, 4)
         dy = round((y0_0 + h0) - (by0 + bh), 4)
         target_y0 = round(by0 + dy, 4)
@@ -212,50 +630,134 @@ def build_panel(
             cp["ref"] = offset_ref(bname, p["ref"])
             combined_parts.append(cp)
 
-    # Split ONLY the shared vertical seam edges between board i (x = bx1) and board i+1 (x = next_x0)
-    # and bridge them with 2 mouse-bite breakaway tabs + NPTH snap holes
+    # A closed rectangular 5 mm breakaway frame. Every board-to-frame slot is exactly
+    # 2.0 mm. If the row is narrower than the 70 mm panel minimum, only the top and
+    # bottom crossbars receive small end extensions; the vertical rails remain 5 mm wide.
     mb_coords: list[tuple[float, float]] = []
-    n = len(placements)
-    for i in range(n - 1):
+    min_x = min(p[3] for p in placements)
+    max_x = max(p[3] + p[5] for p in placements)
+    min_y = min(p[4] for p in placements)
+    max_y = max(p[4] + p[6] for p in placements)
+
+    content_w = max_x - min_x
+    left_inner = min_x - SLOT_W
+    left_outer = left_inner - RAIL_W
+    right_inner = max_x + SLOT_W
+    right_outer = right_inner + RAIL_W
+    top_inner = min_y - SLOT_W
+    top_outer = top_inner - RAIL_W
+    bottom_inner = max_y + SLOT_W
+    bottom_outer = bottom_inner + RAIL_W
+    endcap = max(0.0, MIN_PANEL - (content_w + 2 * (SLOT_W + RAIL_W))) / 2
+    if endcap:
+        endcap = max(1.0, endcap)
+    add_closed_frame_contour(panel, left_outer, left_inner, right_inner, right_outer,
+                             top_outer, top_inner, bottom_inner, bottom_outer, endcap)
+
+    hand_refs = {
+        offset_ref(bname, part["ref"])
+        for bname in boards
+        for part in json.loads((REPO / "hardware/build" / variant / bname / "parts.json").read_text())
+        if part.get("assembly") == "hand"
+    }
+    parts = part_boxes(panel, hand_refs)
+    copper = copper_boxes(panel)
+    tab_counts = {p[0]: 0 for p in placements}
+    tab_sides = {p[0]: set() for p in placements}
+    tab_points = {p[0]: [] for p in placements}
+
+    # Side-rail tabs on the outer vertical board edges. A rail edge segment is already part
+    # of the closed U contour; bridge_vertical opens only the tab mouths.
+    first = placements[0]
+    last = placements[-1]
+    outer_tabs = [
+        (first[0], left_inner, first[3], first[4], first[4] + first[6], (first[3],)),
+        (last[0], right_inner, last[3] + last[5], last[4], last[4] + last[6], (last[3] + last[5],)),
+    ]
+    for bname, rail_x, board_x, lo, hi, hole_edges in outer_tabs:
+        ranges = [(a, b) for a, b in vertical_edge_ranges(panel, board_x)
+                  if b > lo + TAB_H + 1.0 and a < hi - TAB_H - 1.0]
+        if ranges:
+            lo2, hi2 = max(ranges, key=lambda r: r[1] - r[0])
+            centres = pick_tab_centres(parts, copper, hole_edges, lo2, hi2)
+            for tc in centres:
+                bridge_vertical(panel, tc, rail_x, board_x, mb_coords, hole_edges)
+                tab_counts[bname] += 1
+                tab_sides[bname].add("left" if rail_x < board_x else "right")
+                tab_points[bname].append((board_x, tc))
+
+    # Top and bottom crossbar tabs on every board edge forming those extremes.
+    for side, extreme_y, frame_y in (("top", min_y, top_inner), ("bottom", max_y, bottom_inner)):
+        for bname, _dx, _dy, bx0, by0, bw, bh in placements:
+            edge_y = by0 if side == "top" else by0 + bh
+            if abs(edge_y - extreme_y) > 0.08:
+                continue
+            ranges = [(max(a, bx0), min(b, bx0 + bw)) for a, b in horizontal_edge_ranges(panel, edge_y)]
+            ranges = [(a, b) for a, b in ranges if b - a > TAB_H + 1.0]
+            for lo, hi in ranges:
+                centres = pick_tab_centres_h(parts, copper, (edge_y,), lo, hi)
+                for tc in centres:
+                    bridge_horizontal(panel, tc, frame_y, edge_y, mb_coords, (edge_y,))
+                    tab_counts[bname] += 1
+                    tab_sides[bname].add(side)
+                    tab_points[bname].append((tc, edge_y))
+
+    # Keep any compliant board-to-board tab as additional support, but do not require one:
+    # every board should already have a rigid load path into the closed frame where geometry allows it.
+    for i in range(len(placements) - 1):
         _, _, _, lx0, ly0, lw, lh = placements[i]
         _, _, _, rx0, ry0, _rw, rh = placements[i + 1]
         lx1 = round(lx0 + lw, 4)
-        ly1 = round(ly0 + lh, 4)
-        ry1 = round(ry0 + rh, 4)
         ov_y0 = max(ly0, ry0)
-        ov_y1 = min(ly1, ry1)
-        ov_h = ov_y1 - ov_y0
-        t1 = round(ov_y0 + max(6.5, ov_h * 0.25), 4)
-        t2 = round(ov_y0 + min(ov_h - 6.5, ov_h * 0.75), 4)
-        hw = TAB_H / 2
+        ov_y1 = min(round(ly0 + lh, 4), round(ry0 + rh, 4))
+        centres = pick_tab_centres(parts, copper, (lx1, rx0), ov_y0, ov_y1)
+        for tc in centres[:2]:
+            bridge_vertical(panel, tc, lx1, rx0, mb_coords, (lx1, rx0))
+            tab_counts[placements[i][0]] += 1
+            tab_counts[placements[i + 1][0]] += 1
+            tab_sides[placements[i][0]].add("right")
+            tab_sides[placements[i + 1][0]].add("left")
+            tab_points[placements[i][0]].append((lx1, tc))
+            tab_points[placements[i + 1][0]].append((rx0, tc))
 
-        for drw in list(panel.GetDrawings()):
-            if is_vertical_edge_at_x(drw, lx1) or is_vertical_edge_at_x(drw, rx0):
-                panel.Delete(drw)
+    under_supported = sorted(n for n, count in tab_counts.items() if count < 2)
+    if under_supported:
+        raise RuntimeError(f"boards with fewer than two frame mouse-bite tabs: {under_supported} ({tab_counts})")
+    one_sided = sorted(n for n, sides in tab_sides.items() if len(sides) < 2)
+    if one_sided:
+        print(f"WARNING: boards supported on only one side: {one_sided} ({tab_sides})")
 
-        # Rebuild right vertical edge of board i with tab openings at t1, t2
-        add_edge_line(panel, lx1, ly0, lx1, t1 - hw)
-        add_edge_line(panel, lx1, t1 + hw, lx1, t2 - hw)
-        add_edge_line(panel, lx1, t2 + hw, lx1, ly1)
-
-        # Rebuild left vertical edge of board i+1 with tab openings at t1, t2
-        add_edge_line(panel, rx0, ry0, rx0, t1 - hw)
-        add_edge_line(panel, rx0, t1 + hw, rx0, t2 - hw)
-        add_edge_line(panel, rx0, t2 + hw, rx0, ry1)
-
-        # Add horizontal tab bridges and 4 NPTH mouse-bite holes per tab end
-        hole_off_x = 0.15 if variant != "v2" else 0.55
-        for tc in (t1, t2):
-            add_edge_line(panel, lx1, tc - hw, rx0, tc - hw)
-            add_edge_line(panel, lx1, tc + hw, rx0, tc + hw)
-            for dy_h in HOLE_Y_OFFS:
-                mb_coords.append((lx1 + hole_off_x, tc + dy_h))
-                mb_coords.append((rx0 - hole_off_x, tc + dy_h))
-
+    strip_hand_fit_courtyards(panel, hand_refs)
     add_mouse_bite_holes(panel, mb_coords)
+    add_panel_features(panel, left_outer, top_outer, right_outer, bottom_outer,
+                       True in assembled_sides(panel, board_checks))
+    pcbnew.ZONE_FILLER(panel).Fill(panel.Zones())
 
     panel_pcb_path = panel_dir / "panel.kicad_pcb"
     pcbnew.SaveBoard(str(panel_pcb_path), panel)
+
+    support = {}
+    for bname, _dx, _dy, bx0, by0, bw, bh in placements:
+        samples = []
+        for x in (bx0, bx0 + bw / 2, bx0 + bw):
+            for y in (by0, by0 + bh / 2, by0 + bh):
+                samples.append((x, y))
+        pts = tab_points[bname]
+        def nearest(x, y):
+            return min(((x - tx) ** 2 + (y - ty) ** 2) ** 0.5 for tx, ty in pts)
+        farthest = max((nearest(x, y), x, y) for x, y in samples)
+        cx = sum(x for x, _y in pts) / len(pts)
+        cy = sum(y for _x, y in pts) / len(pts)
+        bcx, bcy = bx0 + bw / 2, by0 + bh / 2
+        support[bname] = {
+            "tabs": tab_counts[bname],
+            "sides": sorted(tab_sides[bname]),
+            "max_point_to_tab_mm": round(farthest[0], 3),
+            "farthest_point": [round(farthest[1], 3), round(farthest[2], 3)],
+            "tab_centroid": [round(cx, 3), round(cy, 3)],
+            "centroid_offset_mm": round(((cx - bcx) ** 2 + (cy - bcy) ** 2) ** 0.5, 3),
+        }
+    (panel_dir / "panel_support.json").write_text(json.dumps(support, indent=2))
 
     build_panel_dir = REPO / "hardware/build" / variant / "panel"
     build_panel_dir.mkdir(parents=True, exist_ok=True)

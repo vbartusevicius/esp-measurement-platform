@@ -590,7 +590,7 @@ def test_diode_dc_bias_and_silkscreen_cathode_proximity(loaded_boards, board):
 
 
 def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
-    """Independent 3D SO(3) developable-ribbon proof for the Type-B FFC between `main:J3` and `ui:J1`,
+    """Independent 3D SO(3) developable-ribbon proof for the opposite-side-contact FFC between `main:J3` and `ui:J1`,
     plus Top-only SMT check (every JLC-placed part on `main` and `ui` sits on F.Cu; only bare-copper
     `ui:J2` sits on B.Cu)."""
     _, main_bom, main_fps, _ = loaded_boards["main"]
@@ -649,12 +649,12 @@ def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
     m_contact_ui = ui_vec(0.0, 0.0, -1.0)
 
     # For a flat developable ribbon (SO(3), det = +1), det([T, W, M_same]) is invariant along the ribbon:
-    # same-side (Type A) requires det_ui == det_main; opposite-side (Type B) requires det_ui == -det_main.
+    # same-side requires det_ui == det_main; opposite-side requires det_ui == -det_main.
     det_main = dot(cross(t_main, w_main), m_contact_main)
     det_ui = dot(cross(t_ui, w_ui), m_contact_ui)
     assert det_main == pytest.approx(-1.0, abs=1e-3), f"Unexpected main:J3 triad det={det_main}"
     assert det_ui == pytest.approx(+1.0, abs=1e-3), (
-        f"ui:J1 triad det={det_ui} does not match Type-B opposite-side FFC (expected +1.0 for 1:1 pin parity)"
+        f"ui:J1 triad det={det_ui} does not match opposite-side-contact FFC (expected +1.0 for 1:1 pin parity)"
     )
     # Verify ui:J1 mouth faces +Y directly towards the FFC pass-through slot on Edge.Cuts
     assert t_ui[1] == pytest.approx(-1.0, abs=1e-3), "ui:J1 cable arrival should be -Y (mouth facing +Y slot)"

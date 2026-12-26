@@ -8,7 +8,7 @@ Extracts a SPICE netlist with ZERO imports from the circuit generator (`hardware
   - Extracts physical copper trace `R` and `C` parasitics from track lengths/widths/vias.
   - Reads component values and MPNs strictly from exported production BOM CSVs
     (`hardware/releases/v1/<board>/<board>_bom.csv`).
-  - Stitches `main` <-> `ui` (8-pin 0.5 mm Type-B FFC) and `main` <-> `reader`
+  - Stitches `main` <-> `ui` (8-pin 0.5 mm opposite-side-contact FFC) and `main` <-> `reader`
     (sensor bank cable) strictly by 3D `(X, Y, Z)` mating pad coordinates.
   - Runs `.op`, `.ac`, `.noise` (`setplot noise1`) and `.tran` via `libngspice.so.0`
     (`ctypes`) to verify reverse-polarity blocking, surge TVS clamping, buck UVLO &
@@ -802,11 +802,11 @@ def stitch_3d_interconnects(
         n = -ui_thick if is_back else 0.0
         return (x_mm - ui_w / 2.0, y_mm + front_y0 + (front_h - ui_h) / 2.0, ui_top_z + n)
 
-    # 1. Stitch 8-pin 0.5 mm Type-B FFC between `main` FFC connector and `ui` FFC connector:
+    # 1. Stitch 8-pin 0.5 mm opposite-side-contact FFC between `main` FFC connector and `ui` FFC connector:
     #    Find the FFC connector ref on each board strictly by BOM MPN `FPC-05F-8PH20`,
     #    exclude the 2 mechanical end-ear pads (keep the 8 colinear 0.5 mm signal pads),
     #    and order purely by 3D spatial ribbon axis (`Y_enc` descending on vertical `main`
-    #    mates 1-to-1 with `X_enc` descending on front `ui` via 90-deg fold + Type-B strip!).
+    #    mates 1-to-1 with `X_enc` descending on front `ui` via 90-deg fold + opposite-side-contact strip!).
     main_ffc_ref = next(r for r, p in eb_main.bom.items() if p.mpn == "FPC-05F-8PH20")
     ui_ffc_ref = next(r for r, p in eb_ui.bom.items() if p.mpn == "FPC-05F-8PH20")
 

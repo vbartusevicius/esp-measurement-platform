@@ -11,7 +11,7 @@ Commit all raw logs/CSVs/photos under `bench/results/<YYYY-MM-DD>-evt-v1/` befor
 ## Stage 0 — Unpowered Inspection & Mechanical Dry-Fit
 1. Inspect `main`, `ui`, and `reader` PCBAs: confirm `J5`/`J6` WAGO `C3309626` outward orientation, `D1` (`SMAJ30A`), `D2`/`D9` (`SS36`), `D3–D6`/`D10–D11` (`BAT54S`), `K1` (`G6B-2114P-US`), and `reader:U1` (`TCRT5000` pinout A/K/C/E).
 2. Hand-solder `J1` (WAGO 2086-1202) and `2x` 1x7 `5.0 mm` XIAO sockets on `main`, and the 14-pin OLED FPC onto `ui:J2`.
-3. Dry-fit `main` + `ui` + 8-pin FFC (`DEALON FC-0.5B-8P-50mm`) inside the 1-DIN printed enclosure: verify FFC Type A/B pin-1 continuity end-to-end with a DMM **before** powering, verify OLED FPC tail fold clears cover rails, and verify C-shaped spring button tabs actuate `SW1`/`SW2` (`B3U-1000P`) cleanly.
+3. Dry-fit `main` + `ui` + 8-pin FFC (`DEALON FC-0.5A-8P-50mm`) inside the 1-DIN printed enclosure: verify opposite-side-contact FFC pin-1 continuity end-to-end with a DMM **before** powering, verify OLED FPC tail fold clears cover rails, and verify C-shaped spring button tabs actuate `SW1`/`SW2` (`B3U-1000P`) cleanly.
 4. Check rail-to-GND resistance (`VIN+`, `+5V`, `+3V3` > `1 kΩ`, XIAO unplugged).
 
 ---

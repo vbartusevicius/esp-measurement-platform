@@ -6,7 +6,7 @@ with all 19 SMT parts (3.3 V charge-pump passives, button-ladder passives,
 SN74AHCT1G125 buffer U1, and 8-pin 0.5 mm bottom-contact FFC connector J1
 C2856797) on F.Cu beneath the 3.79 mm OLED air gap alongside two Omron
 B3U-1000P switches and three WS2812B-MINI-V3J RGB LEDs. A 6.0 x 1.6 mm milled
-pass-through slot in front of J1 (+y mouth) routes the Type-B FFC ribbon to
+pass-through slot in front of J1 (+y mouth) routes the opposite-side-contact FFC ribbon to
 main J3 with exact 1:1 pin chirality."""
 
 from blocks import ui

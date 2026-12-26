@@ -22,6 +22,7 @@ C22371519,3,WS2812B-MINI-V3J,WS2812B-MINI-V3J,LED_WS2812B-MINI-V3J,"ui:D1,ui:D2,
 C231329,2,B3U-1000P,B3U-1000P,SW_SPST_B3U-1000P,"ui:SW1,ui:SW2"
 C236111,1,MMSZ5V6T1G,5V6,D_SOD-123,main:D8
 C27985232,2,Hong Cheng HC-PM254-5.0H-1x7PZ,XIAO sockets (hand-soldered),,off-board
+C28233,14,CL21B104KCFNNNE,100n 50V,C_0805_2012Metric,"main:C1,main:C4,main:C7,main:C8,main:C9,reader:C2,reader:C3,reader:C4,ui:C1,ui:C3,ui:C4,ui:C5,ui:C6,ui:C7"
 C28323,5,CL21B105KBFNNNE,1u 50V,C_0805_2012Metric,"ui:C10,ui:C11,ui:C2,ui:C8,ui:C9"
 C2856797,2,FPC-05F-8PH20,FPC-05F-8PH20,FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P,"main:J3,ui:J1"
 C2931912,1,SCT2601TVBR,SCT2601TVBR,TSOT-23-6,main:U1
@@ -34,8 +35,7 @@ C45783,2,CL21A226MAQNNNE,22u 25V,C_0805_2012Metric,"main:C5,main:C6"
 C474892,1,Cixi Kefa Elec KF350-3.5-2P,Power screw terminal (hand-soldered THT) (main J1),,off-board
 C474893,2,Cixi Kefa Elec KF350-3.5-3P,"Sensor screw terminals 3P (hand-soldered THT) (main J5, main J6)",,off-board
 C47546,6,"BAT54S,215",BAT54S,SOT-23,"main:D10,main:D11,main:D3,main:D4,main:D5,main:D6"
-C49678,14,CC0805KRX7R9BB104,100n 50V,C_0805_2012Metric,"main:C1,main:C4,main:C7,main:C8,main:C9,reader:C2,reader:C3,reader:C4,ui:C1,ui:C3,ui:C4,ui:C5,ui:C6,ui:C7"
-C5242660,1,DEALON FC-0.5B-8P-50mm,Main-to-UI FFC cable,,off-board
+C5242661,1,DEALON FC-0.5A-8P-50mm,Main-to-UI FFC cable,,off-board
 C53447011,1,LXWCONN LXW128V-3.50-4P,Sensor screw terminal 4P (hand-soldered THT) (main J2),,off-board
 C699499,1,DG127R-5.08-03P-14-00A(H),DG127R-5.08-03P,TerminalBlock_Degson_DG127R-5.08-03P,main:J4
 C719176,1,TC33X-2-103E,10k,Potentiometer_Bourns_TC33X_Vertical,reader:RV1

@@ -1,0 +1,27 @@
+/Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/main/main.kicad_pcb: bom_refs=57 pcb_refs=57 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/panel/panel.kicad_pcb: bom_refs=76 pcb_refs=90 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/reader/reader.kicad_pcb: bom_refs=16 pcb_refs=16 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/esp-measurement-platform/hardware/releases/v1/ui/ui.kicad_pcb: bom_refs=25 pcb_refs=25 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v2/interface/interface.kicad_pcb: bom_refs=22 pcb_refs=22 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v2/main/main.kicad_pcb: bom_refs=62 pcb_refs=62 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v2/panel/panel.kicad_pcb: bom_refs=107 pcb_refs=139 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v2/ui/ui.kicad_pcb: bom_refs=23 pcb_refs=23 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v3/main/main.kicad_pcb: bom_refs=85 pcb_refs=85 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v3/panel/panel.kicad_pcb: bom_refs=110 pcb_refs=170 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/knx-dali-gateway/hardware/releases/v3/ui/ui.kicad_pcb: bom_refs=25 pcb_refs=25 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/crown/crown.kicad_pcb: bom_refs=95 pcb_refs=96 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/dome/dome.kicad_pcb: bom_refs=16 pcb_refs=16 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/dome_legacy/dome_legacy.kicad_pcb: bom_refs=7 pcb_refs=7 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/main/main.kicad_pcb: bom_refs=40 pcb_refs=40 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/panel/panel.kicad_pcb: bom_refs=205 pcb_refs=217 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/power/power.kicad_pcb: bom_refs=33 pcb_refs=33 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/probe/probe.kicad_pcb: bom_refs=21 pcb_refs=21 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/weather-station/hardware/releases/v1/rain_ring/rain_ring.kicad_pcb: bom_refs=1 pcb_refs=5 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/wiegand-gate-controller/hardware/releases/v1/main/main.kicad_pcb: bom_refs=119 pcb_refs=119 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/cellbridge/hardware/releases/evt-reva/adapters/dewalt_20v_60v/adapter_dewalt_20v_60v.kicad_pcb: bom_refs=54 pcb_refs=54 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/cellbridge/hardware/releases/evt-reva/adapters/dyson_v6_v15/adapter_dyson_v6_v15.kicad_pcb: bom_refs=34 pcb_refs=34 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/cellbridge/hardware/releases/evt-reva/adapters/hikoki_multivolt/adapter_hikoki_multivolt.kicad_pcb: bom_refs=38 pcb_refs=38 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/cellbridge/hardware/releases/evt-reva/adapters/makita_lxt/adapter_makita_lxt.kicad_pcb: bom_refs=21 pcb_refs=21 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/cellbridge/hardware/releases/evt-reva/adapters/milwaukee_m18/adapter_milwaukee_m18.kicad_pcb: bom_refs=18 pcb_refs=18 mismatches=0 missing_refs=0
+/Users/valentinas/Projects/cellbridge/hardware/releases/evt-reva/board/cellbridge_base.kicad_pcb: bom_refs=140 pcb_refs=151 mismatches=0 missing_refs=0
+TOTAL mismatches=0 missing_refs=0

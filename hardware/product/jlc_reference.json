@@ -711,6 +711,44 @@
         "2": "A"
       }
     },
+    "C28233": {
+      "record": {
+        "componentModelEn": "CL21B104KCFNNNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B104KCFNNNE_C28233.pdf",
+        "componentLibraryType": "base",
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C28233",
+            "attribute_value_name": "100V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C28233",
+            "attribute_value_name": "100nF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      }
+    },
     "C28323": {
       "record": {
         "componentModelEn": "CL21B105KBFNNNE",
@@ -1252,44 +1290,6 @@
         "1": "A",
         "3": "AK",
         "2": "K"
-      }
-    },
-    "C49678": {
-      "record": {
-        "componentModelEn": "CC0805KRX7R9BB104",
-        "componentBrandEn": "YAGEO",
-        "componentSpecificationEn": "0805",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_YAGEO-CC0805KRX7R9BB104_C49678.pdf",
-        "componentLibraryType": "base",
-        "attributes": [
-          {
-            "attribute_name_en": "Voltage Rating",
-            "component_code": "C49678",
-            "attribute_value_name": "50V"
-          },
-          {
-            "attribute_name_en": "Capacitance",
-            "component_code": "C49678",
-            "attribute_value_name": "100nF"
-          }
-        ]
-      },
-      "footprint": "C0805",
-      "pads": [
-        [
-          "2",
-          0.9999979999999742,
-          -0.0
-        ],
-        [
-          "1",
-          -0.9999979999999742,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "2": "2",
-        "1": "1"
       }
     },
     "C53447011": {

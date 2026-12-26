@@ -1,0 +1,36 @@
+{
+  "main": {
+    "tabs": 7,
+    "sides": [
+      "bottom",
+      "left",
+      "top"
+    ],
+    "max_point_to_tab_mm": 39.8,
+    "farthest_point": [
+      39.8,
+      -38.7
+    ],
+    "tab_centroid": [
+      12.393,
+      -38.679
+    ],
+    "centroid_offset_mm": 7.507
+  },
+  "ui": {
+    "tabs": 2,
+    "sides": [
+      "right"
+    ],
+    "max_point_to_tab_mm": 34.849,
+    "farthest_point": [
+      41.8,
+      0.0
+    ],
+    "tab_centroid": [
+      55.6,
+      -34.75
+    ],
+    "centroid_offset_mm": 16.058
+  }
+}

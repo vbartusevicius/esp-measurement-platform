@@ -185,10 +185,11 @@ def collect_assembly_parts(variant, spec):
         items.append({
             "item": "Main-to-UI FFC cable",
             "qty": len(ffc_links),
-            "part": "DEALON FC-0.5B-8P-50mm (LCSC C5242660; SHOU HAN C42416274 out of stock 2026-11-09)",
-            "description": f"8-pin 0.5 mm reverse/opposite-side (Type B) FFC, 50 mm; {pairs}",
+            "part": "DEALON FC-0.5A-8P-50mm (LCSC C5242661; SHOU HAN C42416274 out of stock 2026-11-09)",
+            "description": f"8-pin 0.5 mm opposite-side-contact FFC, 50 mm; {pairs}",
             "source": "LCSC",
-            "lcsc": "C5242660",
+            "lcsc": "C5242661",
+            "contact_side": "opposite",
         })
 
     if any(p["ref"] == "JP1" for _, p in all_parts):

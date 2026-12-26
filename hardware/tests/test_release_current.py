@@ -125,3 +125,13 @@ def test_elsewhere_order_is_electronics_only_with_a_shop_or_source_each():
     for r in csv.DictReader(open(LATEST / "order_elsewhere.csv")):
         assert r["Item"] not in utility, r
         assert r["Mouser"] or r["Digi-Key"] or r["TME"] or r["Other source"], r
+
+
+def test_ffc_cable_is_the_opposite_side_a_variant():
+    import yaml
+
+    items = yaml.safe_load((REPO / "hardware/product/assembly_parts.yaml").read_text())
+    row = next(item for item in items if item["item"] == "Main-to-UI FFC cable")
+    assert row["contact_side"] == "opposite"
+    assert "FC-0.5A-8P-50mm" in row["part"]
+    assert "C5242661" in row["part"] + row.get("lcsc", "") + row.get("tme", "")

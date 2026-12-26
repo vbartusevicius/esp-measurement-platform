@@ -2,8 +2,16 @@
 # All figures marked (est.) until refreshed by /hardware-product-os:bom-cost-down or live quotes.
 currency: EUR
 vat_rate_lt: 0.21
-last_updated: "2026-12-13"
-confidence: estimated
+last_updated: "2026-12-26"
+confidence: refreshed_qty5_live_prices
+basis_qty5_2026_12_26:
+  smt_parts: "$52.6/order for main+ui panel from product/orders/stock-2026-12-26.csv (sum need*price; excl. THT terminals, sockets, FFC, reader, WAGO)"
+  extended_unique: 15 # counted expand-library unique C-numbers in panel/panel_assembly_check.csv
+  pcba_tier: "Economic top-only (76 placements all Top); +$8.18 extra-design panel fee (main+ui = 2 designs)"
+  jlc_fees_usd: "setup 8.18 + extra-design 8.18 + stencil 1.53 + feeders 15x3.07=46.05 + joints ~0.6 (jlcpcb.com/help/article/pcb-assembly-price, 2026-10-22)"
+  bare_pcb_usd: 18 # panel 4L 5pcs (est.)
+  usd_to_eur: 0.93 # (est. 2026-12-26)
+  reader_note: "reader accessory SMT+parts ~$15/u extra if ordered in same batch (TCRT5000, DG127R, WAGO 2059 elsewhere) (est.)"
 
 bom_snapshot:
   source_files:
@@ -12,7 +20,7 @@ bom_snapshot:
     - "hardware/product/spec.yaml"
   boards_per_unit: 2 # main + ui on 100% Top-only Economic PCBA breakaway panel (76T/0B SMT; reader is separate accessory SKU)
   smt_unique_lines: 32 # consolidated v1/panel (main + ui); 44 total LCSC lines across main + ui + reader + off-board
-  hand_fit_highlights: "XIAO ESP32-C6, OLED QG-6428TSWCG02 (B.Cu bare-copper hotbar), 8P Type-B FFC cable (C5242660), 1x7 sockets, THT 3.5 mm screw terminals J1/J2/J5/J6 (C474892/C474893/C53447011)"
+  hand_fit_highlights: "XIAO ESP32-C6, OLED QG-6428TSWCG02 (B.Cu bare-copper hotbar), 8P opposite-side-contact FFC cable (C5242661), 1x7 sockets, THT 3.5 mm screw terminals J1/J2/J5/J6 (C474892/C474893/C53447011)"
   enclosure_process: "3D-printed 1-DIN or wall-box (must be UL94 V-0 PolyMax PC-FR or PETG-V0 when J4 switches 230 VAC)"
 
 target_retail_ex_vat_eur: 89.00 # Base 1-DIN sensor node excl. external probes (~EUR 107.69 incl. 21% VAT, est.)
@@ -27,17 +35,18 @@ fixed_nre_est_eur:
 
 tiers:
   qty_5:
-    pcb_smt_parts_eur: 11.90 # main+ui 100% Top-only Economic PCBA panel, WAGO 2086 replaced by hand-fit THT screw terminals (est.)
-    jlc_setup_and_feeders_amortized_eur: 8.50 # Top-only Economic PCBA (eliminated double-sided Standard PCBA surcharge, est.)
-    hand_fit_parts_eur: 14.50 # XIAO + OLED + Type-B FFC + sockets + KF350/LXW128V THT terminals EUR 0.61/u (est.)
+    pcb_smt_parts_eur: 13.20 # bare panel PCB ~EUR 17 + SMT parts $52.6*0.93/5 = EUR 9.8 + joints ~EUR 0.1 (stock-2026-12-26.csv)
+    jlc_setup_and_feeders_amortized_eur: 11.90 # Economic setup+stencil+extra-design+15 Extended feeders $63.9*0.93/5 (JLCPCB fee page 2026-10-22)
+    hand_fit_parts_eur: 11.00 # XIAO EUR 6 + OLED ~EUR 4 + FFC + sockets + KF350/LXW128V THT ~EUR 1/u (stock CSV + order_elsewhere.csv)
     enclosure_eur: 14.00 # 1-DIN printed case (est.)
     packaging_and_freight_eur: 6.50 # (est.)
+    inbound_vat_and_duty_eur: 6.00 # 21% LT VAT on inbound + small PCB duty (est.)
     assembly_and_test_labor_eur: 15.00 # 30 min incl. 4x THT screw terminals + OLED FPC fold + 2-board assembly (est.)
-    yield_scrap_eur: 4.60 # (est.)
-    landed_cogs_eur: 75.00 # -EUR 20.00/u ex-VAT (~-EUR 144 landed / 5u batch vs double-sided + WAGO 2086, est.)
-    gross_margin_pct: 15.7
+    yield_scrap_eur: 4.30 # ~5.5% (est.)
+    landed_cogs_eur: 81.90 # total cash outlay ~EUR 410 for 5u main+ui order; +~EUR 15/u if reader co-ordered (est.)
+    gross_margin_pct: 8.0 # At EUR 89 ex-VAT
 
-  qty_50:
+  qty_50: # STALE - not recomputed 2026-12-26
     pcb_smt_parts_eur: 14.00 # (est.)
     jlc_setup_and_feeders_amortized_eur: 2.50 # (est.)
     hand_fit_parts_eur: 13.00 # (est.)
@@ -48,7 +57,7 @@ tiers:
     landed_cogs_eur: 54.50
     gross_margin_pct: 38.8 # Below 55% target due to 2-board + OLED hand-fold labor
 
-  qty_500:
+  qty_500: # STALE - not recomputed 2026-12-26
     pcb_smt_parts_eur: 10.50 # (est. with bare ESP32-C6 SMT)
     jlc_setup_and_feeders_amortized_eur: 0.40 # (est.)
     hand_fit_parts_eur: 5.50 # OLED + FFC + SELV relay (est.)
