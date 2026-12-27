@@ -18,7 +18,6 @@ C17709,2,0805W8F4703T5E,470k,R_0805_2012Metric,"reader:R4,ui:R6"
 C17710,1,0805W8F4700T5E,470R,R_0805_2012Metric,main:R14
 C17961,2,1206W4F2400T5E,240R,R_1206_3216Metric,"main:R5,main:R6"
 C20526,1,MMBT3904(RANGE:100-300),MMBT3904,SOT-23,main:Q1
-C22371519,3,WS2812B-MINI-V3J,WS2812B-MINI-V3J,LED_WS2812B-MINI-V3J,"ui:D1,ui:D2,ui:D3"
 C231329,2,B3U-1000P,B3U-1000P,SW_SPST_B3U-1000P,"ui:SW1,ui:SW2"
 C236111,1,MMSZ5V6T1G,5V6,D_SOD-123,main:D8
 C27985232,2,Hong Cheng HC-PM254-5.0H-1x7PZ,XIAO sockets (hand-soldered),,off-board
@@ -36,6 +35,7 @@ C474892,1,Cixi Kefa Elec KF350-3.5-2P,Power screw terminal (hand-soldered THT) (
 C474893,2,Cixi Kefa Elec KF350-3.5-3P,"Sensor screw terminals 3P (hand-soldered THT) (main J5, main J6)",,off-board
 C47546,6,"BAT54S,215",BAT54S,SOT-23,"main:D10,main:D11,main:D3,main:D4,main:D5,main:D6"
 C5242661,1,DEALON FC-0.5A-8P-50mm,Main-to-UI FFC cable,,off-board
+C52941386,3,WS2812B-MINI-V6,WS2812B-MINI-V6,LED_WS2812B-MINI-V6,"ui:D1,ui:D2,ui:D3"
 C53447011,1,LXWCONN LXW128V-3.50-4P,Sensor screw terminal 4P (hand-soldered THT) (main J2),,off-board
 C699499,1,DG127R-5.08-03P-14-00A(H),DG127R-5.08-03P,TerminalBlock_Degson_DG127R-5.08-03P,main:J4
 C719176,1,TC33X-2-103E,10k,Potentiometer_Bourns_TC33X_Vertical,reader:RV1

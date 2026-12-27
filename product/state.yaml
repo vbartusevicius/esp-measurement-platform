@@ -13,6 +13,7 @@ last_pulse_date: "2026-12-26"
 next_action: "Inspect JLC placement preview (K1, main J3, ui J1), confirm FC-0.5A C5242661, commit/tag the release, then owner may place the personal 5u EVT order and run low-voltage bench bring-up before any 230 V test"
 
 open_blockers:
+  - "UI status LEDs changed 2026-12-27 to WS2812B-MINI-V6 C52941386 (the V3J has straight leads and needs a board cut-out; it was also mirrored); panel 2010d2543e9a, main and reader unchanged, DRC 0/0 and tests pass, UI change not independently re-audited; JLC preview must show ui D1-D3 with the chamfered corner on the GND pad"
   - "JLC placement preview pending for K1, main J3 and ui J1"
   - "0 physical v1 rev B boards built; low-voltage bring-up must pass before any 230 V on J4"
   - "Optical reader contrast through real meter glass unproven; reader is not on the panel"

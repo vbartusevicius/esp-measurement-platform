@@ -40,7 +40,7 @@ PARTS = {
     "Fuse_1812_4532Metric": (4.5, 3.2, 1.2),
     "Phoenix_PST_1,0-2-5,75_R32": (8.55, 2.8, 9.9),
     "LED_SK6805-EC15_1.5x1.5mm": (1.5, 1.5, 0.65),
-    "LED_WS2812B-MINI-V3J": (3.5, 3.5, 1.57),
+    "LED_WS2812B-MINI-V6": (3.5, 3.5, 1.9),
     "FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P": (8.9, 4.2, 1.2),
     "FPC_XUNPU_FPC-05F-14PH20": (11.6, 4.5, 2.0),
 }
@@ -92,12 +92,28 @@ def make_flat_relay(name="Relay_SPDT_Hongfa_HF41F_Flat", width=28.0, depth=15.0,
     return step_path
 
 
+def make_ws2812b_v6():
+    # WS2812B-Mini-V6: 3.5 x 3.5 x 1.9 mm body, 0.8 mm chamfer at pin 3 corner.
+    # KiCad y-down pin 3 = (+1.75, +1.75); CadQuery y-up = (+1.75, -1.75).
+    body = cq.Workplane("XY").box(3.5, 3.5, 1.9, centered=(True, True, False))
+    chamfer = (cq.Workplane("XY")
+               .workplane(offset=0)
+               .moveTo(1.75 - 0.8, -1.75).lineTo(1.75, -1.75).lineTo(1.75, -1.75 + 0.8).close()
+               .extrude(1.9))
+    body = body.cut(chamfer)
+    step_path = OUT_DIR / "LED_WS2812B-MINI-V6.step"
+    cq.exporters.export(body, str(step_path))
+    print(f"  LED_WS2812B-MINI-V6: 3.5x3.5x1.9 mm (chamfer pin 3) -> {step_path.name}")
+    return step_path
+
+
 def main():
     print("Generating 3D box models:")
     for name, (w, d, h) in PARTS.items():
         make_box_model(name, w, d, h)
     make_bent_capacitor()
     make_flat_relay()
+    make_ws2812b_v6()
     print(f"\nAll models saved to {OUT_DIR}")
 
 

@@ -150,7 +150,7 @@ derived:
     led_data:
       pin: D3/GPIO21
       net: LED_DATA
-      note: WS2812B-MINI-V3J RGB LED chain via 5 V buffer on UI
+      note: WS2812B-MINI-V6 RGB LED chain via 5 V buffer on UI
     i2c_sda:
       pin: D4/GPIO22
       net: I2C_SDA

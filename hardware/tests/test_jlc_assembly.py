@@ -2,6 +2,7 @@
 own footprint for it lands pin for pin on ours (hardware/scripts/jlc_parts.py).
 The board checks use versioned supplier references; live stock/API gates are mocked."""
 
+import csv
 import io
 import json
 import sys
@@ -109,7 +110,7 @@ def test_refresh_fetches_even_when_download_cache_exists(monkeypatch, tmp_path):
 
 def test_missing_reference_fails_without_network_fallback(monkeypatch):
     references = jp.load_reference()
-    references.pop("C22371519")
+    references.pop("C52941386")
     monkeypatch.setattr(jp, "load_reference", lambda: references)
     pcb = pcbnew.LoadBoard(str(layout_path("ui")))
     parts = json.loads(build_path("ui", "parts.json").read_text())
@@ -189,3 +190,22 @@ def test_pinout_check_catches_a_wrong_net():
 
     wanted = {"1": "+3V3", "2": "GND"}
     assert any("pin 1 carries 'GND'" in p for p in jp.net_problems(FakeFootprint(), wanted))
+
+
+def test_no_bom_part_needs_a_board_cutout_our_footprint_lacks():
+    """An EasyEDA footprint with a board cut-out marks a part that sits in a hole
+    (WS2812B-MINI-V3J: straight leads above the board); on a flat board it can't be soldered."""
+    references = jp.load_reference()
+    boms = sorted((REPO / "hardware/releases").glob("*/*/*_bom_jlc.csv"))
+    assert boms
+    checked = 0
+    for bom in boms:
+        with bom.open(newline="") as stream:
+            for _, refs, footprint, lcsc in list(csv.reader(stream))[1:]:
+                assert "has_board_cutout" in references[lcsc], f"{lcsc}: refresh jlc_reference.json"
+                checked += 1
+                if references[lcsc]["has_board_cutout"]:
+                    ours = REPO / "hardware/circuits/lib/gateway_fp.pretty" / f"{footprint}.kicad_mod"
+                    text = ours.read_text() if ours.exists() else ""
+                    assert "Edge.Cuts" in text or "np_thru_hole" in text, f"{bom.name} {refs} ({lcsc}) needs a board cut-out"
+    assert checked

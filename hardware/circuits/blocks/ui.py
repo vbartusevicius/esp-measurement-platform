@@ -7,7 +7,7 @@ from skidl import Net
 
 R0603 = "Resistor_SMD:R_0805_2012Metric"   # 0805 throughout: hand-soldered
 C0603 = "Capacitor_SMD:C_0805_2012Metric"
-LED_RGB = "gateway_fp:LED_WS2812B-MINI-V3J"
+LED_RGB = "gateway_fp:LED_WS2812B-MINI-V6"
 SOT23_5 = "Package_TO_SOT_SMD:SOT-23-5"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 STATUS_LEDS = ("STATUS", "NET", "SENS")
@@ -43,14 +43,14 @@ def status_leds(gnd, v5, led_data):
     buffer[4] += series[1]
     data = series[2]
     for i, name in enumerate(STATUS_LEDS):
-        led = part("gateway", "WS2812B-MINI-V3J", "WS2812B-MINI-V3J", LED_RGB,
-                   src(mpn="WS2812B-MINI-V3J", mfr="Worldsemi", lcsc="C22371519",
-                       source=f"WS2812B-MINI-V3J RGB LED with gull-wing legs, hand-solderable ({name})"),
+        led = part("gateway", "WS2812B-MINI-V6", "WS2812B-MINI-V6", LED_RGB,
+                   src(mpn="WS2812B-MINI-V6", mfr="Worldsemi", lcsc="C52941386",
+                       source=f"WS2812B-MINI-V6 RGB LED with leads bent under the body, hand-solderable ({name})"),
                    ref=f"D{i + 1}")
         led["DIN"] += data
         led["VDD"] += v5
         led["GND"] += gnd
-        c = cap("100n 50V", src(source="WS2812B-MINI-V3J datasheet: decoupling per LED"))
+        c = cap("100n 50V", src(source="WS2812B-MINI-V6 datasheet: decoupling per LED"))
         c[1] += v5
         c[2] += gnd
         data = Net(f"LED_CHAIN{i + 1}") if i < len(STATUS_LEDS) - 1 else None

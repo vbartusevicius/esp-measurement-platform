@@ -57,7 +57,7 @@ def test_every_polarised_part_has_a_pin_1_pad(board):
     ("Fuse:Fuse_1812_4532Metric", "1.1A", None),
     ("Button_Switch_SMD:SW_SPST_B3U-1000P", "B3U-1000P", None),
     ("Package_TO_SOT_SMD:SOT-23", "BAT54S", "pin1"),
-    ("gateway_fp:LED_WS2812B-MINI-V3J", "WS2812B-MINI-V3J", "pin1"),
+    ("gateway_fp:LED_WS2812B-MINI-V6", "WS2812B-MINI-V6", "pin1"),
     ("LED_SMD:LED_0805_2012Metric", "red", "pin1"),
 ])
 def test_polarity_follows_the_footprint_and_the_tvs_suffix(footprint, value, mark):

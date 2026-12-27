@@ -35,7 +35,8 @@
       "pin_names": {
         "2": "A",
         "1": "C"
-      }
+      },
+      "has_board_cutout": false
     },
     "C118758": {
       "record": {
@@ -62,7 +63,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C142747": {
       "record": {
@@ -89,7 +91,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C149504": {
       "record": {
@@ -122,7 +125,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C15850": {
       "record": {
@@ -160,7 +164,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C16015": {
       "record": {
@@ -187,7 +192,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C167838": {
       "record": {
@@ -214,7 +220,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17414": {
       "record": {
@@ -247,7 +254,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17470": {
       "record": {
@@ -280,7 +288,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17513": {
       "record": {
@@ -313,7 +322,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17557": {
       "record": {
@@ -346,7 +356,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17560": {
       "record": {
@@ -379,7 +390,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17593": {
       "record": {
@@ -412,7 +424,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17630": {
       "record": {
@@ -445,7 +458,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17673": {
       "record": {
@@ -478,7 +492,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17709": {
       "record": {
@@ -511,7 +526,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17710": {
       "record": {
@@ -544,7 +560,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C17961": {
       "record": {
@@ -577,7 +594,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C20526": {
       "record": {
@@ -610,46 +628,8 @@
         "3": "C",
         "1": "B",
         "2": "E"
-      }
-    },
-    "C22371519": {
-      "record": {
-        "componentModelEn": "WS2812B-MINI-V3J",
-        "componentBrandEn": "Worldsemi",
-        "componentSpecificationEn": "SMD-4P,3.5x3.5mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2412021734_Worldsemi-WS2812B-MINI-V3J_C22371519.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
       },
-      "footprint": "LED-SMD_4P-L3.5-W3.5-P1.80-LS6.2_WS2812B-MINI-V3J",
-      "pads": [
-        [
-          "4",
-          -0.9000489999999409,
-          -2.799969000000061
-        ],
-        [
-          "3",
-          0.9000490000000564,
-          -2.799969000000061
-        ],
-        [
-          "2",
-          0.9000490000000564,
-          2.7999689999999453
-        ],
-        [
-          "1",
-          -0.9000489999999409,
-          2.7999689999999453
-        ]
-      ],
-      "pin_names": {
-        "1": "VDD",
-        "2": "DOUT",
-        "3": "GND",
-        "4": "DIN"
-      }
+      "has_board_cutout": false
     },
     "C231329": {
       "record": {
@@ -682,7 +662,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C236111": {
       "record": {
@@ -709,7 +690,8 @@
       "pin_names": {
         "1": "C",
         "2": "A"
-      }
+      },
+      "has_board_cutout": false
     },
     "C28233": {
       "record": {
@@ -747,7 +729,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C28323": {
       "record": {
@@ -785,7 +768,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C2856797": {
       "record": {
@@ -860,7 +844,8 @@
         "8": "8",
         "9": "9",
         "10": "10"
-      }
+      },
+      "has_board_cutout": false
     },
     "C2931912": {
       "record": {
@@ -911,7 +896,8 @@
         "4": "EN",
         "5": "VIN",
         "6": "SW"
-      }
+      },
+      "has_board_cutout": false
     },
     "C2984661": {
       "record": {
@@ -950,7 +936,8 @@
         "3": "3",
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C3309252": {
       "record": {
@@ -998,7 +985,8 @@
         "1": "1",
         "2": "2",
         "3": "3"
-      }
+      },
+      "has_board_cutout": false
     },
     "C34731": {
       "record": {
@@ -1043,7 +1031,8 @@
         "3": "IN-",
         "4": "OUT",
         "5": "VCC+"
-      }
+      },
+      "has_board_cutout": false
     },
     "C41432860": {
       "record": {
@@ -1088,7 +1077,8 @@
         "3": "NC",
         "4": "COM",
         "5": "NO"
-      }
+      },
+      "has_board_cutout": false
     },
     "C4328": {
       "record": {
@@ -1121,7 +1111,8 @@
       "pin_names": {
         "2": "2",
         "1": "1"
-      }
+      },
+      "has_board_cutout": false
     },
     "C440198": {
       "record": {
@@ -1159,7 +1150,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C45783": {
       "record": {
@@ -1197,7 +1189,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C474892": {
       "record": {
@@ -1224,7 +1217,8 @@
       "pin_names": {
         "1": "1",
         "2": "2"
-      }
+      },
+      "has_board_cutout": false
     },
     "C474893": {
       "record": {
@@ -1257,7 +1251,8 @@
         "1": "1",
         "2": "2",
         "3": "3"
-      }
+      },
+      "has_board_cutout": false
     },
     "C47546": {
       "record": {
@@ -1290,7 +1285,48 @@
         "1": "A",
         "3": "AK",
         "2": "K"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C52941386": {
+      "record": {
+        "componentModelEn": "WS2812B-MINI-V6",
+        "componentBrandEn": "Worldsemi",
+        "componentSpecificationEn": "SMD3535-4P",
+        "dataManualUrl": null,
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "LED-SMD_4P-L3.5-W3.5-TL_WS2812B",
+      "pads": [
+        [
+          "1",
+          -1.6375380000000297,
+          0.8900159999999759
+        ],
+        [
+          "2",
+          -1.6375380000000297,
+          -0.8900159999999759
+        ],
+        [
+          "3",
+          1.6375380000000297,
+          -0.8900159999999759
+        ],
+        [
+          "4",
+          1.6375380000000297,
+          0.8900159999999759
+        ]
+      ],
+      "pin_names": {
+        "4": "DIN",
+        "3": "VSS",
+        "2": "DOUT",
+        "1": "VDD"
+      },
+      "has_board_cutout": false
     },
     "C53447011": {
       "record": {
@@ -1329,7 +1365,8 @@
         "2": "2",
         "3": "3",
         "4": "4"
-      }
+      },
+      "has_board_cutout": false
     },
     "C699499": {
       "record": {
@@ -1362,7 +1399,8 @@
         "1": "1",
         "2": "2",
         "3": "3"
-      }
+      },
+      "has_board_cutout": false
     },
     "C719176": {
       "record": {
@@ -1406,7 +1444,8 @@
         "2": "2",
         "1": "1",
         "3": "3"
-      }
+      },
+      "has_board_cutout": false
     },
     "C7484": {
       "record": {
@@ -1451,7 +1490,8 @@
         "3": "GND",
         "4": "Y",
         "5": "VCC"
-      }
+      },
+      "has_board_cutout": false
     },
     "C84256": {
       "record": {
@@ -1478,7 +1518,8 @@
       "pin_names": {
         "2": "+",
         "1": "-"
-      }
+      },
+      "has_board_cutout": false
     },
     "C8598": {
       "record": {
@@ -1505,7 +1546,8 @@
       "pin_names": {
         "1": "-",
         "2": "+"
-      }
+      },
+      "has_board_cutout": false
     },
     "C8678": {
       "record": {
@@ -1532,7 +1574,8 @@
       "pin_names": {
         "2": "A",
         "1": "K"
-      }
+      },
+      "has_board_cutout": false
     },
     "C9900124963": {
       "record": {
@@ -1691,7 +1734,43 @@
         "22": "BOOT",
         "23": "+",
         "24": "-"
-      }
+      },
+      "has_board_cutout": false
+    },
+    "C22371519": {
+      "record": {
+        "componentModelEn": "WS2812B-MINI-V3J",
+        "componentBrandEn": "Worldsemi",
+        "componentSpecificationEn": "SMD-4P,3.5x3.5mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2412021734_Worldsemi-WS2812B-MINI-V3J_C22371519.pdf",
+        "componentLibraryType": "expand",
+        "attributes": []
+      },
+      "footprint": "LED-SMD_4P-L3.5-W3.5-P1.80-LS6.2_WS2812B-MINI-V3J",
+      "pads": [
+        [
+          "RECT",
+          39.731390000000005,
+          29.65547
+        ],
+        [
+          "RECT",
+          39.802260000000004,
+          29.65547
+        ],
+        [
+          "RECT",
+          39.802260000000004,
+          29.435
+        ],
+        [
+          "RECT",
+          39.731390000000005,
+          29.435
+        ]
+      ],
+      "pin_names": {},
+      "has_board_cutout": true
     }
   }
 }

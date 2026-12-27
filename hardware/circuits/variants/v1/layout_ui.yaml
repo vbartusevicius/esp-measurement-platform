@@ -5,7 +5,7 @@
 # Front (F.Cu — 100% Top-only Economic PCBA): 0.96" 64x128 SSD1312 portrait I2C
 # OLED panel floating on 4.0 mm foam strips along x 0..1.4 and 12.4..13.8
 # (y 11.5..39.5, 3.79 mm real air gap to OLED back), two Omron B3U-1000P
-# switches at y 9.3, three WS2812B-MINI-V3J RGB LEDs at y 3.8, 8-pin 0.5 mm
+# switches at y 9.3, three WS2812B-MINI-V6 RGB LEDs at y 3.8, 8-pin 0.5 mm
 # bottom-contact FFC connector J1 (XUNPU FPC-05F-8PH20, H=2.0 mm, mouth +y
 # toward the pass-through slot; opposite-side-contact FFC passes through slot with R>=1.5 mm
 # and total Z<=1.6 mm on F.Cu), plus all 18 unlocked passives/buffer (C1..C11,
@@ -49,9 +49,9 @@ heights:
   default: 1.25
   SW1: 1.6
   SW2: 1.6
-  D1: 1.57
-  D2: 1.57
-  D3: 1.57
+  D1: 1.9
+  D2: 1.9
+  D3: 1.9
   J1: 2.0
   J2: 0.0
 
@@ -67,8 +67,8 @@ parts:
   # --- Mechanical enclosure-mated anchors (locked: true) ---
   SW1: { x: 2.8,   y: 9.3,   rot: 0,   block: btn_ladder, locked: true }
   SW2: { x: 11.0,  y: 9.3,   rot: 0,   block: btn_ladder, locked: true }
-  D1:  { x: 2.5,   y: 3.8,   rot: 0,   block: leds,       locked: true }
-  D2:  { x: 6.9,   y: 3.8,   rot: 0,   block: leds,       locked: true }
-  D3:  { x: 11.3,  y: 3.8,   rot: 0,   block: leds,       locked: true }
+  D1:  { x: 2.5,   y: 3.8,   rot: 270, block: leds,       locked: true }
+  D2:  { x: 6.9,   y: 3.8,   rot: 270, block: leds,       locked: true }
+  D3:  { x: 11.3,  y: 3.8,   rot: 270, block: leds,       locked: true }
   J2:  { x: 6.9,   y: 34.5,  rot: 180, side: back,  block: oled,     locked: true }
   J1:  { x: 6.9,   y: 13.5,  rot: 180, side: front, block: int_main, locked: true }

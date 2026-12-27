@@ -6,7 +6,7 @@ Unified XIAO ESP32-C6 Pin Map:
   1  (D0 / GPIO0)  = V0_10_MCU   -> Dedicated 0-10V / 0-5V / 0.4-4.5V analog input (ADC1_CH0, J2.5)
   2  (D1 / GPIO1)  = MA_MCU      -> Dedicated 4-20 mA loop analog input (ADC1_CH1, 120R shunt, J2.4)
   3  (D2 / GPIO2)  = BTN_LADDER  -> UI board 2-button ADC resistor ladder (ADC1_CH2)
-  4  (D3 / GPIO21) = LED_DATA    -> UI board 3x WS2812B-MINI-V3J RGB LEDs via 5 V buffer
+  4  (D3 / GPIO21) = LED_DATA    -> UI board 3x WS2812B-MINI-V6 RGB LEDs via 5 V buffer
   5  (D4 / GPIO22) = I2C_SDA     -> UI board SSD1312 OLED SDA (4.7k pull-up to +3V3)
   6  (D5 / GPIO23) = I2C_SCL     -> UI board SSD1312 OLED SCL (4.7k pull-up to +3V3)
   7  (D6 / GPIO16) = IO2_MCU     -> Protected sensor IO2: TRIG / SCL / TX (J2 pole 6)
@@ -30,7 +30,7 @@ MCU_PINS = {
     "v0_10_sense": {"pin": "D0/GPIO0", "net": "V0_10_MCU", "note": "ADC1_CH0: 0-10V / 0-5V / 0.4-4.5V / 2-10V input (22k/10k divider, J2 pole 4)"},
     "ma_sense": {"pin": "D1/GPIO1", "net": "MA_MCU", "note": "ADC1_CH1: 4-20 mA current-loop input (50 mA PTC + 120R shunt: 20 mA = 2.40 V, J2 pole 3)"},
     "button_ladder": {"pin": "D2/GPIO2", "net": "BTN_LADDER", "note": "ADC1_CH2: RST/WIFI + PAGE buttons on UI board"},
-    "led_data": {"pin": "D3/GPIO21", "net": "LED_DATA", "note": "WS2812B-MINI-V3J RGB LED chain via 5 V buffer on UI"},
+    "led_data": {"pin": "D3/GPIO21", "net": "LED_DATA", "note": "WS2812B-MINI-V6 RGB LED chain via 5 V buffer on UI"},
     "i2c_sda": {"pin": "D4/GPIO22", "net": "I2C_SDA", "note": "Internal I2C SDA to OLED on UI board"},
     "i2c_scl": {"pin": "D5/GPIO23", "net": "I2C_SCL", "note": "Internal I2C SCL to OLED on UI board"},
     "io2_bus_tx_scl": {"pin": "D6/GPIO16", "net": "IO2_MCU", "note": "Protected sensor IO2: ultrasonic TRIG / I2C SCL / UART TX (J2 pole 6)"},

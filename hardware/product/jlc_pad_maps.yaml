@@ -16,3 +16,5 @@ C2984661:
   # numbers them 1 A, 2 K, 3 E, 4 C (anticlockwise from top right); our footprint
   # follows KiCad's CNY70 symbol, 1 A, 2 K, 3 C, 4 E.
   map: { "1": ["1"], "2": ["2"], "3": ["4"], "4": ["3"] }
+# C52941386 (Worldsemi WS2812B-Mini-V6): EasyEDA numbers pads the same way as our
+# footprint (1 VDD, 2 DOUT, 3 VSS, 4 DIN counter-clockwise), so no pad map is needed.

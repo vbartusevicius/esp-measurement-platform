@@ -289,6 +289,12 @@ def snapshot(*, cached=False):
         notice = raw["result"]["packageDetail"]["dataStr"]["head"].get("license") if raw.get("result") else None
         if notice:
             notices.add(notice)
+        # Detect EasyEDA board cut-out: a SOLIDREGION shape whose layer tag is npth.
+        # Such a footprint needs an Edge.Cuts/NPTH opening in our .kicad_mod or it
+        # won't reflow on a flat board. Recorded so the offline guard test works.
+        shapes = raw["result"]["packageDetail"]["dataStr"].get("shape", []) if raw.get("result") else []
+        data["has_board_cutout"] = any(
+            "SOLIDREGION" in str(s) and "npth" in str(s).lower() for s in shapes)
     document = {"source": "嘉立创EDA/EasyEDA官方库 (JLCEDA/EasyEDA Official Library) and JLCPCB catalogue",
                 "source_links": ["https://lceda.cn/", "https://easyeda.com", JLC_URL, EASYEDA_URL],
                 "source_notices": sorted(notices), "parts": parts}

@@ -155,8 +155,8 @@ CHIRALITY_BY_MPN: dict[str, tuple[tuple[str, ...], int, float]] = {
     "BAT54S,215": (("1", "2", "3"), +1, 1.0),
     # Seeed XIAO ESP32C6 (DIP-14 2.54 mm, CCW 1..14)
     "102010636": (tuple(str(i) for i in range(1, 15)), +1, 150.0),
-    # Worldsemi WS2812B-MINI-V3J (datasheet p.2: 1=VDD TL, 2=DOUT TR, 3=GND BR, 4=DIN BL -> CW)
-    "WS2812B-MINI-V3J": (("1", "2", "3", "4"), -1, 5.0),
+    # Worldsemi WS2812B-MINI-V6 (datasheet p.2, top view: 1=VDD TL, 2=DOUT BL, 3=VSS BR at the chamfer, 4=DIN TR -> CCW)
+    "WS2812B-MINI-V6": (("1", "2", "3", "4"), +1, 5.0),
     # Vishay TCRT5000 (CNY70 pin numbering: 1=A TR, 2=K BR, 4=E BL, 3=C TL -> CW around 1-2-4-3; mounted on B.Cu!)
     "TCRT5000": (("1", "2", "4", "3"), -1, 10.0),
     # Bourns TC33X-2-103E trimmer (top view: 1 BL, 2 apex top, 3 BR -> CW 1-2-3)
@@ -431,7 +431,7 @@ def test_independent_mpn_pin_roles_ui(loaded_boards):
     assert parse_ohms(bom[r_ser_ref].value) == pytest.approx(330.0)
     din_first = _other_pin_net(fps[r_ser_ref], r_ser_pin)
 
-    # 2. WS2812B-MINI-V3J LEDs (D1 -> D2 -> D3): 1=VDD(+5V), 2=DOUT, 3=GND, 4=DIN
+    # 2. WS2812B-MINI-V6 LEDs (D1 -> D2 -> D3): 1=VDD(+5V), 2=DOUT, 3=GND, 4=DIN
     d1, d2, d3 = pad_nets(fps["D1"]), pad_nets(fps["D2"]), pad_nets(fps["D3"])
     for ref, dn in (("D1", d1), ("D2", d2), ("D3", d3)):
         assert dn["1"] == "+5V", f"{ref} pin 1 (VDD) != +5V"
@@ -560,7 +560,7 @@ def test_diode_dc_bias_and_silkscreen_cathode_proximity(loaded_boards, board):
 
     for ref, fp in sorted(fps.items()):
         entry = bom[ref]
-        if not ref.startswith("D") or entry.mpn in ("BAT54S,215", "WS2812B-MINI-V3J"):
+        if not ref.startswith("D") or entry.mpn in ("BAT54S,215", "WS2812B-MINI-V6"):
             continue
         nets = pad_nets(fp)
         assert set(nets) == {"1", "2"}, f"{board}:{ref} expected 2 pads (1=K, 2=A)"
@@ -659,3 +659,75 @@ def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
     # Verify ui:J1 mouth faces +Y directly towards the FFC pass-through slot on Edge.Cuts
     assert t_ui[1] == pytest.approx(-1.0, abs=1e-3), "ui:J1 cable arrival should be -Y (mouth facing +Y slot)"
     assert w_ui[0] == pytest.approx(-1.0, abs=1e-3), "ui:J1 pin 1..8 should run +X -> -X (matching 3D copper stitch)"
+
+
+# ---------------------------------------------------------------------------
+# Released-board WS2812B guard: every WS2812B on released ui and panel boards
+# has pads 1-2-3-4 counter-clockwise from the top, pad nets 1=+5V, 3=GND, and
+# D1.2->D2.4, D2.2->D3.4 daisy-chain. Catches a mirrored (clockwise) footprint
+# that survived into a released board.
+# ---------------------------------------------------------------------------
+
+def _released_boards_with_ui():
+    """Released ui and panel .kicad_pcb paths."""
+    boards = []
+    for board in ("ui", "panel"):
+        pcb = REPO / "hardware/releases/v1" / board / f"{board}.kicad_pcb"
+        if pcb.exists():
+            boards.append((board, pcb))
+    return boards
+
+
+@pytest.mark.parametrize("board,pcb_path", _released_boards_with_ui())
+def test_released_ws2812b_chirality_and_nets(board, pcb_path):
+    """Every WS2812B on a released ui/panel board: pads CCW, 1=+5V, 3=GND,
+    D1.2->D2.4, D2.2->D3.4."""
+    pcb = pcbnew.LoadBoard(str(pcb_path))
+    leds = [fp for fp in pcb.Footprints()
+            if "WS2812B-MINI" in str(fp.GetFPID().GetLibItemName())]
+    assert leds, f"{board}: no WS2812B found on released board"
+    for fp in leds:
+        ref = fp.GetReference()
+        pad_xy = {}
+        for pad in fp.Pads():
+            if pad.GetNumber():
+                pos = pad.GetPosition()
+                pad_xy[pad.GetNumber()] = (pcbnew.ToMM(pos.x), -pcbnew.ToMM(pos.y))
+        order = ["1", "2", "3", "4"]
+        pts = [pad_xy[n] for n in order if n in pad_xy]
+        assert len(pts) == 4, f"{board}:{ref} missing pads: {pad_xy}"
+        area = 0.0
+        for i in range(4):
+            x1, y1 = pts[i]
+            x2, y2 = pts[(i + 1) % 4]
+            area += (x2 - x1) * (y2 + y1)
+        assert area < 0, f"{board}:{ref} pads 1-2-3-4 are clockwise (mirrored): area={area:.4f}"
+        nets = pad_nets(fp)
+        n1 = nets.get("1", "")
+        n3 = nets.get("3", "")
+        # Panel boards prefix nets with board name (e.g. UI_+5V); accept both
+        assert n1.endswith(("+5V", "5V")), f"{board}:{ref} pad 1 net={n1!r} (expected +5V)"
+        assert n3.endswith("GND"), f"{board}:{ref} pad 3 net={n3!r} (expected GND)"
+    by_ref = {fp.GetReference(): pad_nets(fp) for fp in leds}
+    refs = sorted(by_ref, key=lambda ref: int(ref[1:]))
+    assert len(refs) == 3, f"{board}: {refs}"
+    for source, sink in zip(refs, refs[1:]):
+        assert by_ref[source]["2"] and by_ref[source]["2"] == by_ref[sink]["4"], f"{board}: {source}.2 -> {sink}.4 broken"
+    # F.Fab chamfer must be nearest pad 3 (VSS, chamfered corner per datasheet).
+    # Read the F.Fab polygon from the footprint library file.
+    import re
+    fp_name = "LED_WS2812B-MINI-V6.kicad_mod"
+    fp_path = REPO / "hardware/circuits/lib/gateway_fp.pretty" / fp_name
+    text = fp_path.read_text()
+    m = re.search(r'\(fp_poly\s*\(pts\s*((?:\(xy [^)]+\)\s*)+)\)\s*\(stroke.*?F\.Fab',
+                  text, re.DOTALL)
+    assert m, "F.Fab fp_poly not found in V6 footprint"
+    pts = [(float(x), float(y)) for x, y in re.findall(r'\(xy ([\d.\-]+) ([\d.\-]+)\)', m.group(1))]
+    cut_pts = [(x, y) for x, y in pts if abs(x) < 1.75 and abs(y) < 1.75]
+    assert cut_pts, f"F.Fab has no chamfer vertex (cut corner): {pts}"
+    cx, cy = cut_pts[0]
+    pad3, pad4 = (1.565, 0.89), (1.565, -0.89)
+    dist_to_3 = ((cx - pad3[0]) ** 2 + (cy - pad3[1]) ** 2) ** 0.5
+    dist_to_4 = ((cx - pad4[0]) ** 2 + (cy - pad4[1]) ** 2) ** 0.5
+    assert dist_to_3 < dist_to_4, \
+        f"F.Fab chamfer nearest pad 4, not pad 3: cut={cut_pts[0]}, d3={dist_to_3:.2f}, d4={dist_to_4:.2f}"

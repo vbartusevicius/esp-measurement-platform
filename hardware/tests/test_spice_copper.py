@@ -534,7 +534,7 @@ B_drv y_int y_out I = (V(y_int,y_out) / 35.0) * 0.5 * (1 + tanh(min(max((1.4 - V
 R_hiz y_out gnd 50Meg
 .ends
 
-* Worldsemi WS2812B-MINI-V3J RGB LED (1=VDD, 2=DOUT, 3=GND, 4=DIN)
+* Worldsemi WS2812B-MINI-V6 RGB LED (1=VDD, 2=DOUT, 3=GND, 4=DIN)
 .subckt MPN_WS2812B vdd dout gnd din led_cur=0.002
 B_idd vdd gnd I = (0.6m + {led_cur}) * 0.5 * (1 + tanh(min(max((V(vdd,gnd) - 2.5)/0.3, -10), 10)))
 R_din din gnd 5Meg
@@ -726,8 +726,8 @@ def build_board_subdeck(
             lines.append(f"X_{tag} {' '.join(p)} MPN_74AHCT1G125")
             continue
 
-        # Worldsemi WS2812B-MINI-V3J RGB LED (1..4; D3 pin 2 DOUT is unconnected on PCB -> tie to local dummy node)
-        if mpn == "WS2812B-MINI-V3J":
+        # Worldsemi WS2812B-MINI-V6 RGB LED (1..4; D3 pin 2 DOUT is unconnected on PCB -> tie to local dummy node)
+        if mpn == "WS2812B-MINI-V6":
             p1 = pad_spice[(ref, "1")]
             p2 = pad_spice.get((ref, "2"), f"nc_{tag}_dout")
             p3 = pad_spice[(ref, "3")]
