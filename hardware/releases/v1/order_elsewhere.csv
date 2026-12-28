@@ -1,4 +1,4 @@
-Item,Quantity,Part,Mouser,Digi-Key,TME,Other source
-2059-303/998-403 (assembled; LCSC does not sell C3309252): reader:J1,1,WAGO 2059-303/998-403 (3-pole 3 mm SMD push-wire terminal block),,2946-2059-303/998-403CT-ND,2059-303/998-403,
-MCU module (hand-fitted into sockets),1,Seeed Studio XIAO ESP32C6 Pre-Soldered (SKU 102010636),713-102010636,1597-102010636-ND,,
+Item,Quantity,Part,Mouser,Digi-Key,TME,Other sources
+MCU module (hand-fitted into sockets),1,Seeed Studio XIAO ESP32C6 Pre-Soldered (SKU 102010636),713-102010636,1597-102010636-ND,,Seeed Studio / Digi-Key / Mouser
 OLED display (14-pin 0.62 mm solder FPC),1,QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY (0.96 in 64x128 SSD1312 I2C),,,,AliExpress (1005003749452625) / Panelook / JLX
+reader:J1,1,WAGO 2059-303/998-403 (3-pole 3 mm SMD push-wire terminal block),,2946-2059-303/998-403CT-ND,2059-303/998-403,

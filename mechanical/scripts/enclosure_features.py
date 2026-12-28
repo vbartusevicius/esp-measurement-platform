@@ -133,15 +133,21 @@ def terminal_holes():
     }
 
 
+# Interlocking ribs that stick out of a terminal's side within the thickness of the case wall, mm towards
+# (low z, high z): LXW128V and DG127 on their pin 1 side. The ribs of KF350 sit further back, inside the case.
+TERMINAL_RIBS = {"J2": (0.45, 0.0), "J4": (0.0, 0.5)}
+
+
 def wire_entries():
-    """Openings in the top and bottom walls that the push-in terminals'
-    wire-entry faces sit in, flush with the outside."""
+    """Openings in the top and bottom walls that the terminals' wire-entry
+    faces sit in, flush with the outside."""
     entries = []
     for p in part_boxes():
         if p["board"] == "main" and p["ref"] in ALL_TERMINAL_REFS:
             side = "bottom" if p["ref"] in BOTTOM_TERMINAL_REFS else "top"
+            low, high = TERMINAL_RIBS.get(p["ref"], (0.0, 0.0))
             entries.append({"ref": p["ref"], "side": side,
-                            "x0": p["x0"], "x1": p["x1"], "z0": p["z0"], "z1": p["z1"]})
+                            "x0": p["x0"], "x1": p["x1"], "z0": p["z0"] - low, "z1": p["z1"] + high})
     return entries
 
 
@@ -248,10 +254,6 @@ def oled_panel_real():
     mod = oled_module()
     front = TOTAL_D - WALL + OLED_POCKET_DEPTH
     return {"cx": mod["cx"], "cy": mod["cy"], "w": w, "h": h, "t": t, "z0": front - t, "z1": front}
-
-
-def screw_tabs():
-    return SPEC["enclosure"].get("screw_tabs", [])
 
 
 THROUGH_FRONT = {"SW1", "SW2"}

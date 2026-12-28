@@ -3,7 +3,7 @@
 # reflective wheel (axis 20.5 mm out on the GMDM dial, half-disc Ø14.5 mm).
 # Only mechanical anchors (cable terminal J1, optical sensor U1 on back, trimmer RV1 and
 # indicator LED D2 under lid openings) are fixed here; all active/passive parts are placed
-# deterministically by the 2-stage OR-Tools CP-SAT placer (`placer.py`).
+# by the placer.
 
 frame:
   size: { x: 31.5, y: 18.0 }
@@ -31,6 +31,8 @@ heights:
 
 placement:
   default_side: front
+  front_max_height: 2.9   # 3.1 mm to the carrier lid
+  back_max_height: 7.3    # 7.5 mm to the dial glass
   keepouts:
     # Carrier lid clamping posts (dial (-9, +-7) and (19.5, +-6.4), r=1.4 mm) + carrier rim at +x corners
     - { x0: 0.0,  y0: 0.0,  x1: 3.3,  y1: 3.8,  side: front }

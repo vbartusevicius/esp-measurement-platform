@@ -35,7 +35,8 @@ def run_eda(boards, *, fresh=False, do_release=False, do_test=False):
     import render_board
     from product_spec import all_boards
 
-    gen_circuits.main()
+    if gen_circuits.main():
+        sys.exit(1)
     os.chdir(REPO)
     variant = layout.VARIANT
     target_boards = boards or all_boards(layout.SPEC, variant)
@@ -49,8 +50,8 @@ def run_eda(boards, *, fresh=False, do_release=False, do_test=False):
             layout.route(b)
         layout.tidy_silk(b)
         render_board.render(b, "routed", placement=False)
-    if do_release:
-        release.main(variant, target_boards)
+    if do_release and release.main(target_boards):
+        sys.exit(1)
     if do_test:
         subprocess.run([
             sys.executable, "-m", "pytest",
@@ -89,13 +90,16 @@ def run_cad(*, do_test=False):
             "mechanical/tests/test_dial_reader.py",
             "mechanical/tests/test_print_rules.py",
             "mechanical/tests/test_assembly_drawing.py",
+            "mechanical/tests/test_assembly_path.py",
             "-q", "-p", "no:cacheprovider",
         ], cwd=REPO, check=True)
 
 
 def docker_run(variant, service, cmd):
+    # CI (GitHub sets CI=true): part checks use the committed JLCPCB snapshot instead of live requests (release.py)
+    ci = ["-e", "JLC_LIVE=0"] if os.environ.get("CI") else []
     full = ["docker", "compose", "--profile", "hardware", "run", "--rm", "-T",
-            "-e", f"HARDWARE_VARIANT={variant}", service, cmd]
+            "-e", f"HARDWARE_VARIANT={variant}", *ci, service, cmd]
     proc = subprocess.run(full, cwd=REPO, text=True, capture_output=True, check=False)
     for line in (proc.stdout + proc.stderr).splitlines():
         if not any(skip in line for skip in ("Container ", "platform (", "Debug: ", 'assert "Pgm')):
@@ -122,6 +126,7 @@ def run_variant_on_host(variant, args):
                    "mechanical/tests/test_front_legend.py mechanical/tests/test_accessories.py "
                    "mechanical/tests/test_box_enclosure.py mechanical/tests/test_dial_reader.py "
                    "mechanical/tests/test_print_rules.py mechanical/tests/test_assembly_drawing.py "
+                   "mechanical/tests/test_assembly_path.py "
                    "-q -p no:cacheprovider --tb=short")
 
 

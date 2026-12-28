@@ -22,3 +22,6 @@
 (rule creepage_selv_relay
   (constraint creepage (min 8.0mm))
   (condition "(A.hasNetclass('SELV') || A.hasNetclass('SELV-Power')) && (B.hasNetclass('RELAY') || B.hasNetclass('RELAY-Power')) && !(A.Reference == 'K1' && B.Reference == 'K1')"))
+(rule clearance_selv_relay
+  (constraint clearance (min 5.5mm))
+  (condition "(A.hasNetclass('SELV') || A.hasNetclass('SELV-Power')) && (B.hasNetclass('RELAY') || B.hasNetclass('RELAY-Power')) && !(A.Reference == 'K1' && B.Reference == 'K1')"))

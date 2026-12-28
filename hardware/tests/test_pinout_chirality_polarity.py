@@ -51,7 +51,7 @@ def load_bom(board: str) -> dict[str, BomEntry]:
     entries: dict[str, BomEntry] = {}
     with open(bom_path, newline="") as f:
         for row in csv.DictReader(f):
-            for ref in row["Designator"].split(","):
+            for ref in row["Designators"].split(","):
                 ref = ref.strip()
                 entries[ref] = BomEntry(
                     ref=ref,
@@ -61,7 +61,7 @@ def load_bom(board: str) -> dict[str, BomEntry]:
                     lcsc=row["LCSC"].strip(),
                     package=row["Package"].strip(),
                     mount_type=row["Type"].strip(),
-                    place=row["Place"].strip(),
+                    place=row["Assembly"].strip(),
                 )
     return entries
 
@@ -272,12 +272,12 @@ def test_linear_connector_pin_monotonicity(loaded_boards, board):
     from pin 1..N at constant pitch without transposed pins on both F.Cu and B.Cu."""
     _pcb, bom, fps, _nets = loaded_boards[board]
     expected_pitches = {
-        "FPC-05F-8PH20": (8, 0.50),
+        "KH-FPC0.5-H1.2SMT-8P-QCHF": (8, 0.50),
         "QG-6428TSWCG02": (14, 0.62),
         "KF350-3.5-2P": (2, 3.50),
         "KF350-3.5-3P": (3, 3.50),
         "LXW128V-3.50-4P": (4, 3.50),
-        "DG127R-5.08-03P-14-00A(H)": (3, 5.08),
+        "DG127-5.08-03P-14-1002A(H)": (3, 5.08),
         "2059-303/998-403": (3, 3.00),
     }
     for ref, fp in sorted(fps.items()):
@@ -297,6 +297,55 @@ def test_linear_connector_pin_monotonicity(loaded_boards, board):
             assert dxi == pytest.approx(dx0, abs=0.03) and dyi == pytest.approx(dy0, abs=0.03), (
                 f"{board}:{ref} ({mpn}) non-monotonic pin step at pin {i + 1}"
             )
+
+
+TERMINAL_BODY_MM = {   # (pin row to rear face, pin row to wire face) in the manufacturers' drawings
+    "KF350-3.5-2P": (3.50, 3.40),
+    "KF350-3.5-3P": (3.50, 3.40),
+    "LXW128V-3.50-4P": (3.65, 3.70),
+    "DG127-5.08-03P-14-1002A(H)": (4.00, 4.10),   # not DG127R: bent pins, the body lies on its back
+}
+
+
+@pytest.mark.parametrize("ref", ["J1", "J2", "J4", "J5", "J6"])
+def test_screw_terminal_body_stands_on_its_pins_as_drawn(loaded_boards, ref):
+    _pcb, bom, fps, _nets = loaded_boards["main"]
+    fp = fps[ref]
+    turned = round(fp.GetOrientation().AsDegrees()) % 360
+    assert turned in (0, 180)
+    outline = next(i for i in fp.GraphicalItems() if i.GetLayer() == pcbnew.F_Fab and i.GetClass() == "PCB_SHAPE")
+    ys = [pcbnew.ToMM(p.y - fp.GetPosition().y) * (1 if turned == 0 else -1)
+          for p in (outline.GetStart(), outline.GetEnd())]
+    rear, wire_face = TERMINAL_BODY_MM[bom[ref].mpn]
+    assert (-min(ys), max(ys)) == pytest.approx((rear, wire_face), abs=0.02)
+
+
+@pytest.mark.parametrize("net", ["RELAY_COM", "RELAY_NO", "RELAY_NC"])
+def test_mains_tracks_run_on_two_layers(loaded_boards, net):
+    pcb = loaded_boards["main"][0]
+    runs = {}
+    for track in pcb.GetTracks():
+        if track.GetNetname() == net:
+            ends = sorted(((p.x, p.y) for p in (track.GetStart(), track.GetEnd())))
+            runs.setdefault(tuple(ends), set()).add(track.GetLayer())
+    assert runs and all(len(layers) == 2 for layers in runs.values())
+
+
+FFC_TABS_FROM_CONTACT_ROW_MM = {   # recommended land patterns in the manufacturers' drawings
+    "KH-FPC0.5-H1.2SMT-8P-QCHF": 1.70,
+    "FPC-05F-8PH20": 2.58,
+}
+
+
+@pytest.mark.parametrize("board,ref", [("main", "J3"), ("ui", "J1")])
+def test_ffc_connector_mounting_tabs_match_the_part(loaded_boards, board, ref):
+    _pcb, bom, fps, _nets = loaded_boards[board]
+    centers = pad_centers_mounting_view(fps[ref])
+    (x1, y1), (x8, y8) = centers["1"], centers["8"]
+    for tab in ("9", "10"):
+        x, y = centers[tab]
+        distance = abs((x8 - x1) * (y - y1) - (y8 - y1) * (x - x1)) / math.hypot(x8 - x1, y8 - y1)
+        assert distance == pytest.approx(FFC_TABS_FROM_CONTACT_ROW_MM[bom[ref].mpn], abs=0.1), f"{board}:{ref} pad {tab}"
 
 
 def test_inline_relay_geometry_and_chirality_main(loaded_boards):
@@ -601,7 +650,7 @@ def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
         for ref, fp in sorted(fps.items()):
             if (board_name, ref) == ("ui", "J2"):
                 assert fp.IsFlipped(), "ui:J2 OLED hotbar pads must remain on B.Cu"
-                assert bom[ref].place == "NO", "ui:J2 must be excluded from SMT assembly"
+                assert bom[ref].place != "machine", "ui:J2 must be excluded from SMT assembly"
             else:
                 assert not fp.IsFlipped(), f"{board_name}:{ref} must sit on F.Cu for 100% Top-only Economic PCBA"
 
@@ -629,7 +678,7 @@ def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
         return (dx, dy, dn)
 
     j3, j1 = main_fps["J3"], ui_fps["J1"]
-    # Signal row (pins 1..8) sits at the rear of FPC-05F-8PH20; mounting tabs (9, 10) flank the front mouth
+    # Signal row (pins 1..8) sits at the rear of the connector; mounting tabs (9, 10) flank the front mouth
     m_p1, m_p8 = pad_xy(j3, "1"), pad_xy(j3, "8")
     m_sig = ((m_p1[0] + m_p8[0]) / 2, (m_p1[1] + m_p8[1]) / 2)
     m_ear = ((pad_xy(j3, "9")[0] + pad_xy(j3, "10")[0]) / 2, (pad_xy(j3, "9")[1] + pad_xy(j3, "10")[1]) / 2)
@@ -637,7 +686,7 @@ def test_ffc_3d_chirality_and_top_only_smt(loaded_boards):
     t_main = unit(main_vec(m_ear[0] - m_sig[0], m_ear[1] - m_sig[1]))
     # W_main: transverse vector pin 1 -> pin 8
     w_main = unit(main_vec(m_p8[0] - m_p1[0], m_p8[1] - m_p1[1]))
-    # Bottom-contact on F.Cu: contacts face -n (towards PCB)
+    # The connector contacts both cable faces; the cable is inserted contacts towards the PCB (-n) at both ends
     m_contact_main = main_vec(0.0, 0.0, -1.0)
 
     u_p1, u_p8 = pad_xy(j1, "1"), pad_xy(j1, "8")
@@ -723,11 +772,12 @@ def test_released_ws2812b_chirality_and_nets(board, pcb_path):
                   text, re.DOTALL)
     assert m, "F.Fab fp_poly not found in V6 footprint"
     pts = [(float(x), float(y)) for x, y in re.findall(r'\(xy ([\d.\-]+) ([\d.\-]+)\)', m.group(1))]
-    cut_pts = [(x, y) for x, y in pts if abs(x) < 1.75 and abs(y) < 1.75]
-    assert cut_pts, f"F.Fab has no chamfer vertex (cut corner): {pts}"
-    cx, cy = cut_pts[0]
+    cuts = [((x1 + x2) / 2, (y1 + y2) / 2) for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1])
+            if abs(x1 - x2) > 0.01 and abs(y1 - y2) > 0.01]
+    assert len(cuts) == 1, f"F.Fab must have one chamfered corner: {pts}"
+    cx, cy = cuts[0]
     pad3, pad4 = (1.565, 0.89), (1.565, -0.89)
     dist_to_3 = ((cx - pad3[0]) ** 2 + (cy - pad3[1]) ** 2) ** 0.5
     dist_to_4 = ((cx - pad4[0]) ** 2 + (cy - pad4[1]) ** 2) ** 0.5
     assert dist_to_3 < dist_to_4, \
-        f"F.Fab chamfer nearest pad 4, not pad 3: cut={cut_pts[0]}, d3={dist_to_3:.2f}, d4={dist_to_4:.2f}"
+        f"F.Fab chamfer nearest pad 4, not pad 3: cut={cuts[0]}, d3={dist_to_3:.2f}, d4={dist_to_4:.2f}"

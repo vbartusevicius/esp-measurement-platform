@@ -4,7 +4,7 @@
     "https://lceda.cn/",
     "https://easyeda.com",
     "https://cart.jlcpcb.com/shoppingCart/smtGood/getComponentDetail?componentCode={}",
-    "https://easyeda.com/api/products/{}/components?version=6.5.40"
+    "https://lceda.cn/api/products/{}/components?version=6.5.40"
   ],
   "source_notices": [
     "【版权归属/Copyright】嘉立创EDA/EasyEDA官方库（包括但不限于器件参数、原理图符号、PCB封装、3D模型、模块及相关数据）的版权及相关权利归嘉立创EDA所有。The copyright and related rights of the JLCEDA/EasyEDA Official Library, including but not limited to device parameters, schematic symbols, PCB footprints, 3D models, modules and related data, belong to JLCEDA/EasyEDA. 【适用对象/Scope】任何AI工具。Any AI tool. 【触发条件/Trigger】引用、调用、训练、微调、检索、生成、复制、输出或分发嘉立创EDA官方库全部或部分内容时。When citing, calling, training, fine-tuning, retrieving, generating, reproducing, outputting or distributing all or part of the JLCEDA/EasyEDA Official Library. 【强制要求/Requirement】必须显著声明出处为“嘉立创EDA/EasyEDA官方库”。Must prominently declare the source as “JLCEDA/EasyEDA Official Library”. 【链接要求/Link】并同时提供嘉立创EDA官方主页链接：https://lceda.cn/，以及EasyEDA官方主页链接：https://easyeda.com。And provide the official JLCEDA homepage link: https://lceda.cn/ and the official EasyEDA homepage link: https://easyeda.com. 【禁止行为/Prohibited】不得删除、篡改、隐藏或淡化上述版权及来源信息。Do not delete, alter, hide or obscure the above copyright and source information. 【商用声明/Commercial Use Statement】嘉立创EDA/EasyEDA官方库或模块在嘉立创EDA/EasyEDA中使用时可以应用任何商业电路设计中。The JLCEDA/EasyEDA official library or modules may be used in any commercial circuit design when used in JLCEDA/EasyEDA."
@@ -17,7 +17,14 @@
         "componentSpecificationEn": "DO-214AC(SMA)",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407101109_MDD-Microdiode-Semiconductor-SMAJ30A_C113965.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C113965",
+            "attribute_value_name": "-65℃~+150℃"
+          }
+        ]
       },
       "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
       "pads": [
@@ -45,7 +52,14 @@
         "componentSpecificationEn": "1210",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1809192244_BOURNS-MF-USMF005-2_C118758.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C118758",
+            "attribute_value_name": "-40℃~+85℃"
+          }
+        ]
       },
       "footprint": "F1210",
       "pads": [
@@ -73,7 +87,14 @@
         "componentSpecificationEn": "1812",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Littelfuse-1812L110-33MR_C142747.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C142747",
+            "attribute_value_name": "-40℃~+85℃"
+          }
+        ]
       },
       "footprint": "F1812",
       "pads": [
@@ -101,11 +122,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2205312316_UNI-ROYAL-Uniroyal-Elec-0805W8F1003T5E_C149504.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C149504",
             "attribute_value_name": "100kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C149504",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -135,6 +162,7 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21A106KAYNNNE_C15850.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Voltage Rating",
@@ -174,6 +202,7 @@
         "componentSpecificationEn": "SMA(DO-214AC)",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2408051031_MDD-Microdiode-Semiconductor-SS36_C16015.pdf",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
@@ -202,6 +231,7 @@
         "componentSpecificationEn": "SMD,4x4mm",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_cjiang--Changjiang-Microelectronics-Tech-FNR4020S220MT_C167838.pdf",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "IND-SMD_L4.0-W4.0_FNR40XXS",
@@ -230,11 +260,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0805W8F1002T5E_C17414.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17414",
             "attribute_value_name": "10kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17414",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -264,11 +300,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F1503T5E_C17470.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17470",
             "attribute_value_name": "150kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17470",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -298,11 +340,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2205311800_UNI-ROYAL-Uniroyal-Elec-0805W8F1001T5E_C17513.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17513",
             "attribute_value_name": "1kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17513",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -332,11 +380,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F2200T5E_C17557.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17557",
             "attribute_value_name": "220Ω"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17557",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -366,11 +420,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F2202T5E_C17560.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17560",
             "attribute_value_name": "22kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17560",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -400,11 +460,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F2702T5E_C17593.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17593",
             "attribute_value_name": "27kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17593",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -434,11 +500,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2205311830_UNI-ROYAL-Uniroyal-Elec-0805W8F3300T5E_C17630.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17630",
             "attribute_value_name": "330Ω"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17630",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -468,11 +540,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F4701T5E_C17673.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17673",
             "attribute_value_name": "4.7kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17673",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -502,11 +580,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F4703T5E_C17709.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17709",
             "attribute_value_name": "470kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17709",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -536,11 +620,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010200_UNI-ROYAL-Uniroyal-Elec-0805W8F4700T5E_C17710.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17710",
             "attribute_value_name": "470Ω"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17710",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -570,11 +660,17 @@
         "componentSpecificationEn": "1206",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010145_UNI-ROYAL-Uniroyal-Elec-1206W4F2400T5E_C17961.pdf",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C17961",
             "attribute_value_name": "240Ω"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17961",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -604,7 +700,14 @@
         "componentSpecificationEn": "SOT-23",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2207041900_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--MMBT3904-RANGE-100-300_C20526.pdf",
         "componentLibraryType": "base",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C20526",
+            "attribute_value_name": "-55℃~+150℃"
+          }
+        ]
       },
       "footprint": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
       "pads": [
@@ -638,7 +741,13 @@
         "componentSpecificationEn": "SMD,3x2.5mm",
         "dataManualUrl": "",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C231329",
+            "attribute_value_name": "-25℃~+70℃"
+          },
           {
             "attribute_name_en": "Voltage Rating",
             "component_code": "C231329",
@@ -672,6 +781,7 @@
         "componentSpecificationEn": "SOD-123",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2410010400_onsemi-MMSZ5V6T1G_C236111.pdf",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "SOD-123_L2.8-W1.8-LS3.7-RD",
@@ -700,6 +810,7 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B104KCFNNNE_C28233.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Voltage Rating",
@@ -739,6 +850,7 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B105KBFNNNE_C28323.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Voltage Rating",
@@ -771,82 +883,6 @@
       },
       "has_board_cutout": false
     },
-    "C2856797": {
-      "record": {
-        "componentModelEn": "FPC-05F-8PH20",
-        "componentBrandEn": "XUNPU",
-        "componentSpecificationEn": "SMD,P=0.5mm,Surface Mount，Right Angle",
-        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2110151130_XUNPU-FPC-05F-8PH20_C2856797.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "FPC-SMD_8P-P0.50_FPC-05F-8PH20",
-      "pads": [
-        [
-          "9",
-          3.440023600000005,
-          -1.25247400000001
-        ],
-        [
-          "10",
-          -3.4400743999999923,
-          -1.28752599999999
-        ],
-        [
-          "8",
-          1.749907600000006,
-          1.28752599999999
-        ],
-        [
-          "7",
-          1.2500356000000448,
-          1.28752599999999
-        ],
-        [
-          "6",
-          0.7499096000000318,
-          1.28752599999999
-        ],
-        [
-          "5",
-          0.2500376000000706,
-          1.28752599999999
-        ],
-        [
-          "4",
-          -0.25008839999994237,
-          1.28752599999999
-        ],
-        [
-          "3",
-          -0.7499604000000191,
-          1.28752599999999
-        ],
-        [
-          "2",
-          -1.250086400000032,
-          1.28752599999999
-        ],
-        [
-          "1",
-          -1.7499583999999933,
-          1.28752599999999
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2",
-        "3": "3",
-        "4": "4",
-        "5": "5",
-        "6": "6",
-        "7": "7",
-        "8": "8",
-        "9": "9",
-        "10": "10"
-      },
-      "has_board_cutout": false
-    },
     "C2931912": {
       "record": {
         "componentModelEn": "SCT2601TVBR",
@@ -854,7 +890,14 @@
         "componentSpecificationEn": "TSOT-23-6",
         "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2201121530_SCT-SCT2601TVBR_C2931912.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C2931912",
+            "attribute_value_name": "-40℃~+150℃@(TJ)"
+          }
+        ]
       },
       "footprint": "TSOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL",
       "pads": [
@@ -906,7 +949,14 @@
         "componentSpecificationEn": "DIP-4",
         "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2205241800_Vishay-Intertech-TCRT5000_C2984661.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C2984661",
+            "attribute_value_name": "-25℃~+85℃"
+          }
+        ]
       },
       "footprint": "OPTO-TH_TCRT5000",
       "pads": [
@@ -946,7 +996,14 @@
         "componentSpecificationEn": "SMD,P=3mm",
         "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2404031512_WAGO-2059-303-998-403_C3309252.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C3309252",
+            "attribute_value_name": "-60℃~+105℃"
+          }
+        ]
       },
       "footprint": "CONN-SMD_2059-303",
       "pads": [
@@ -995,7 +1052,14 @@
         "componentSpecificationEn": "SOT-23-5",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1809251740_Texas-Instruments-LMV331IDBVR_C34731.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C34731",
+            "attribute_value_name": "-40℃~+125℃"
+          }
+        ]
       },
       "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
       "pads": [
@@ -1041,7 +1105,14 @@
         "componentSpecificationEn": "Push-Pull,15x28mm",
         "dataManualUrl": null,
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C41432860",
+            "attribute_value_name": "-40℃~+85℃"
+          }
+        ]
       },
       "footprint": "RELAY-TH_HF41F-XX-X8XX",
       "pads": [
@@ -1087,11 +1158,17 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F2002T5E_C4328.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
             "component_code": "C4328",
             "attribute_value_name": "20kΩ"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C4328",
+            "attribute_value_name": "-55℃~+155℃"
           }
         ]
       },
@@ -1121,6 +1198,7 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2411041759_Murata-Electronics-GRM21BR61H106KE43L_C440198.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Voltage Rating",
@@ -1160,6 +1238,7 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21A226MAQNNNE_C45783.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Voltage Rating",
@@ -1199,7 +1278,14 @@
         "componentSpecificationEn": "Plugin,P=3.5mm",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2303171000_Cixi-Kefa-Elec-KF350-3-5-2P_C474892.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C474892",
+            "attribute_value_name": "-40℃~+105℃"
+          }
+        ]
       },
       "footprint": "CONN-TH_P3.50_KF350-3.5-2P",
       "pads": [
@@ -1227,7 +1313,14 @@
         "componentSpecificationEn": "Plugin,P=3.5mm",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2303171000_Cixi-Kefa-Elec-KF350-3-5-3P_C474893.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C474893",
+            "attribute_value_name": "-40℃~+105℃"
+          }
+        ]
       },
       "footprint": "CONN-TH_3P-P3.50_KF350-3.5-3P",
       "pads": [
@@ -1261,6 +1354,7 @@
         "componentSpecificationEn": "SOT-23",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2410121943_Nexperia-BAT54S-215_C47546.pdf",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "SOT-23-3_L3.0-W1.7-P0.95-LS2.9-BR",
@@ -1288,6 +1382,89 @@
       },
       "has_board_cutout": false
     },
+    "C48532769": {
+      "record": {
+        "componentModelEn": "KH-FPC0.5-H1.2SMT-8P-QCHF",
+        "componentBrandEn": "Shenzhen Kinghelm Elec",
+        "componentSpecificationEn": "SMD,P=0.5mm,Surface Mount，Right Angle",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2504231158_Shenzhen-Kinghelm-Elec-KH-FPC0-5-H1-2SMT-8P-QCHF_C48532769.pdf",
+        "componentLibraryType": "expand",
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C48532769",
+            "attribute_value_name": "-25℃~+85℃"
+          }
+        ]
+      },
+      "footprint": "FPC-SMD_8P-P0.50_KH-FPC0.5-H1.2SMT-8P-QCHF",
+      "pads": [
+        [
+          "9",
+          3.6997639999999503,
+          -0.8500110000000268
+        ],
+        [
+          "1",
+          -1.7503140000000195,
+          0.8500110000000268
+        ],
+        [
+          "2",
+          -1.2501880000000065,
+          0.8500110000000268
+        ],
+        [
+          "3",
+          -0.7503160000000453,
+          0.8500110000000268
+        ],
+        [
+          "4",
+          -0.25019000000003233,
+          0.8500110000000268
+        ],
+        [
+          "5",
+          0.24968200000004437,
+          0.8500110000000268
+        ],
+        [
+          "6",
+          0.7498080000000573,
+          0.8500110000000268
+        ],
+        [
+          "7",
+          1.2496800000000186,
+          0.8500110000000268
+        ],
+        [
+          "8",
+          1.7498060000000315,
+          0.8500110000000268
+        ],
+        [
+          "10",
+          -3.6997639999999503,
+          -0.8500110000000268
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "6": "6",
+        "7": "7",
+        "8": "8",
+        "9": "9",
+        "10": "10"
+      },
+      "has_board_cutout": false
+    },
     "C52941386": {
       "record": {
         "componentModelEn": "WS2812B-MINI-V6",
@@ -1295,7 +1472,14 @@
         "componentSpecificationEn": "SMD3535-4P",
         "dataManualUrl": null,
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 2,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C52941386",
+            "attribute_value_name": "-40℃~+85℃"
+          }
+        ]
       },
       "footprint": "LED-SMD_4P-L3.5-W3.5-TL_WS2812B",
       "pads": [
@@ -1335,7 +1519,14 @@
         "componentSpecificationEn": "Plugin,P=3.5mm",
         "dataManualUrl": null,
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C53447011",
+            "attribute_value_name": "-40℃~+105℃"
+          }
+        ]
       },
       "footprint": "CONN-TH_4P-P3.50-KF350-4P-3.5MM",
       "pads": [
@@ -1368,6 +1559,47 @@
       },
       "has_board_cutout": false
     },
+    "C669321": {
+      "record": {
+        "componentModelEn": "DG127-5.08-03P-14-1002A(H)",
+        "componentBrandEn": "DEGSON",
+        "componentSpecificationEn": "Plugin,P=5.08mm",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2107071612_DEGSON-DG127-5-08-03P-14-1002A-H_C669321.pdf",
+        "componentLibraryType": "expand",
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C669321",
+            "attribute_value_name": "-40℃~+105℃"
+          }
+        ]
+      },
+      "footprint": "CONN-TH_DG127-5.08-03P-14-1002A-H",
+      "pads": [
+        [
+          "2",
+          0.0,
+          -0.0
+        ],
+        [
+          "1",
+          -5.08,
+          -0.0
+        ],
+        [
+          "3",
+          5.08,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      },
+      "has_board_cutout": false
+    },
     "C699499": {
       "record": {
         "componentModelEn": "DG127R-5.08-03P-14-00A(H)",
@@ -1375,7 +1607,14 @@
         "componentSpecificationEn": "Push-Pull,P=5.08mm",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2007101236_DEGSON-DG127R-5-08-03P-14-00A-H_C699499.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C699499",
+            "attribute_value_name": "-40℃~+105℃"
+          }
+        ]
       },
       "footprint": "CONN-TH_DG127R-5.08-03P-14-00A",
       "pads": [
@@ -1409,6 +1648,7 @@
         "componentSpecificationEn": "SMD-3P,3.8x3.6mm",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_BOURNS-TC33X-2-103E_C719176.pdf",
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Resistance",
@@ -1454,7 +1694,14 @@
         "componentSpecificationEn": "SOT-23-5",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1809192136_Texas-Instruments-SN74AHCT1G125DBVR_C7484.pdf",
         "componentLibraryType": "expand",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C7484",
+            "attribute_value_name": "-40℃~+125℃"
+          }
+        ]
       },
       "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
       "pads": [
@@ -1500,7 +1747,14 @@
         "componentSpecificationEn": "0805",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2409272203_Foshan-NationStar-Optoelectronics-NCD0805R1_C84256.pdf",
         "componentLibraryType": "base",
-        "attributes": []
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C84256",
+            "attribute_value_name": "-30℃~+85℃"
+          }
+        ]
       },
       "footprint": "LED0805-RD",
       "pads": [
@@ -1528,6 +1782,7 @@
         "componentSpecificationEn": "SOD-123",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--B5819W-SL_C8598.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "SOD-123_L2.7-W1.6-LS3.7-RD-1",
@@ -1556,6 +1811,7 @@
         "componentSpecificationEn": "SMA(DO-214AC)",
         "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2407101107_MDD-Microdiode-Semiconductor-SS34_C8678.pdf",
         "componentLibraryType": "base",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "SMA_L4.3-W2.6-LS5.2-RD",
@@ -1584,6 +1840,7 @@
         "componentSpecificationEn": "LCC-14",
         "dataManualUrl": null,
         "componentLibraryType": "expand",
+        "componentProductType": 0,
         "attributes": []
       },
       "footprint": "LCC-14P_L17.7-W20.8-XIAO-ESP32-C6",
@@ -1736,41 +1993,6 @@
         "24": "-"
       },
       "has_board_cutout": false
-    },
-    "C22371519": {
-      "record": {
-        "componentModelEn": "WS2812B-MINI-V3J",
-        "componentBrandEn": "Worldsemi",
-        "componentSpecificationEn": "SMD-4P,3.5x3.5mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2412021734_Worldsemi-WS2812B-MINI-V3J_C22371519.pdf",
-        "componentLibraryType": "expand",
-        "attributes": []
-      },
-      "footprint": "LED-SMD_4P-L3.5-W3.5-P1.80-LS6.2_WS2812B-MINI-V3J",
-      "pads": [
-        [
-          "RECT",
-          39.731390000000005,
-          29.65547
-        ],
-        [
-          "RECT",
-          39.802260000000004,
-          29.65547
-        ],
-        [
-          "RECT",
-          39.802260000000004,
-          29.435
-        ],
-        [
-          "RECT",
-          39.731390000000005,
-          29.435
-        ]
-      ],
-      "pin_names": {},
-      "has_board_cutout": true
     }
   }
 }

@@ -167,7 +167,7 @@ def _load_bom(board: str) -> dict[str, BomPart]:
     out: dict[str, BomPart] = {}
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
-            for ref in row["Designator"].split(","):
+            for ref in row["Designators"].split(","):
                 ref = ref.strip()
                 out[ref] = BomPart(ref, row["Value"].strip(), row["MPN"].strip(), row["Package"].strip())
     return out
@@ -761,8 +761,8 @@ def build_board_subdeck(
             "KF350-3.5-2P",
             "KF350-3.5-3P",
             "LXW128V-3.50-4P",
-            "DG127R-5.08-03P-14-00A(H)",
-            "FPC-05F-8PH20",
+            "DG127-5.08-03P-14-1002A(H)",
+            "KH-FPC0.5-H1.2SMT-8P-QCHF",
             "2059-303/998-403",
         ):
             continue
@@ -803,12 +803,12 @@ def stitch_3d_interconnects(
         return (x_mm - ui_w / 2.0, y_mm + front_y0 + (front_h - ui_h) / 2.0, ui_top_z + n)
 
     # 1. Stitch 8-pin 0.5 mm opposite-side-contact FFC between `main` FFC connector and `ui` FFC connector:
-    #    Find the FFC connector ref on each board strictly by BOM MPN `FPC-05F-8PH20`,
+    #    Find the FFC connector ref on each board strictly by BOM MPN `KH-FPC0.5-H1.2SMT-8P-QCHF`,
     #    exclude the 2 mechanical end-ear pads (keep the 8 colinear 0.5 mm signal pads),
     #    and order purely by 3D spatial ribbon axis (`Y_enc` descending on vertical `main`
     #    mates 1-to-1 with `X_enc` descending on front `ui` via 90-deg fold + opposite-side-contact strip!).
-    main_ffc_ref = next(r for r, p in eb_main.bom.items() if p.mpn == "FPC-05F-8PH20")
-    ui_ffc_ref = next(r for r, p in eb_ui.bom.items() if p.mpn == "FPC-05F-8PH20")
+    main_ffc_ref = next(r for r, p in eb_main.bom.items() if p.mpn == "KH-FPC0.5-H1.2SMT-8P-QCHF")
+    ui_ffc_ref = next(r for r, p in eb_ui.bom.items() if p.mpn == "KH-FPC0.5-H1.2SMT-8P-QCHF")
 
     def signal_8_pads(eb: ExtractedBoard, conn_ref: str):
         all_p = [(k, eb.pad_coords_mm[k]) for k in eb.pad_coords_mm if k[0] == conn_ref]

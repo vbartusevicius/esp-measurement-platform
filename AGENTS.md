@@ -8,16 +8,13 @@ its checks before you report the work as done.
 
 ### Check your change
 
-All firmware checks run in Docker (`compose.yaml` profiles `firmware` and `test`; nothing is installed on the host
-except Docker itself):
+All tools come from the shared images of [hardware-toolchains](https://github.com/vbartusevicius/hardware-toolchains),
+pinned by tag and digest in `compose.yaml`. This repository has no Dockerfiles and nothing is installed on the host
+except Docker itself.
 
-- Unit tests, containerized (CI builds the same image with `docker build -f Dockerfile.test`):
-  `docker compose --profile test run --rm -T test "pio test -e native"`
-  (build the image once: `docker compose --profile test build test`).
-- Firmware build (PlatformIO 6.1.19 pinned in `Dockerfile.firmware`):
-  `docker compose --profile firmware build firmware` once, then
-  `docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"`.
-  The service mounts `.:/project`, keeps the PlatformIO package cache in the named volume `esp-pio`
+- Unit tests: `docker compose --profile firmware run --rm -T firmware "pio test -e native"`.
+- Firmware build: `docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"`.
+  The service mounts the repository at `/work`, keeps the PlatformIO packages in the named volume `platformio-cache`
   and sets `PLATFORMIO_BUILD_DIR=/tmp/build` so container objects never end up in the host's `.pio/`.
 - Unused includes: `docker compose --profile firmware run --rm -T firmware "bash tools/check_includes.sh"`.
 - Python tooling tests (packager etc.): `docker compose --profile firmware run --rm -T firmware "python3 -m unittest discover -s tools -p 'test_*.py' -v"`.
@@ -72,30 +69,27 @@ except Docker itself):
 
 ## Hardware and enclosure
 
-All EDA and CAD work runs in containers. Build them with `docker compose --profile hardware build eda cad`, then run
-commands as `docker compose --profile hardware run --rm eda "<command>"` (or `cad`). The repository is mounted at
-`/work`. The EDA image is multi-arch and runs natively on Apple Silicon; other images keep their compose-declared platform.
+All EDA and CAD work runs in the shared images:
+`docker compose --profile hardware run --rm eda "<command>"` (or `cad`). The repository is mounted at `/work`.
+
+`hardware/scripts/{gen_circuits,release,jlc_parts,order_parts,panelize,render_board,assembly_drawing}.py` and
+`hardware/circuits/{common,product_spec}.py` only point to the `boardkit` package in the image. Fix shared behaviour in
+`hardware-toolchains`, then move the pins in `compose.yaml` and rerun all tests. Facts about this product belong in
+`hardware/circuits/project.py` or under `tooling:` in `spec.yaml`.
 
 ### Pipeline
 
 - Everything at once: `python3 hardware/scripts/build.py [--eda] [--cad] [--release] [--test] [--fresh]` from the host.
 - Boards are `main`, `ui` and `reader`. The stored layout is `hardware/layout/v1/<board>/<board>.kicad_pcb`;
   `hardware/scripts/layout.py <board> <command>` changes it. Its docstring lists the commands.
-- Placement: `layout_<board>.yaml` holds only `locked: true` mechanical/enclosure-mated anchors and keepouts; never
-  hand-maintain passive or IC coordinate tables. `hardware/scripts/placer.py` (`layout.py <board> autoplace`, or
-  `build.py --eda --fresh`) runs a deterministic two-stage Google OR-Tools CP-SAT placer (`ortools.sat.python.cp_model`,
-  0.05 mm integer grid, fixed seed, single worker): Stage 1 solves all active ICs (with a Stage-1 moat reserved for HF
-  passives), magnetics, discrete semiconductors and fuses simultaneously (`AddNoOverlap2D` on `F.Cu`, `B.Cu`, 3D height
-  limits under raised socketed modules, and cross-face `F<->B` drill/escape shadows) minimizing weighted L1 pad-to-pad
-  Manhattan wirelength with 3-4x priority on unprotected power/field-terminal entry nets (`VIN_RAW`, `VIN_FUSED`,
-  `*_TERM`) and switching nodes (`BUCK5_SW`); Stage 2 freezes Stage 1 with routing-escape halos and solves 2-pin
-  passives in functional batches (`is_vert` 0/90 width/height swap with full 4-orientation per-pad modeling, HF
-  input/bootstrap caps solved before bulk caps) with shared-parent pin attraction so decoupling/filter passives pull
-  directly to their parent IC's local power and ground pins, followed by `uncross_and_align_passives` (zero-courtyard
-  180-deg uncrossing and clash-free adjacent pin-pair midpoint alignment). Before `.dsn` export, `add_gnd_vias` drops
-  locked through-vias beside SMD `GND` pads into the `In1.Cu` ground plane.
-- Autorouting: `layout.py <board> route [seconds]` (default time limit 600 s) uses fastroute (`--router.fanout.enabled=false`), installed from a
-  pinned release in `docker/eda/Dockerfile`. The exported `.dsn` adds a +3 um rounding margin above KiCad DRC clearance
+- Placement and routing of a new or changed board: `/hardware-product-os:route-board` (its `route_board.py`). It writes
+  `<board>.placement.json` beside the stored layout; commit both. `layout_<board>.yaml` holds only `locked: true`
+  anchors that the enclosure decides, `placement.keepouts` and the height limits; never hand-maintain coordinates of
+  passives or ICs. `placer.py` is the older placer, used only by `layout.py <board> autoplace` and for parts that
+  `sync` adds. Before `.dsn` export, `add_gnd_vias` drops locked through-vias beside SMD `GND` pads into the `In1.Cu`
+  ground plane.
+- Autorouting: `layout.py <board> route [seconds]` (default time limit 600 s) uses the image's fastroute
+  (`--router.fanout.enabled=false`). The exported `.dsn` adds a +3 um rounding margin above KiCad DRC clearance
   minimums, overriding `(type wire_smd)` back to `base_clearance + 3 um` and `(type smd_smd)` to `50 um` on SELV
   netclasses so traces escape fine-pitch IC/FFC pads cleanly while `RELAY-Power` keeps its full 2503 um mains spacing.
   If `.tune` length-matching is ever used, keep it strictly on 2-pin point-to-point branches (never 3+-pin nets).
@@ -115,8 +109,6 @@ commands as `docker compose --profile hardware run --rm eda "<command>"` (or `ca
   - Ground is routed as an ordinary net (with locked `add_gnd_vias` plane ties) and skipped by the smoother; its extra
     tracks and vias to the In1 plane stay.
   - `seat_track_ends` runs on every save for tracks carried onto moved footprints; it finds nothing on a fresh route.
-- To bump fastroute, use a release at least 7 days old and update `FASTROUTE_VERSION` and `FASTROUTE_SHA256` (from the
-  release's `SHA256SUMS.txt`, `linux-x64` asset), then reroute every board and release.
 
 ### Check your change
 

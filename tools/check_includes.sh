@@ -1,14 +1,14 @@
 #!/bin/bash
 # Reports unused includes in lib/ and src/ (clang-tidy include cleaner on the
 # xiao_c6 build). Run in the firmware container:
-#   docker run --rm -v "$PWD":/project -v esp-pio:/root/.platformio esp-firmware "bash tools/check_includes.sh"
+#   docker compose --profile firmware run --rm -T firmware "bash tools/check_includes.sh"
 # Umbrella headers (<Arduino.h>, <ArduinoJson.h>) can show up as "not used
 # directly"; they are the libraries' public headers, keep them.
 set -e
-apt-get update -qq >/dev/null && apt-get install -y -qq clang-tidy >/dev/null 2>&1
+command -v clang-tidy >/dev/null || { apt-get update -qq && apt-get install -y -qq clang-tidy; } >/dev/null 2>&1
 pio run -e xiao_c6 -t compiledb >/dev/null 2>&1
 mkdir -p /tmp/tidydb
-export PATH=$PATH:/root/.platformio/packages/toolchain-riscv32-esp/bin
+export PATH=$PATH:/opt/platformio/packages/toolchain-riscv32-esp/bin
 GXX=riscv32-esp-elf-g++
 SYS=$($GXX -xc++ -E -v - </dev/null 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p' | grep '^ ' | sed 's/^ *//' | while read -r d; do readlink -f "$d"; done)
 python3 - "$SYS" <<'EOF'
@@ -35,7 +35,7 @@ FILES=$(python3 -c "import json;print(' '.join(sorted({e['file'] for e in json.l
 clang-tidy -p /tmp/tidydb --quiet \
   --checks='-*,misc-include-cleaner' \
   --config="{CheckOptions: {misc-include-cleaner.MissingIncludes: false}}" \
-  --header-filter='/project/(lib|src)/.*' \
+  --header-filter='/work/(lib|src)/.*' \
   $FILES 2>&1 > /tmp/tidy.log || true
 echo "compile errors in project files: $(grep -c 'error:' /tmp/tidy.log)"
 grep -E "error:" /tmp/tidy.log | sort -u | head -5

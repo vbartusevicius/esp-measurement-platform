@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import cadquery as cq
+import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "mechanical/scripts"))
@@ -87,5 +88,60 @@ def test_distance_pod_clamps_both_sensors_and_has_open_wire_port():
     for sx in (-bdp.US_HORN_DX, bdp.US_HORN_DX):
         assert cover.isInside(cq.Vector(sx, bdp.US_Y, bdp.US_TOP_Z + 0.5))
 
-    # 6. Rear wire exit port at (x = 16.0, y = POD_H/2 - WALL/2, z = 13.5) is open
-    assert not base.isInside(cq.Vector(16.0, bdp.POD_H / 2 - bdp.WALL / 2, 13.5))
+    # 6. The rear wire exit behind the A02YYUW's boot is open
+    assert not base.isInside(cq.Vector(bdp.CABLE_X, bdp.POD_H / 2 - bdp.WALL / 2, bdp.CABLE_Z))
+
+
+def test_distance_pod_sits_flat_under_a_tank_lid():
+    screw_head = 2.4   # M3 pan head
+    assert bdp.build_pod_cover().val().BoundingBox().zmax + screw_head <= bdp.build_pod_base().val().BoundingBox().zmax
+
+
+def test_distance_pod_cable_drops_in_from_above_with_its_plug_fitted():
+    """The A02YYUW's plug is wider than the cable hole, so nothing may close the slot before the cover does."""
+    wall_y = bdp.POD_H / 2 - bdp.WALL / 2
+    cable = bdp.box(-2.4, 2.4, wall_y - 1, bdp.POD_H / 2 + 3, bdp.CABLE_Z, bdp.POD_Z + 1).union(
+        bdp.cyl_y(bdp.CABLE_X, wall_y - 1, bdp.POD_H / 2 + 3, bdp.CABLE_Z, 4.8))
+    assert bdp.build_pod_base().intersect(cable).val().Volume() < 1e-3
+    held = bdp.cyl_y(bdp.CABLE_X, wall_y - 1, wall_y + 1, bdp.CABLE_Z, 4.8)
+    cover = bdp.build_pod_cover()
+    assert cover.intersect(held).val().Volume() < 1e-3
+    assert cover.val().isInside(cq.Vector(bdp.CABLE_X, wall_y, bdp.CABLE_Z + bdp.CABLE_D / 2 + 0.5))
+
+
+def test_distance_pod_parts_are_single_solids_that_do_not_overlap():
+    base, cover = bdp.build_pod_base(), bdp.build_pod_cover()
+    assert len(base.val().Solids()) == len(cover.val().Solids()) == 1
+    assert base.intersect(cover).val().Volume() < 1e-3
+
+
+def test_every_duct_bracket_pillar_is_joined_to_the_flange():
+    """The side bows also join the pillars, so one solid is not proof: cut every pillar just below the flange."""
+    bracket = brd.build_duct_tube_bracket()
+    for sx in brd.TUBE_CRADLE_XS:
+        for z in (-3.9, -4.5, -5.5):
+            section = bracket.intersect(brd.box(sx - 7, sx + 7, brd.TUBE_Y - 7, brd.TUBE_Y + 7, z - 0.05, z + 0.05))
+            assert section.val().Volume() / 0.1 >= 50.0, (sx, z)
+
+
+def test_duct_clamp_bolt_heads_and_nuts_have_room():
+    base, bracket = brd.build_cajoe_base(), brd.build_duct_tube_bracket()
+    pcb = brd.cajoe_board_and_tube_solids()[0][0]
+    for sx in (-brd.CLAMP_X, brd.CLAMP_X):
+        head = brd.cyl_z(sx, brd.TUBE_Y, brd.CLAMP_BOSS_TOP + 0.01, brd.CLAMP_BOSS_TOP + 2.4, 6.0)
+        assert head.val().BoundingBox().zmax < brd.PCB_Z - 1.0
+        assert base.intersect(head).val().Volume() < 1e-3 and pcb.intersect(head).val().Volume() < 1e-3
+        nut = brd.cyl_z(sx, brd.TUBE_Y, -7.0, -4.5, 6.2)
+        assert bracket.intersect(nut).val().Volume() < 1e-3
+
+
+@pytest.mark.parametrize(("released", "build"), [
+    (bdp.OUT / "distance_pod_base.step", bdp.build_pod_base),
+    (bdp.OUT / "distance_pod_cover.step", bdp.build_pod_cover),
+    (brd.OUT / "cajoe_box_base.step", brd.build_cajoe_base),
+    (brd.OUT / "cajoe_box_cover.step", brd.build_cajoe_cover),
+    (brd.OUT / "duct_tube_bracket.step", brd.build_duct_tube_bracket),
+], ids=lambda value: getattr(value, "stem", ""))
+def test_released_accessories_match_the_code(released, build):
+    volume = cq.importers.importStep(str(released)).val().Volume()
+    assert volume == pytest.approx(build().val().Volume(), rel=1e-4), f"{released.name}: run the CAD build"

@@ -6,10 +6,10 @@
       "left",
       "top"
     ],
-    "max_point_to_tab_mm": 39.8,
+    "max_point_to_tab_mm": 39.995,
     "farthest_point": [
       39.8,
-      -38.7
+      -34.705
     ],
     "tab_centroid": [
       12.393,

@@ -135,7 +135,7 @@ def test_cover_side_wall_clears_the_base_walls(solids):
     slots = be.terminal_slots()
 
     def free_z(side):
-        covered = [(s["z0"], s["z1"]) for s in slots if s["side"] == side] + [(8.8, 14.2)]  # + snap keepers
+        covered = [(s["z0"], s["z1"]) for s in slots if s["side"] == side]
         return next(z for z in (z / 10 for z in range(30, 420, 5))
                     if z > be.WALL + 1 and all(not (a - 0.3 <= z <= b + 0.3) for a, b in covered))
 

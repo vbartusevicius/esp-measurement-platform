@@ -20,24 +20,23 @@
   qty: 1
   part: 'Cixi Kefa Elec KF350-3.5-2P (LCSC C474892): 2-pole 3.5 mm vertical THT screw
     terminal, 300 V / 10 A'
-  description: SELV 9-30 V DC input (GND / VIN+); excluded from JLCPCB SMT BOM/CPL
-    for 100% Top-only Economic PCBA
+  description: SELV 9-30 V DC input (GND / VIN+); not in the JLCPCB assembly files
   source: LCSC
   lcsc: C474892
 - item: Sensor screw terminals 3P (hand-soldered THT) (main J5, main J6)
   qty: 2
   part: 'Cixi Kefa Elec KF350-3.5-3P (LCSC C474893): 3-pole 3.5 mm vertical THT screw
     terminal, 300 V / 10 A'
-  description: Top sensor bank poles 5-10 (IO1..IO4, GND, GND); excluded from JLCPCB
-    SMT BOM/CPL for Top-only Economic PCBA
+  description: Top sensor bank poles 5-10 (IO1..IO4, GND, GND); not in the JLCPCB
+    assembly files
   source: LCSC
   lcsc: C474893
 - item: Sensor screw terminal 4P (hand-soldered THT) (main J2)
   qty: 1
   part: 'LXWCONN LXW128V-3.50-4P (LCSC C53447011): 4-pole 3.5 mm vertical THT screw
     terminal, 300 V / 10 A'
-  description: Top sensor bank poles 1-4 (+5V, +24V, 4-20mA, 0-10V); excluded from
-    JLCPCB SMT BOM/CPL for Top-only Economic PCBA
+  description: Top sensor bank poles 1-4 (+5V, +24V, 4-20mA, 0-10V); not in the JLCPCB
+    assembly files
   source: LCSC
   lcsc: C53447011
 - item: OLED display (14-pin 0.62 mm solder FPC)
@@ -64,18 +63,26 @@
   source: LCSC
   lcsc: C5242661
   contact_side: opposite
-- item: Case base (snap-fit, no screws)
+- item: Case base
   qty: 1
   part: enclosure/base.stl
-  description: PETG or ASA, 0.2 mm layers, rail channel face down; slide the populated
-    main board in from the open left side (terminal blocks enter the wall slots),
-    clip THT solder tails to <= 2.5 mm
+  description: PETG or ASA (UL94 V-0 filament when J4 carries 230 V), 0.2 mm layers,
+    rail channel face down; slide the populated main board in from the open left side
+    (terminal blocks enter the wall slots), clip THT solder tails to <= 2.5 mm, J4
+    and K1 to <= 1.5 mm
   source: printed
-- item: Case cover (snap-fit, no screws)
+- item: Case cover
   qty: 1
   part: enclosure/cover.stl
-  description: PETG or ASA, 0.2 mm layers, front face down; the two button bumps stand
-    0.6 mm proud, so enable supports from the build plate (or set BUTTON_TAB boss_height
-    = 0 for a flat face); buttons are C-shaped spring tabs in the front wall with
-    plungers (no separate parts); slides onto the base from the left
+  description: PETG or ASA (UL94 V-0 filament when J4 carries 230 V), 0.2 mm layers,
+    front face down; the two button bumps stand 0.6 mm proud, so enable supports from
+    the build plate (or set BUTTON_TAB boss_height = 0 for a flat face); buttons are
+    C-shaped spring tabs in the front wall with plungers (no separate parts); its
+    three tabs hook into the base floor and it swings shut
   source: printed
+- item: Case cover screws
+  qty: 2
+  part: M2 x 6 mm pan-head self-tapping screw for plastic
+  description: through the cover's front shoulders into the base; heads end flush
+  source: any
+  kind: utility

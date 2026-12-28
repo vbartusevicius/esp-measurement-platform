@@ -107,14 +107,9 @@ SIDE_GAP = 0.6   # between side labels and windows / keepers / each other
 
 
 def side_keepouts():
-    """(u0, v0, u1, v1) of what lies under or in the right side face: the snap
-    keepers cut into the wall from inside and the screwdriver access openings."""
+    """(u0, v0, u1, v1) of the screwdriver access openings in the right side face."""
     import build_enclosure as be_
     boxes = []
-    for k in be_.shoulder_snap_keepers():
-        bb = k.val().BoundingBox()
-        if bb.xmax > be_.INNER_W / 2:
-            boxes.append((-bb.zmax, bb.ymin, -bb.zmin, bb.ymax))
     by_ref = {}
     for h in be_.screw_holes():
         by_ref.setdefault(h["ref"], []).append(h)

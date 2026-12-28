@@ -31,7 +31,6 @@ Outputs under hardware/releases/v1/accessories/radiation_duct/:
     radiation_exploded.png
 """
 
-import math
 from pathlib import Path
 
 import cadquery as cq
@@ -76,6 +75,9 @@ LID_T = 2.4
 
 # ~20 cm (D=200 mm, R=100 mm) airduct curvature radius for the in-duct flange
 DUCT_RADIUS = 110.0
+CLAMP_X = 54.0               # +- x of the two M3 through-duct bolts
+CLAMP_BOSS_TOP = WALL + 1.0  # leaves 4 mm under the PCB for the bolt heads
+SPIGOT_COLLAR_D = 13.6       # 1.8 mm of wall around each spigot socket, where a pillar meets the flange
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -119,13 +121,13 @@ def build_cajoe_base():
 
     # Three insulated HV wire feedthrough spigots matching the 3 CAJOE tube pads:
     #   x = -42.0 mm (+ Anode), x = +26.0 mm (- Short tube), x = +44.0 mm (- Long tube)
-    # Plus two M4 through-duct clamping bosses at x = -52.0 and +52.0 mm
+    # Plus two M3 through-duct clamping bosses at x = +-CLAMP_X
     for sx in TUBE_CRADLE_XS:
         spigot = cyl_z(sx, TUBE_Y, -4.5, WALL + 2.5, 9.6)
         shell = shell.union(spigot).cut(cyl_z(sx, TUBE_Y, -5.5, WALL + 4.0, 5.0))
-    for sx in (-52.0, 52.0):
-        clamp = cyl_z(sx, TUBE_Y, 0, WALL + 4.0, 8.5).cut(cyl_z(sx, TUBE_Y, -1, WALL + 5.0, 3.4))
-        shell = shell.union(clamp)
+    for sx in (-CLAMP_X, CLAMP_X):
+        clamp = cyl_z(sx, TUBE_Y, 0, CLAMP_BOSS_TOP, 8.5)
+        shell = shell.union(clamp).cut(cyl_z(sx, TUBE_Y, -1, CLAMP_BOSS_TOP + 1, 3.4))
 
     # Round D=6.2 mm cable gland boss on right wall (+x) for the 3-wire low-voltage
     # cable (+5V, GND, PULSE to 1-DIN Sensor Node)
@@ -192,8 +194,8 @@ def build_duct_tube_bracket():
 
     # Three coaxial support pillars + open-ended cradles at x = -42.0 (+), +26.0 (- short), +44.0 (- long)
     for sx in TUBE_CRADLE_XS:
-        z_flange_at_x = -(r_arc - math.sqrt(r_arc ** 2 - sx ** 2))
-        pillar = box(sx - 4.5, sx + 4.5, TUBE_Y - 6.0, TUBE_Y + 6.0, tz, z_flange_at_x - 1.0)
+        pillar = box(sx - 4.5, sx + 4.5, TUBE_Y - 6.0, TUBE_Y + 6.0, tz, -1.0)
+        pillar = pillar.union(cyl_z(sx, TUBE_Y, -9.0, -1.0, SPIGOT_COLLAR_D))
         cradle = cyl_x(sx - 4.5, sx + 4.5, TUBE_Y, tz, r_outer * 2)
         flange = flange.union(pillar).union(cradle)
 
@@ -216,8 +218,7 @@ def build_duct_tube_bracket():
         flange = flange.cut(cyl_z(sx, TUBE_Y, tz, 2.0, 5.0))
         flange = flange.cut(cyl_z(sx, TUBE_Y, -5.0, 2.0, 10.0))
 
-    # Through-duct M3/M4 bolt holes at x = -52.0 and +52.0 mm
-    for sx in (-52.0, 52.0):
+    for sx in (-CLAMP_X, CLAMP_X):
         flange = flange.cut(cyl_z(sx, TUBE_Y, -8.0, 2.0, 3.6))
 
     return flange

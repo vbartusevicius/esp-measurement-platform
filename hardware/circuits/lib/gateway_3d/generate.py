@@ -28,10 +28,10 @@ PARTS = {
     "TerminalBlock_WAGO_2086-1204_SMD": (14.7, 13.6, 8.3),
     "TerminalBlock_WAGO_2086-1203_SMD": (11.2, 13.6, 8.3),
     "TerminalBlock_WAGO_2086-1202_SMD": (7.7, 13.6, 8.3),
-    "TerminalBlock_Degson_DG127R-5.08-03P": (15.24, 8.1, 10.1),
+    "TerminalBlock_Degson_DG127-5.08-03P": (15.24, 8.1, 10.0),
     "TerminalBlock_Kefa_KF350-3.5-2P": (7.0, 6.9, 8.8),
     "TerminalBlock_Kefa_KF350-3.5-3P": (10.5, 6.9, 8.8),
-    "TerminalBlock_LXW_LXW128V-3.50-4P": (14.0, 7.0, 8.5),
+    "TerminalBlock_LXW_LXW128V-3.50-4P": (14.0, 7.35, 8.5),
     "TerminalBlock_WAGO_2059-303_SMD": (7.9, 8.9, 2.7),
     "Vishay_TCRT5000_Clips": (10.2, 5.8, 7.0),
     "Relay_DPDT_Omron_G6K-2F-Y": (6.5, 10.0, 5.2),
@@ -41,7 +41,7 @@ PARTS = {
     "Phoenix_PST_1,0-2-5,75_R32": (8.55, 2.8, 9.9),
     "LED_SK6805-EC15_1.5x1.5mm": (1.5, 1.5, 0.65),
     "LED_WS2812B-MINI-V6": (3.5, 3.5, 1.9),
-    "FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P": (8.9, 4.2, 1.2),
+    "FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P": (7.68, 4.7, 1.2),
     "FPC_XUNPU_FPC-05F-14PH20": (11.6, 4.5, 2.0),
 }
 

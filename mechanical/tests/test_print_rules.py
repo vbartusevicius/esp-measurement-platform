@@ -1,10 +1,8 @@
 """Defects the sister project knx-dali-gateway found on its first powder-printed
-(MJF / SLS) 1-DIN case of the same design (2026-11-09): a cover lip held only by
-the snap tongues, a DIN latch fused to the base with a spring too stiff to
+(MJF / SLS) 1-DIN case of the same design (2026-11-09): a DIN latch fused to the base with a spring too stiff to
 release, smeared small legend text, connector names on the front instead of
 beside the connectors, unreachable top-face terminal releases, the main board
-resting on a capacitor, a side wall that dented between its supports, and a
-cover that pivoted on four clicks. Each test keeps one of them from coming back
+resting on a capacitor, and a side wall that dented between its supports. Each test keeps one of them from coming back
 here; several also check that the old geometry would have failed.
 """
 
@@ -31,32 +29,6 @@ def solids():
 
 def inside(shape, x, y, z):
     return shape.isInside(cq.Vector(x, y, z))
-
-
-# 1. Lip bonded to the wall, snap tongues free
-
-
-def test_cover_lip_is_bonded_to_the_side_wall_along_its_length(solids):
-    """The knx lip hung 0.15 mm inside the wall and held on only at the snap tongues."""
-    _, cover = solids
-    lip_x = be.INNER_W / 2 - 0.15 - be.LIP["thickness"] / 2
-    z_lip, z_bond = ef.BASE_TOP_Z - be.LIP["depth"] / 2, ef.BASE_TOP_Z + be.LIP_BOND["height"] / 2
-    ys = [y / 4 for y in range(int(4 * be.WALL) + 4, int(4 * (ef.HIDDEN_H - be.WALL)) - 4)]
-    lip_ys = [y for y in ys if inside(cover, lip_x, y, z_lip)]
-    assert len(lip_ys) > 100, "no lip"
-    loose = [y for y in lip_ys if not (inside(cover, lip_x, y, z_bond) and
-                                       inside(cover, be.INNER_W / 2 + 0.3, y, z_bond))]
-    assert not loose, f"lip not tied into the wall at y = {loose[:6]}"
-
-
-def test_right_snap_tongues_are_free_to_flex(solids):
-    _, cover = solids
-    half = be.SIDE_SNAPS["half"]
-    for y in be.SIDE_SNAPS["right_y"]:
-        for side in (-1, 1):
-            for z in (39.6, 41.0, ef.BASE_TOP_Z - 0.2):   # the free length, below the shoulder plate root
-                assert not inside(cover, be.INNER_W / 2 - 0.5, y + side * (half + 0.3), z), (y, side, z)
-    assert be.SNAP_FREE >= 0.5
 
 
 # 2. DIN latch: gaps and strain
@@ -217,7 +189,7 @@ def test_pole_names_sit_beside_their_poles():
             assert body["z0"] < z < body["z1"] and y < body["y1"] + 10, (lb.text, ref)
 
 
-def test_side_labels_clear_each_other_and_the_keepers():
+def test_side_labels_clear_each_other_and_the_screw_openings():
     side = fl.side_labels()
     pairs = [(a.text, b.text) for i, a in enumerate(side) for b in side[i + 1:]
              if fl.overlaps(a.box(), b.box(), fl.LABEL_SPACING)]
@@ -251,7 +223,7 @@ def test_side_names_are_engraved_into_solid_wall(solids, label):
 
 
 def test_j4_screws_are_reachable_through_the_side(solids):
-    """DG127R screws sit in the top face, which faces the right wall: a 2.5 mm blade
+    """DG127 screws sit in the top face, which faces the right wall: a 2.5 mm blade
     must reach each one along a straight line from outside, through nothing printed."""
     for hole in be.screw_holes():
         assert hole["d"] >= 3.0
@@ -277,12 +249,12 @@ def test_j1_push_buttons_open_in_the_bottom_face(solids):
 @pytest.mark.parametrize(("ref", "length", "depth"), [
     ("J1", 7.0, 6.9),
     ("J4", 3 * 5.08, 8.1),
-    ("J2", 14.0, 7.0),
+    ("J2", 14.0, 7.35),
     ("J5", 10.5, 6.9),
     ("J6", 10.5, 6.9),
 ])
 def test_bottom_terminal_bodies_follow_the_datasheets(ref, length, depth):
-    """KF350-3.5 (2P=7.0, 3P=10.5, D=6.9), LXW128V-3.50 (4P=14.0, D=7.0), Degson DG127R (3x5.08, D=8.1).
+    """KF350-3.5 (2P=7.0, 3P=10.5, D=6.9), LXW128V-3.50 (4P=14.0, D=7.35), Degson DG127 (3x5.08, D=8.1).
     The part box is courtyard + Fab outline: it holds the datasheet body with at most 0.25 mm margin."""
     body = _body(ref)
     assert length <= body["z1"] - body["z0"] <= length + 0.25, ref
@@ -294,7 +266,8 @@ def test_wire_entry_opening_fits_the_datasheet_body(ref):
     body = _body(ref)
     slot = next(s for s in be.terminal_slots() if s["ref"] == ref)
     assert slot["z0"] <= body["z0"] - 0.2 and body["z1"] + 0.2 <= slot["z1"], (slot, body)
-    assert slot["z0"] >= body["z0"] - 0.35 and slot["z1"] <= body["z1"] + 0.35
+    rib_low, rib_high = ef.TERMINAL_RIBS.get(ref, (0.0, 0.0))
+    assert slot["z0"] >= body["z0"] - rib_low - 0.35 and slot["z1"] <= body["z1"] + rib_high + 0.35
 
 
 # 6. Board supported in front, every quadrant
@@ -334,7 +307,7 @@ def test_cover_side_wall_is_backed_at_least_every_40_mm():
 
 
 def test_cover_ribs_sweep_past_every_solder_tail():
-    """The cover slides on along +x: each rib's (y, z) footprint must miss the tail recesses."""
+    """Each rib's (y, z) footprint must miss the tail recesses."""
     recesses = [p.val().BoundingBox() for p in be.tht_tail_recesses()]
     for y, z in be.main_ribs():
         for bb in recesses:
@@ -342,22 +315,12 @@ def test_cover_ribs_sweep_past_every_solder_tail():
                     z + be.RIB["half_z"] <= bb.zmin or z - be.RIB["half_z"] >= bb.zmax), (y, z)
 
 
-# 8. Six clicks
+# 8. Tongues and tabs clear the parts
 
 
-def test_cover_clicks_on_at_both_ends_of_both_sides():
-    snaps = be.SIDE_SNAPS
-    assert len(snaps["right_y"]) >= 2 and len(snaps["left_z"]) >= 2
-    right = sorted(snaps["right_y"])
-    assert right[0] < ef.HIDDEN_H / 3 and right[-1] > 2 * ef.HIDDEN_H / 3
-    left = sorted(z for pair in snaps["left_z"] for z in pair)
-    assert left[0] < ef.BASE_TOP_Z / 3 and left[-1] > ef.BASE_TOP_Z * 2 / 3
-    assert len(be.shoulder_snap_bodies()) == len(snaps["right_y"]) + 2 * len(snaps["left_z"]) == 6
-
-
-def test_snap_tongues_keep_the_part_air_gap_to_every_part():
-    for tongue in be.shoulder_snap_bodies():
-        bb = tongue.val().BoundingBox()
+def test_cover_tongues_and_tabs_keep_the_part_air_gap_to_every_part():
+    for body in be.side_guide_bodies() + be.hinge_tab_bodies() + be.cover_screw_pads() + be.cover_screw_bosses():
+        bb = body.val().BoundingBox()
         for p in ef.part_boxes():
             clear = (bb.xmax + be.PART_AIR <= p["x0"] or bb.xmin - be.PART_AIR >= p["x1"] or
                      bb.ymax + be.PART_AIR <= p["y0"] or bb.ymin - be.PART_AIR >= p["y1"] or
@@ -430,5 +393,5 @@ def test_released_case_files_match_a_fresh_export(tmp_path, released):
     for fresh in stls:
         v_new, lo_new, hi_new = stl_shape(fresh)
         v_rel, lo_rel, hi_rel = stl_shape(dst / fresh.name)
-        assert v_rel == pytest.approx(v_new, rel=1e-3), f"{dst / fresh.name}: run the CAD build, then release.py"
+        assert v_rel == pytest.approx(v_new, rel=1e-4), f"{dst / fresh.name}: run the CAD build, then release.py"
         assert np.allclose(lo_rel, lo_new, atol=0.05) and np.allclose(hi_rel, hi_new, atol=0.05), fresh.name

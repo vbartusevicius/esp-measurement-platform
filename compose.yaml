@@ -1,70 +1,33 @@
-# Containerized toolchains for the 1-DIN Universal Sensor Node.
+# Shared toolchain images: https://github.com/vbartusevicius/hardware-toolchains
 #
 #   hardware:  eda (SKiDL + KiCad 10 + fastroute) and cad (CadQuery + VTK)
-#   firmware:  PlatformIO build (pio run -e xiao_c6) and firmware tooling
-#   test:      native unit tests (pio test -e native)
+#   firmware:  PlatformIO build (pio run -e xiao_c6), firmware tooling and native unit tests (pio test -e native)
 #
-# Every service mounts the repo and runs through `bash -c`, so commands can be
-# passed as a single string, e.g.
+# Every service mounts the repo at /work. The hardware and firmware images run one command string with `bash -c`:
 #   docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"
-# or via scripts/drun.py:  drun.py firmware pio run -e xiao_c6
 services:
   eda:
     profiles: ["hardware"]
-    image: esp-measurement-platform-eda
-    build:
-      context: .
-      dockerfile: docker/eda/Dockerfile
-    entrypoint: ["/bin/bash", "-c"]
+    image: valentas/hardware-eda:2026.12.28.1125@sha256:26bb4bd779f19b829792c3f8b5581ae64f3c7c482b84e3893ab703481bc8cb69
     volumes: [".:/work"]
-    working_dir: /work
 
   cad:
     profiles: ["hardware"]
-    image: knx-dali-gateway-cad
-    build:
-      context: .
-      dockerfile: docker/cad/Dockerfile
-    entrypoint: ["/bin/bash", "-c"]
+    image: valentas/hardware-cad:2026.12.28.1125@sha256:72ffc1b2f9ca674e3a3163a2aa6cb772a0cd7c7468b91c38ab10e712d97fd843
     volumes: [".:/work"]
-    working_dir: /work
 
-  # Firmware build + host-side firmware tooling (check_includes.sh, webui_mock,
-  # package_release). Same image CI builds with `docker build -f Dockerfile.firmware`.
   firmware:
     profiles: ["firmware"]
-    image: esp-firmware
-    build:
-      context: .
-      dockerfile: Dockerfile.firmware
-    entrypoint: ["/bin/bash", "-c"]
+    image: valentas/hardware-firmware:2026.12.28.1125@sha256:e94f8164c30c04e613ed4c4fff1f22cbb2394c63ae278cbcd7b9032080ace3d3
     environment:
       # Keep container objects out of the host's .pio/
       PLATFORMIO_BUILD_DIR: /tmp/build
       WEBUI_MOCK_HOST: 0.0.0.0
     volumes:
-      - ".:/project"
-      - "esp-pio:/root/.platformio"   # cached packages/toolchains across runs
-    working_dir: /project
+      - ".:/work"
+      - "platformio-cache:/opt/platformio"
     ports:
       - "127.0.0.1:8790:8790"        # tools/webui_mock.py (use --service-ports with `run`)
 
-  # Native unit tests. CI still builds this directly with
-  # `docker build -f Dockerfile.test`; the compose service mounts the repo and
-  # shares the PlatformIO cache volume so `pio test -e native` works the same.
-  test:
-    profiles: ["test"]
-    image: esp-tests
-    build:
-      context: .
-      dockerfile: Dockerfile.test
-    entrypoint: ["/bin/bash", "-c"]
-    environment:
-      PLATFORMIO_BUILD_DIR: /tmp/build
-    volumes:
-      - ".:/project"
-      - "esp-pio:/root/.platformio"
-    working_dir: /project
-
 volumes:
-  esp-pio:
+  platformio-cache:

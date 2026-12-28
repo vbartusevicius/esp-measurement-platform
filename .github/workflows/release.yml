@@ -20,19 +20,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"   # pioarduino 55.03.311 accepts 3.10-3.14; same as Dockerfile.firmware
-
-      - name: Install PlatformIO
-        run: pip install platformio==6.1.19
-
       - name: Generate release version (YYYY.MM.DD.HHMM, UTC)
         run: echo "VERSION=v$(date -u +'%Y.%m.%d.%H%M')" >> "$GITHUB_ENV"
 
       - name: Build firmware
-        run: FW_VERSION="$VERSION" pio run -e xiao_c6   # tools/version.py puts it into the image
+        run: >   # tools/version.py puts FW_VERSION into the image
+          docker compose --profile firmware run --rm -T -e FW_VERSION="$VERSION"
+          -e PLATFORMIO_BUILD_DIR=/work/.pio/build firmware "pio run -e xiao_c6"
 
       # Package firmware.bin, firmware-full-usb.bin, esp-measurement-platform-hardware.zip,
       # SHA256SUMS.txt and the Markdown release body table via the shared packager.

@@ -45,8 +45,9 @@ def test_fit_rejects_a_different_package():
     assert jp.fit(our_pads(SOT23), sot89, bottom=False) is None
 
 
-def test_fit_mirrors_bottom_parts_about_their_x_axis():
-    mirrored = [(n, x, -y) for n, x, y in SOT23]
+def test_fit_mirrors_bottom_parts_about_their_y_axis():
+    """JLCPCB's convention, seen in its placement preview."""
+    mirrored = [(n, -x, y) for n, x, y in SOT23]
     assert jp.fit(our_pads(mirrored), SOT23, bottom=True).rotation == 0
     assert jp.fit(our_pads(mirrored), SOT23, bottom=False) is None
 

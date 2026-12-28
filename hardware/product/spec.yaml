@@ -29,12 +29,11 @@ enclosure:
   wall: 1.6
   min_clearance_to_pcb: 0.5
   shoulder_z: 44.0
-  screw_tabs: []
   parts: [base, cover]
 
 variants:
   v1:
-    description: "1 DIN (18 mm), vertical main board + single-sided F.Cu front UI board, 10-pole top sensor bank (vertical 3.5 mm THT screw terminals: J2 LXW128V-3.50-4P + J5/J6 KF350-3.5-3P) + bottom 2-pole power (J1 KF350-3.5-2P) and 3-pole 230 VAC relay (J4 DG127R-5.08-03P)"
+    description: "1 DIN (18 mm), vertical main board + single-sided F.Cu front UI board, 10-pole top sensor bank (vertical 3.5 mm THT screw terminals: J2 LXW128V-3.50-4P + J5/J6 KF350-3.5-3P) + bottom 2-pole power (J1 KF350-3.5-2P) and 3-pole 230 VAC relay (J4 DG127-5.08-03P)"
     modules: 1
     boards: [main, ui]            # in the enclosure, on one breakaway panel
     accessory_boards: [reader]    # separate orders, never on the panel: optical dial reader
@@ -79,7 +78,7 @@ terminals:
     ref: J4
     poles: 3
     pitch: 5.08
-    type: screw, M2.5 in the top face, reached through holes in the case's right side (Degson DG127R-5.08-03P, IEC 250 V / 15 A)
+    type: screw, M3 in the top face, reached through holes in the case's right side (Degson DG127-5.08-03P, IEC 250 V / 15 A)
     labels: ["COM", "NO", "NC"]  # quoted: YAML 1.1 reads a bare NO as false
     rating: "230 VAC: 2 A resistive / 1.5 A inductive (cos phi 0.4) via Hongfa HF41F/5-Z8S (6 A 250 VAC rated, VDE 0700/0631 Reinforced 4 kVAC / 6 kV coil-contacts, 8.0 mm PCB creepage + milled slot); fuse the load circuit at <= 2 A"
   sensor_io:
@@ -129,6 +128,15 @@ checks:
   component_to_cover_min_gap: 0.5
   component_air_gap: 2.0
   board_to_board_component_gap: 1.0
+
+tooling:
+  panel:
+    ref_offsets: {ui: 100}
+  release:
+    ipc2581: true
+    copy:
+      enclosure: mechanical/build/{variant}
+      box_enclosure: mechanical/build/{variant}-box
 
 # --- BEGIN GENERATED (hardware/scripts/gen_circuits.py) ---
 derived:

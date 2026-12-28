@@ -81,50 +81,50 @@ def test_generic_placement_lists_every_assembled_part_in_gerber_coordinates(boar
         assert r["Layer"] == ("Bottom" if fp.IsFlipped() else "Top"), ref
 
 
-ORDERS = ("order_lcsc.csv", "order_elsewhere.csv")
-
-
-def test_parts_orders_match_a_fresh_export(tmp_path):
-    import parts_orders
-
-    parts_orders.write(tmp_path)
-    for name in ORDERS:
-        assert (tmp_path / name).read_text() == (LATEST / name).read_text(), f"{LATEST.name}/{name}"
-
-
-def test_lcsc_order_has_one_line_per_number_and_every_assembled_part_once():
+def _rows(name):
     import csv
+
+    return list(csv.DictReader(open(LATEST / name)))
+
+
+def _on_board(ref):
+    board, colon, _ = ref.partition(":")
+    return bool(colon) and board in release.BOARDS
+
+
+def test_parts_orders_match_a_fresh_export():
+    import order_parts
+
+    for name, rows in order_parts.orders(LATEST).items():
+        assert order_parts.render(rows) == (LATEST / name).read_text(), f"{LATEST.name}/{name}"
+
+
+def test_lcsc_order_has_one_line_per_number_and_every_board_part_once():
     from collections import Counter
 
-    import parts_orders
+    import order_parts
+    import yaml
 
-    rows = list(csv.DictReader(open(LATEST / "order_lcsc.csv")))
+    rows = _rows("order_lcsc.csv")
     numbers = Counter(r["LCSC Part Number"] for r in rows)
     assert all(n == 1 for n in numbers.values()), [c for c, n in numbers.items() if n > 1]
-    elsewhere = parts_orders.lcsc_unavailable()
-    ordered = Counter(ref for r in rows for ref in r["Designators"].split(",") if ref != "off-board")
-    for r in csv.DictReader(open(LATEST / "order_elsewhere.csv")):
-        if ": " in r["Item"] and "assembled" in r["Item"]:
-            ordered.update(r["Item"].split(": ", 1)[1].split(","))
-    expected = Counter(f"{b}:{p['ref']}" for b in parts_orders.BOARDS for p in parts_orders.board_parts(b)
+    ordered = Counter(ref for r in rows for ref in r["Designators"].split() if _on_board(ref))
+    for r in _rows("order_elsewhere.csv"):
+        ordered.update(ref for ref in r["Item"].split() if _on_board(ref))
+    expected = Counter(f"{b}:{p['ref']}" for b in release.BOARDS for p in release.parts(b)
                        if p["assembly"] == "jlc" and p["lcsc"])
     assert ordered == expected
+    elsewhere = yaml.safe_load(order_parts.STORE.read_text())["elsewhere"]
     for r in rows:
-        assert int(r["Quantity"]) >= len([x for x in r["Designators"].split(",") if x != "off-board"]), r
+        assert int(r["Quantity"]) >= sum(_on_board(ref) for ref in r["Designators"].split()), r
         assert r["LCSC Part Number"] not in elsewhere, r
 
 
 def test_elsewhere_order_is_electronics_only_with_a_shop_or_source_each():
-    import csv
-
-    import parts_orders
-
-    assert not (LATEST / "order_mouser.csv").exists()
-    utility = {i["item"] for i in parts_orders.off_board_parts()
-               if i.get("kind") == "utility" or i["source"] in parts_orders.SKIP_SOURCES}
-    for r in csv.DictReader(open(LATEST / "order_elsewhere.csv")):
-        assert r["Item"] not in utility, r
-        assert r["Mouser"] or r["Digi-Key"] or r["TME"] or r["Other source"], r
+    not_ordered = {r["Item"] for r in _rows("assembly_parts.csv") if r["Category"] != "electronics"}
+    for r in _rows("order_elsewhere.csv"):
+        assert r["Item"] not in not_ordered, r
+        assert r["Mouser"] or r["Digi-Key"] or r["TME"] or r["Other sources"], r
 
 
 def test_ffc_cable_is_the_opposite_side_a_variant():

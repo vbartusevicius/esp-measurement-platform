@@ -1,0 +1,11 @@
+# Datasheet maximum body heights above the board, mm, keyed by KiCad footprint name. The layout plans' `heights:`
+# state single parts; the pre-order check takes the larger of the two.
+R_0805_2012Metric: { body_max: 0.65, source: "UNI-ROYAL 0805W8F (0.55 +/- 0.10)" }
+R_1206_3216Metric: { body_max: 0.70, source: "UNI-ROYAL 1206W4F (0.55 +/- 0.15)" }
+C_0805_2012Metric: { body_max: 1.45, source: "Samsung CL21A106KAYNNNE (1.25 +/- 0.20), the thickest 0805 part used" }
+SOT-23: { body_max: 1.12, source: "SOT-23 outline (1.1 max), Nexperia BAT54S" }
+SOT-23-5: { body_max: 1.45, source: "TI DBV outline (1.45 max): SN74AHCT1G125DBVR, LMV331IDBVR" }
+TSOT-23-6: { body_max: 1.10, source: "SCT2601 datasheet p. 20, A max" }
+LED_0805_2012Metric: { body_max: 1.30, source: "NationStar NCD0805R1 p. 2 (0.6 + 0.5, each +/- 0.1)" }
+Potentiometer_Bourns_TC33X_Vertical: { body_max: 1.50, source: "Bourns TC33 p. 1, TC33X-2 (1.2 +/- 0.3)" }
+OLED_FPC_14P_P0.62mm_Hotbar: { body_max: 0.0, source: "bare pads for the OLED's flex tail" }

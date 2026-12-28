@@ -189,7 +189,7 @@ def part_solids():
 
 
 def support_solids():
-    bodies = (be.leg_bodies() + be.screw_tab_bodies() + be.peg_bodies() + be.standoff_bodies()
+    bodies = (be.leg_bodies() + be.hinge_tab_bodies() + be.side_guide_bodies() + be.cover_screw_pads() + be.peg_bodies() + be.standoff_bodies()
               + be.snap_bodies() + be.baffle_bodies() + be.capacitor_cradles())
     return [(b, SUPPORT) for b in bodies]
 

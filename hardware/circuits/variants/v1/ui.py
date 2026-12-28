@@ -3,8 +3,8 @@ SSD1312 portrait OLED (QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY,
 14.0 x 28.0 x 1.22 mm) connected via a bare-copper 14-pin 0.62 mm pitch
 direct-solder FPC footprint J2 on B.Cu (0.0 mm height, excluded from CPL/BOM),
 with all 19 SMT parts (3.3 V charge-pump passives, button-ladder passives,
-SN74AHCT1G125 buffer U1, and 8-pin 0.5 mm bottom-contact FFC connector J1
-C2856797) on F.Cu beneath the 3.79 mm OLED air gap alongside two Omron
+SN74AHCT1G125 buffer U1, and 8-pin 0.5 mm FFC connector J1
+C48532769) on F.Cu beneath the 3.79 mm OLED air gap alongside two Omron
 B3U-1000P switches and three WS2812B-MINI-V6 RGB LEDs. A 6.0 x 1.6 mm milled
 pass-through slot in front of J1 (+y mouth) routes the opposite-side-contact FFC ribbon to
 main J3 with exact 1:1 pin chirality."""

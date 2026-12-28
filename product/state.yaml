@@ -8,15 +8,15 @@ commercial_role: "Personal / non-commercial 1-DIN Home Assistant sensor hub (own
 stage: P2_EVT_PERSONAL_READY
 physical_units_built: 0
 units_sold: 0
-last_pulse_date: "2026-12-26"
+last_pulse_date: "2026-12-29"
 
-next_action: "Inspect JLC placement preview (K1, main J3, ui J1), confirm FC-0.5A C5242661, commit/tag the release, then owner may place the personal 5u EVT order and run low-voltage bench bring-up before any 230 V test"
+next_action: "Push the release, check the JLCPCB placement preview (J4, K1, main J3, ui J1, ui D1-D3), then the owner may order 5 panels with Standard assembly; print one case first"
 
 open_blockers:
-  - "UI status LEDs changed 2026-12-27 to WS2812B-MINI-V6 C52941386 (the V3J has straight leads and needs a board cut-out; it was also mirrored); panel 2010d2543e9a, main and reader unchanged, DRC 0/0 and tests pass, UI change not independently re-audited; JLC preview must show ui D1-D3 with the chamfered corner on the GND pad"
-  - "JLC placement preview pending for K1, main J3 and ui J1"
-  - "0 physical v1 rev B boards built; low-voltage bring-up must pass before any 230 V on J4"
+  - "JLCPCB placement preview pending for J4, K1, main J3, ui J1 and ui D1-D3"
+  - "0 physical units built; low-voltage bring-up must pass before any 230 V on J4"
   - "Optical reader contrast through real meter glass unproven; reader is not on the panel"
+  - "No firmware driver for the distance pod's sensors (VL53L1X, A02YYUW)"
 gates:
   P0_DIGITAL_TWIN:
     status: PASS
@@ -50,7 +50,7 @@ gates:
   P3_PERSONAL_DEPLOYMENT:
     status: NOT_STARTED
     criteria:
-      - item: "UL94 V-0 enclosure printed (PolyMax PC-FR or Prusament PETG-V0) and fitted in closed DIN cabinet behind <= 2 A MCB/fuse"
+      - item: "UL94 V-0 enclosure printed (PolyMax PC-FR or Prusament PETG-V0) and fitted in closed DIN cabinet behind a 2 A fuse and an RCD"
         status: OPEN
         evidence: null
       - item: "Home Assistant integration & long-term soak test (relay switching + all target sensors) recorded in bench/results/"
@@ -66,16 +66,19 @@ reviews:
     file: "product/reviews/gate-P2_EVT-2026-12-03.md"
   - date: "2026-12-26"
     file: "product/reviews/gate-EVT-2026-12-26.md"
+  - date: "2026-12-29"
+    verdict: "CONDITIONAL-FIX (no open FAIL; owner checks before payment)"
+    file: "product/reviews/gate-EVT-2026-12-29.md"
 compliance_dossiers:
   - "product/compliance/dossier-2026-12-03.md"
 bench_plans:
   - "bench/bringup-v1.md"
 orders:
-  - "product/orders/order-5u-2026-12-03.md"
+  - "product/orders/order-5u-2026-12-29.md"
 bench_results: []
 
 manufacturing_finish:
   environment: "Indoor 1-DIN electrical distribution cabinet or wall box (dry; J4 switches 230 VAC with 8.0 mm reinforced creepage & milled slot)"
-  pcb_finish: "HASL-LF (Lead-Free HASL), 4L 1.2 mm FR-4 (100% Top-only Economic PCBA on v1/panel 76T/0B + v1/reader; 1.2 mm thickness mandatory for DIN enclosure slots)"
+  pcb_finish: "HASL-LF (Lead-Free HASL), 4L 1.2 mm FR-4 (Standard PCBA, top side only, on v1/panel 76T/0B + v1/reader; 1.2 mm thickness mandatory for DIN enclosure slots)"
   pcb_conformal_coat: "None required (dry indoor cabinet; never bridge the 1.6 mm J4/K1 milled isolation slot)"
-  enclosure_3dp: "UL94 V-0 MANDATORY when J4 switches 230 VAC — PolyMax PC-FR, Prusament PETG-V0, or SLS/MJF PA12-FR (Craftcloud EU / own V-0 FDM); standard PETG/PLA/PA12 permitted ONLY for SELV-only builds without mains on J4; dial-reader / outdoor sensor pods: UV ASA or PA12 + UV clearcoat"
+  enclosure_3dp: "UL94 V-0 MANDATORY when J4 switches 230 VAC — PolyMax PC-FR, or Prusament PETG-V0 in a cool panel; standard PETG/PLA/PA12 permitted ONLY for SELV-only builds without mains on J4; dial-reader / outdoor sensor pods: UV ASA or PA12 + UV clearcoat"

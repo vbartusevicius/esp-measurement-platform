@@ -8,12 +8,13 @@ base   rail side, z -5..shoulder: a TS35 channel in the 5 mm deep back
        J1 (power) and J4 (relay); every slot runs out of the open left side so
        the terminal bodies, which overhang the board edge into the walls, can
        slide in, and has FDM_CLEAR all round the terminal body.
-cover  front side + left side wall, slides on from the left (+x): filler bars
-       that close the terminal slots, recesses over the main board's THT
-       solder tails, shoulder plates, front protrusion (0.96" 64x128 OLED
+cover  front side + left side wall. Its tabs hook under the left edge of the base's
+       floor and it swings shut about that edge; two M2 screws through the
+       shoulders hold it to the base. Filler bars that close the terminal slots,
+       recesses over the main board's THT solder tails, shoulder plates, front protrusion (0.96" 64x128 OLED
        panel pocket behind the active-area window, C-shaped spring button tabs
        with a front bump and a plunger, LED baffle windows), UI board snap hooks, side
-       locating ribs and standoffs, and four side snap-click hooks into the base.
+       locating ribs and standoffs.
 """
 
 import math
@@ -49,7 +50,6 @@ from enclosure_features import (
     legs,
     oled_window,
     pegs,
-    screw_tabs,
     shoulder_of,
     standoffs,
     ui_to_enc,
@@ -89,12 +89,15 @@ BUTTON_TAB = {"pad": 2.6, "arm": 2.0, "root_x": 0.9, "slot": MIN_PRINT_GAP, "thi
               "nub_gap": 0.1, "boss": 2.0, "boss_height": 0.6, "boss_round": 0.25}
 THT_TAIL = 2.5     # max solder-tail protrusion behind the main board (clip longer leads)
 THT_RECESS = 1.0   # recess depth in the cover's left wall over THT tails
-UI_RIB = {"gap": 0.15, "len": 3.0, "side_ys": (23.0, 40.5, 58.0), "end_xs": (-6.0, 6.0), "end_w": 1.5}
-SCREW_HOLE = 3.2
-CASE_SCREW = {"pilot": 2.2, "clearance": 2.8, "depth": 8.5, "z": BASE_TOP_Z - 2.0}
-SCREW_TAB = {"width": 4.0, "depth": 8.5, "z0": 39.85}
-LIP = {"thickness": 1.2, "depth": 2.0}
-SNAP = {"overlap": 0.5, "width": 6.0, "slot": MIN_PRINT_GAP, "hook_height": 1.8, "free_end_below_board": 1.8,
+# 230 V tails are clipped shorter so the cover keeps its full wall behind them: at 0.6 mm neither the
+# insulation nor the filament's V-0 rating holds.
+MAINS_REFS = ("J4", "K1")
+MAINS_TAIL = 1.5
+UI_RIB = {"gap": 0.25, "len": 3.0, "side_ys": (23.0, 40.5, 58.0), "end_xs": (-6.0, 6.0), "end_w": 1.5}
+COVER_SCREW = {"ys": (11.0, 70.0), "x": 4.9, "pilot": 1.7, "clearance": 2.3, "head": 4.2, "pad": 1.2, "length": 6.0,
+               "boss_x0": 2.9, "boss_half": 2.2}   # M2 x 6 pan head, self-tapping, head flush with the shoulder
+HINGE = {"ys": ((20.0, 27.0), (46.0, 53.0), (65.0, 72.0)), "x": (-7.2, -6.0), "foot": 1.6, "depth": 0.8, "pocket": 1.0}
+SNAP = {"overlap": 0.5, "width": 6.0, "slot": MIN_PRINT_GAP, "hook_height": 1.8, "free_end_below_board": 1.8, "thickness": 1.0,
         "y": (FRONT_Y_START + 12, FRONT_Y_END - 12)}
 
 RAIL = {"centre": HIDDEN_H / 2, "slot": 35.4, "lip": 1.0, "clearance": 0.1}
@@ -281,9 +284,9 @@ def rib_bodies():
                 z - RIB["half_z"], z + RIB["half_z"]) for y, z in main_ribs()]
 
 
-# Right-angle THT screw terminals on the vertical main board whose M2 / M2.5 screws sit in
+# Right-angle THT screw terminals on the vertical main board whose M2 / M3 screws sit in
 # the body's top face (facing +X toward the right wall):
-#   - J4 (Degson DG127R-5.08-03P, 5.08 mm pitch, 230 VAC): 3 individual Ø3.0 mm holes
+#   - J4 (Degson DG127-5.08-03P, 5.08 mm pitch, 230 VAC): 3 individual Ø3.0 mm holes
 #   - J1 (KF350-3.5-2P), J2 (LXW128V-3.50-4P), J5/J6 (KF350-3.5-3P, 3.5 mm pitch, SELV):
 #     Ø3.0 mm stadium slot per block (eliminates thin 0.5 mm PA12 webs between 3.5 mm-pitch
 #     holes while remaining IP20 finger-safe; screw heads sit 2.8-3.1 mm inside the wall, and
@@ -291,8 +294,8 @@ def rib_bodies():
 SCREW_REFS = ("J1", "J4", "J2", "J5", "J6")
 SCREW_ACCESS = {
     "J1": {"axis_from_face": 3.40, "hole": 3.0, "slot": True, "side": "bottom"},
-    "J4": {"axis_from_face": 4.05, "hole": 3.0, "slot": False, "side": "bottom"},
-    "J2": {"axis_from_face": 3.50, "hole": 3.0, "slot": True, "side": "top"},
+    "J4": {"axis_from_face": 4.15, "hole": 3.0, "slot": False, "side": "bottom"},
+    "J2": {"axis_from_face": 3.75, "hole": 3.0, "slot": True, "side": "top"},
     "J5": {"axis_from_face": 3.40, "hole": 3.0, "slot": True, "side": "top"},
     "J6": {"axis_from_face": 3.40, "hole": 3.0, "slot": True, "side": "top"},
 }
@@ -363,48 +366,54 @@ def leg_bodies():
     return [box(p["x"] - h, p["x"] + h, p["y"] - h, p["y"] + h, WALL, MAIN_BOTTOM_Z) for p in legs()]
 
 
-# Six side clicks: two on the right wall and a pair at each end of the left edge,
-# so the cover cannot pivot about one edge (a four-click cover did on the knx print).
-SIDE_SNAPS = {"right_y": (16.0, 63.8), "left_z": ((8.0, 13.0), (30.0, 35.0)), "half": 1.2}
-SIDE_SNAP_YS = SIDE_SNAPS["right_y"]
-SNAP_FREE = 0.6   # free gap each side of a right-wall snap tongue (lip notch)
+def hinge_tab_bodies():
+    """Tabs on the rail-side edge of the cover's left wall that drop into pockets in the
+    base's floor behind its left edge, so nothing pushed into a terminal can force the
+    wall off. The cover swings about that edge, which lifts the tabs out."""
+    x0, x1 = HINGE["x"]
+    z_wall = WALL + FDM_CLEAR
+    return [box(-INNER_W / 2 - 0.01, x1, y0, y1, z_wall, z_wall + HINGE["foot"])
+            .union(box(x0, x1, y0, y1, WALL - HINGE["depth"], z_wall + 0.01)) for y0, y1 in HINGE["ys"]]
 
 
-def shoulder_snap_bodies():
-    """Side snap-click hooks on the cover locking into the base."""
-    if screw_tabs():
-        return []
-    bodies = []
-    half = SIDE_SNAPS["half"]
-    for y_c in SIDE_SNAPS["right_y"]:
-        tongue = box(INNER_W / 2 - 1.1, INNER_W / 2, y_c - half, y_c + half, 39.2, BASE_TOP_Z + 0.4)
-        barb = box(INNER_W / 2 - 1.1, INNER_W / 2 + 0.5, y_c - half, y_c + half, 39.2, 40.4)
-        bodies.append(tongue.union(barb))
-    for y_wall, d in ((WALL, 1), (HIDDEN_H - WALL, -1)):
-        y0, y1 = sorted((y_wall, y_wall + d * 1.1))
-        yb0, yb1 = sorted((y_wall - d * 0.5, y_wall + d * 1.1))
-        for z0, z1 in SIDE_SNAPS["left_z"]:
-            tongue = box(-WIDTH / 2, -INNER_W / 2 + 1.2, y0, y1, z0, z1)
-            barb = box(-INNER_W / 2, -INNER_W / 2 + 1.2, yb0, yb1, z0, z1)
-            bodies.append(tongue.union(barb))
-    return bodies
+def hinge_pockets():
+    x0, x1 = HINGE["x"]
+    return [box(x0 - FDM_CLEAR, x1 + 0.3, y0 - PART_AIR, y1 + PART_AIR, WALL - HINGE["pocket"], WALL + 1)
+            for y0, y1 in HINGE["ys"]]
 
 
-def shoulder_snap_keepers():
-    if screw_tabs():
-        return []
-    half = SIDE_SNAPS["half"] + 0.2
-    keepers = [box(INNER_W / 2 - 0.1, INNER_W / 2 + 0.6, y_c - half, y_c + half, 39.0, 40.6)
-               for y_c in SIDE_SNAPS["right_y"]]
-    for z0, z1 in SIDE_SNAPS["left_z"]:
-        keepers += [box(-INNER_W / 2 - 0.1, -INNER_W / 2 + 1.3, WALL - 0.6, WALL + 0.1, z0 - 0.2, z1 + 0.2),
-                    box(-INNER_W / 2 - 0.1, -INNER_W / 2 + 1.3, HIDDEN_H - WALL - 0.1, HIDDEN_H - WALL + 0.6,
-                        z0 - 0.2, z1 + 0.2)]
-    return keepers
+def cover_screw_bosses():
+    """Bosses on the base's right wall under the cover's shoulders, sloped below to print without supports."""
+    c = COVER_SCREW
+    top, x0, x1 = BASE_TOP_Z - c["pad"], c["boss_x0"], INNER_W / 2 + 0.01
+    low = top - c["length"]
+    profile = cq.Workplane("XZ").polyline([(x0, top), (x1, top), (x1, low - (x1 - x0)), (x0, low)]).close()
+    boss = profile.extrude(2 * c["boss_half"]).translate((0, c["boss_half"], 0))
+    return [boss.translate((0, y, 0)).cut(cylinder(c["x"], y, top - c["length"] + c["pad"] - 0.5, top + 1, c["pilot"]))
+            for y in c["ys"]]
 
 
-def screw_tab_bodies():
-    return list(shoulder_snap_bodies())
+def cover_screw_pads():
+    c = COVER_SCREW
+    return [box(c["boss_x0"], INNER_W / 2 - 0.15, y - c["boss_half"], y + c["boss_half"],
+                BASE_TOP_Z - c["pad"], BASE_TOP_Z + 0.01) for y in c["ys"]]
+
+
+def cover_screw_holes():
+    c = COVER_SCREW
+    return [cylinder(c["x"], y, BASE_TOP_Z - c["pad"] - 1, BASE_TOP_Z + 2, c["clearance"])
+            .union(cylinder(c["x"], y, BASE_TOP_Z, BASE_TOP_Z + 2, c["head"])) for y in c["ys"]]
+
+
+SIDE_GUIDES = {"ys": (16.0, 63.8), "half": 1.2}
+
+
+def side_guide_bodies():
+    """Tongues inside the base's right wall that keep it from bowing in, clear of the OLED,
+    which is wider than any lip along the front opening would leave."""
+    half = SIDE_GUIDES["half"]
+    return [box(INNER_W / 2 - 1.1, INNER_W / 2 - 0.15, y - half, y + half, 39.2, BASE_TOP_Z + 0.4)
+            for y in SIDE_GUIDES["ys"]]
 
 
 def terminal_slots():
@@ -419,6 +428,9 @@ def terminal_slots():
     return slots
 
 
+FILLER_BEVEL = (3.0, 0.6)   # x, z: the bar's inner front edge rises by this much while the cover swings shut
+
+
 def slot_filler_bodies():
     """Cover bars that close each terminal slot left of the terminal body,
     tied into the cover's left wall."""
@@ -428,7 +440,11 @@ def slot_filler_bodies():
         ty0, ty1 = (WALL - 0.01, WALL + FDM_CLEAR + 0.5) if s["side"] == "bottom" else \
             (HIDDEN_H - WALL - FDM_CLEAR - 0.5, HIDDEN_H - WALL + 0.01)
         z0, z1 = s["z0"] + FDM_CLEAR, s["z1"] - FDM_CLEAR
-        bodies.append(box(-WIDTH / 2, s["body_x0"] - FDM_CLEAR, wy0, wy1, z0, z1)
+        x1 = s["body_x0"] - FDM_CLEAR
+        bar = box(-WIDTH / 2, x1, wy0, wy1, z0, z1)
+        run, drop = FILLER_BEVEL
+        bevel = cq.Workplane("XZ").polyline([(x1 - run, z1), (x1 + 1, z1 - drop * (run + 1) / run), (x1 + 1, z1)]).close()
+        bodies.append(bar.cut(bevel.extrude(wy1 - wy0 + 2).translate((0, wy1 + 1, 0)))
                       .union(box(-WIDTH / 2, -INNER_W / 2, ty0, ty1, z0, z1)))
     return bodies
 
@@ -439,7 +455,9 @@ def tht_tail_recesses():
     back = SPEC["boards"]["main"]["x"] - MAIN_THICK
     depth_x = back - THT_TAIL - 0.3
     pockets = []
-    for comp in components("main").values():
+    for ref, comp in components("main").items():
+        if ref in MAINS_REFS:
+            continue
         pts = [board_point("main", x, y) for x, y in comp.get("tht_pads", [])]
         if not pts:
             continue
@@ -492,10 +510,11 @@ def build_base():
         base = base.cut(box(slot["x0"], slot["x1"], slot["y0"], slot["y1"], slot["z0"], slot["z1"]))
     # Open the left side wall so the vertical main board slides in from the left (-x -> +x)
     base = base.cut(box(-WIDTH / 2 - 1, -INNER_W / 2 + 0.01, WALL, HIDDEN_H - WALL, WALL, BASE_TOP_Z + 1))
-    for body in leg_bodies() + capacitor_cradles() + post_bodies() + isolation_barrier_bodies():
+    for body in (leg_bodies() + capacitor_cradles() + post_bodies() + isolation_barrier_bodies()
+                 + cover_screw_bosses()):
         base = base.union(walls_clip(body))
-    for keeper in shoulder_snap_keepers():
-        base = base.cut(keeper)
+    for pocket in hinge_pockets():
+        base = base.cut(pocket)
     for cut in screw_cut_solids():
         base = base.cut(cut)
     for cut in floor_reliefs():
@@ -635,8 +654,9 @@ def snap_geometry():
         for side in (1, -1):
             wall = sorted((side * INNER_W / 2, side * WIDTH / 2))
             slot = box(wall[0] - 0.01, wall[1] + 0.01, y - half - s, y + half + s, z_free - s, z_root)
-            tongue = box(*wall, y - half, y + half, z_free, z_root + 0.01)
-            hook = box(*sorted((side * x_hook, side * INNER_W / 2)), y - half, y + half,
+            x_in = WIDTH / 2 - SNAP["thickness"]
+            tongue = box(*sorted((side * x_in, side * WIDTH / 2)), y - half, y + half, z_free, z_root + 0.01)
+            hook = box(*sorted((side * x_hook, side * (x_in + 0.01))), y - half, y + half,
                        UI_BOARD_Z - SNAP["hook_height"], UI_BOARD_Z)
             ramp_edge = "|Y and <Z and " + ("<X" if side > 0 else ">X")
             parts.append((slot, tongue.union(hook.edges(ramp_edge).chamfer(SNAP["overlap"] + 0.3))))
@@ -645,33 +665,6 @@ def snap_geometry():
 
 def snap_bodies():
     return [tongue for _, tongue in snap_geometry()]
-
-
-LIP_BOND = {"over_wall": 0.6, "height": 1.2}
-
-
-def lip_bodies():
-    """Locating lip along the base's right wall. It hangs 0.15 mm inside the
-    base wall, so a LIP_BOND bridge on top ties it into the cover's side wall
-    along its whole length (the knx print's lip was held only where it
-    crossed the snap tongues, which also locked them). Notched SNAP_FREE
-    clear of each right-wall snap tongue, and at part bodies."""
-    x_out = INNER_W / 2 - 0.15
-    z0 = BASE_TOP_Z - LIP["depth"]
-    top = BASE_TOP_Z + LIP_BOND["height"]
-    terms = [p for p in part_boxes() if p["board"] == "main" and p["ref"] in ("J1", "J2", "J4", "J5", "J6")]
-    y_lo = max([p["y1"] for p in terms if p["y0"] < HIDDEN_H / 2] + [WALL + 1]) + FDM_CLEAR
-    y_hi = min([p["y0"] for p in terms if p["y0"] > HIDDEN_H / 2] + [HIDDEN_H - WALL - 1]) - FDM_CLEAR
-    lip = box(x_out - LIP["thickness"], x_out, y_lo, y_hi, z0, BASE_TOP_Z).union(
-        box(x_out - LIP["thickness"], INNER_W / 2 + LIP_BOND["over_wall"], y_lo, y_hi, BASE_TOP_Z - 0.01, top))
-    free = SIDE_SNAPS["half"] + SNAP_FREE
-    notches = [box(-WIDTH / 2, WIDTH / 2, y - free, y + free, z0 - 1, top + 1) for y in SIDE_SNAPS["right_y"]]
-    reach = x_out - LIP["thickness"] - PART_AIR
-    notches += [box(b["x0"] - PART_AIR, b["x1"] + PART_AIR, b["y0"] - PART_AIR, b["y1"] + PART_AIR, z0 - 1, top + 1)
-                for b in part_boxes() if b["board"] == "main" and b["z1"] > z0 and b["x1"] > reach]
-    for notch in notches:
-        lip = lip.cut(notch)
-    return [lip]
 
 
 def shoulder_plate(side):
@@ -689,11 +682,12 @@ def build_cover():
     # left side wall: FDM_CLEAR to the base's top/bottom walls and floor
     cover = cover.union(box(-WIDTH / 2, -INNER_W / 2, WALL + FDM_CLEAR, HIDDEN_H - WALL - FDM_CLEAR,
                             WALL + FDM_CLEAR, BASE_TOP_Z + 0.01))
-    for body in (lip_bodies() + peg_bodies() + standoff_bodies() + screw_tab_bodies() + baffle_bodies()
+    for body in (hinge_tab_bodies() + side_guide_bodies() + cover_screw_pads()
+                 + peg_bodies() + standoff_bodies() + baffle_bodies()
                  + slot_filler_bodies() + ui_rib_bodies() + rib_bodies()):
         cover = cover.union(body)
-    for pocket in tht_tail_recesses():
-        cover = cover.cut(pocket)
+    for cut in tht_tail_recesses() + cover_screw_holes():
+        cover = cover.cut(cut)
     for slot, tongue in snap_geometry():
         cover = cover.cut(slot).union(tongue)
     front = (FRONT_INNER_Z - 1, TOTAL_D + 1)

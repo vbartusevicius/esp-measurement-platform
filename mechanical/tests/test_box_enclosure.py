@@ -151,7 +151,7 @@ def test_released_meshes_are_watertight_single_bodies(tmp_path):
 
 
 def test_j4_screws_are_reachable_through_the_lid():
-    """The DG127R screws face the lid: a 2.5 mm blade reaches each one along x through nothing printed."""
+    """The DG127 screws face the lid: a 2.5 mm blade reaches each one along x through nothing printed."""
     base, lid = bx.build_base().val(), bx.build_lid().val()
     for hole in be.screw_holes():
         for x in [hole["body_x1"] + 0.05 + 0.5 * i for i in range(int((bx.XF + 0.5 - hole["body_x1"]) / 0.5))]:

@@ -21,11 +21,10 @@ there are zero FAIL items.
 
 ## 0. Toolchain (this repo)
 
-- EDA image: `knx-dali-gateway-eda` (KiCad 10, SKiDL, pcbnew). CAD image: `knx-dali-gateway-cad`
-  (CadQuery 2.8 + numpy). `compose.yaml` names them; build with `docker compose --profile hardware build`.
+- Shared images pinned in `compose.yaml`: `eda` (KiCad 10, SKiDL, pcbnew) and `cad` (CadQuery + numpy).
 - Existing suites (necessary, NOT sufficient):
-  - `docker run --rm -v "$PWD":/work -w /work knx-dali-gateway-eda "python3 -m pytest -q hardware/tests"`
-  - `docker run --rm -v "$PWD":/work -w /work knx-dali-gateway-cad "python3 -m pytest -q mechanical/tests"`
+  - `docker compose --profile hardware run --rm -T eda "python3 -m pytest -q hardware/tests"`
+  - `docker compose --profile hardware run --rm -T cad "python3 -m pytest -q mechanical/tests"`
 - Independent audits shipped with this skill (run from repo root in the CAD image):
   - `python3 .claude/skills/manufacturing-readiness-review/scripts/mesh_audit.py hardware/releases/v1 --pairs <a.step,b.step> ...`
     STL watertightness, number of separate bodies per STL (floating/unattached features), STEP solid
@@ -128,14 +127,14 @@ Fixed in the follow-up (re-check they stay fixed; regressions are easy):
   J4 order is COM / NO / NC (the only crossing-free route at 2.5 mm relay-net spacing). Check: K1 height vs
   inner wall, RELAY-Power clearance 2.5 mm in layout.py, coil pads in the SELV region, V-0 filament note.
 - YAML 1.1: a bare `NO` in spec.yaml parses as false (broke the J4 legend); quote such labels.
-- CI/Dockerfile.firmware pin PlatformIO 6.1.19 with pioarduino 55.03.311 for `xiao_c6` (the only firmware
+- The shared firmware image pins PlatformIO 6.1.19, `platformio.ini` pins pioarduino 55.03.311 for `xiao_c6` (the only firmware
   target since the NodeMCU/ESP8266 one was removed). Verify `pio run -e xiao_c6` before ordering.
 - Surge: SMAJ33A (53 V clamp) vs SCT2400 (42 V abs max) -> replaced by SMAJ30A (48.4 V clamp) + SCT2601
   (65 V abs max, async: needs the SS36 catch diode D9 and 22 uH per its datasheet table 2).
 - ADC clamps: SS34 (0.5 mA leak, 250 pF) -> BAT54S to GND and +3V3 (2 uA, 10 pF).
 - 4-20 mA: 165 ohm (20 mA = 3.30 V, no headroom, burns on a +24 V mis-wire) -> 50 mA PTC F2 + 120 ohm (2x240R 1206).
 - Main board 78.0 mm in a 77.8 mm cavity -> 77.4 mm, y_offset 1.8; terminal faces flush (J1 WAGO 2086-1202 at y 7.25,
-  J4 Degson DG127R-5.08-03P at y 3.0 (2026-11-09; was KF142R at y 6.6);
+  J4 Degson DG127-5.08-03P at y 3.0 (2026-12-28; DG127R has its pins bent to the rear and lies on its back);
   J2/J5/J6 WAGO 2086 at y 70.15, front 9.05 mm ahead of the pads = board y 79.2).
 - Sensor bank (2026-10-24): 7-pole KF142R 4P+3P -> 10-pole WAGO 2086 3.5 mm SMD (J2 2086-1204, J5/J6 2086-1203):
   +5V, +24V, 4-20mA, 0-10V, IO1..IO4, GND, GND. IO3 = D9/GPIO20 (Geiger), IO4 = D10/GPIO18 (water meter), with

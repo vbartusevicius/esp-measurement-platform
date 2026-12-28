@@ -12,7 +12,7 @@
 #   - Zero GND pour on In1.Cu anywhere near the RELAY domain or keepout band.
 # Only mechanical/enclosure-mated anchors are fixed here; all active ICs,
 # magnetics, discrete semiconductors, fuses and passives are placed
-# deterministically by the 2-stage OR-Tools CP-SAT placer (`placer.py`).
+# by the placer.
 
 frame:
   size: { x: 39.8, y: 77.4 }
@@ -48,8 +48,8 @@ heights:
   default: 1.2
   J1: 8.8
   J2: 8.5
-  J3: 2.0
-  J4: 10.1
+  J3: 1.35
+  J4: 10.0
   J5: 8.8
   J6: 8.8
   U3: 11.0
@@ -71,6 +71,8 @@ heights:
 
 placement:
   default_side: front
+  front_max_height: 11.1  # 11.6 mm to the case's right wall
+  back_max_height: 1.5    # 2.0 mm to the left wall
   keepouts:
     # Reserve part-free columns in the two upper quadrants so `build_enclosure.front_posts()`
     # always places outer right-wall board supports clear of parts (lower quadrants sit in the
@@ -81,9 +83,9 @@ placement:
 parts:
   # --- Mechanical & isolation-bridging anchors (locked: true) ---
   J1:  { x: 6.4,   y: 1.60,  rot: 0,   block: terminals_bottom, locked: true }
-  J4:  { x: 30.8,  y: 3.0,   rot: 0,   block: terminals_bottom, locked: true }
+  J4:  { x: 30.8,  y: 2.6,   rot: 0,   block: terminals_bottom, locked: true }
   K1:  { x: 23.8,  y: 15.4,  rot: 0,   block: relay,            locked: true }
-  J2:  { x: 31.10, y: 75.70, rot: 180, block: terminals_top,    locked: true }
+  J2:  { x: 31.10, y: 75.60, rot: 180, block: terminals_top,    locked: true }
   J5:  { x: 18.00, y: 75.80, rot: 180, block: terminals_top,    locked: true }
   J6:  { x: 6.65,  y: 75.80, rot: 180, block: terminals_top,    locked: true }
   J3:  { x: 5.5,   y: 44.0,  rot: -90, block: int_ui,           locked: true }

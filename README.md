@@ -85,7 +85,7 @@ flowchart LR
 | **Enclosure** | `1 DIN` (`18 mm`) UL94 V-0 (`PC-FR` / `PETG-V0`) clamshell with internal `J1–J4` barrier rib, or `26 × 81 × 70 mm` wall-mount box |
 | **Controller** | `Seeed XIAO ESP32-C6` on sockets · 4-layer single-sided `main` (`55` top / `0` bottom) + `ui` board |
 | **Power** | `9–30 V DC` (`24 V` nominal), reverse &amp; `SMAJ30A` surge protected, `SCT2601` `5 V / 600 mA` buck |
-| **Sensor Bank** | `10-pole` push-in bank: `4–20 mA` (`120 Ω` shunt, `50 mA` PTC), `0–10 V`, `4×` protected digital I/O, `+24 V` / `+5 V` sensor rails |
+| **Sensor Bank** | `10-pole` screw-terminal bank: `4–20 mA` (`120 Ω` shunt, `50 mA` PTC), `0–10 V`, `4×` protected digital I/O, `+24 V` / `+5 V` sensor rails |
 | **Mains Relay** | `Hongfa HF41F/5-Z8S` (`VDE` reinforced `4 kVAC / 6 kV`, `8.0 mm` PCB creepage + `1.6 mm` milled slot), `COM / NO / NC`, `230 VAC ≤ 2 A` |
 | **Front UI** | `0.96"` `64×128` OLED, `●` (page/ack) &amp; `✕` (reboot/Wi-Fi) tactile buttons, `STATUS / NET / SENS` RGB LEDs |
 
@@ -116,7 +116,7 @@ Drops the same `main` and `ui` boards into a `26 × 81 × 70 mm` screw-ear box (
 
 <p align="center">
   <img src="doc/images/hardware-accessories.png" alt="Distance sensor pod and radiation duct mount, exploded" width="760">
-  <br><sub>Printable accessories: lid-mount distance sensor pod and radiation counter duct mount.</sub>
+  <br><sub>Printable accessories: lid-mount distance sensor pod (its sensors have no firmware driver yet) and radiation counter duct mount.</sub>
 </p>
 </details>
 
@@ -173,21 +173,21 @@ Drops the same `main` and `ui` boards into a `26 × 81 × 70 mm` screw-ear box (
 
 ## Connecting the Sensors
 
-Any combination of the five sensors runs concurrently on its own poles (use twin `2 × 0.5 mm²` ferrules when sharing `+5V` or `GND`). Enable wired sensors under **Settings → Sensors** and save.
+Any combination of the five sensors runs concurrently on its own poles (join the wires outside the case when several sensors share `+5V` or `GND`: each pole takes one wire of up to `0.75 mm²`). Enable wired sensors under **Settings → Sensors** and save.
 
 | Terminal | Pole | Function |
 | :--- | :--- | :--- |
 | **J1** (bottom) | `1 GND · 2 VIN` | `9–30 V DC` input (**use `24 V`** for 4–20 mA probes) |
-| **Sensor bank** (top, `3.5 mm` push-in) | `1 +5V` | `5 V` sensor supply (`600 mA` shared budget) |
+| **Sensor bank** (top, `3.5 mm` screw terminals) | `1 +5V` | `5 V` sensor supply (at most `150 mA` for all sensors together) |
 | | `2 +24V` | Protected `J1` loop power (`≈ VIN − 0.5 V`) |
 | | `3 4-20mA` | `4–20 mA` loop input (`120 Ω` shunt, `50 mA` PTC) |
 | | `4 0-10V` | `0–10 V` / `0.5–4.5 V` analog voltage input |
 | | `5 IO1 · 6 IO2` | Protected digital: Ultrasonic `ECHO` (`IO1`) / `TRIG` (`IO2`) |
 | | `7 IO3 · 8 IO4` | Protected digital: Geiger pulses (`IO3`) / Meter pulses (`IO4`) |
 | | `9, 10 GND` | Sensor ground |
-| **J4** (bottom) | `1 COM · 2 NO · 3 NC` | Reinforced `230 VAC ≤ 2 A` relay output (fuse externally; see [mains notes](hardware/releases/v1/README.md)) |
+| **J4** (bottom) | `1 COM · 2 NO · 3 NC` | Reinforced `230 VAC ≤ 2 A` relay output (needs an external `2 A` fuse; see [mains notes](hardware/releases/v1/README.md)) |
 
-*Digital inputs `IO1–IO4` have `330 Ω` series resistors, `3.3 V` Schottky clamps, and `4.7 kΩ` pull-ups for direct `5 V` or open-collector connection.*
+*Digital inputs `IO1–IO4` have `330 Ω` series resistors, `3.3 V` Schottky clamps, and `4.7 kΩ` pull-ups for direct `5 V` or open-collector connection. Never connect `24 V` to them.*
 
 <details>
 <summary><strong>1. Ultrasonic distance meter</strong> (JSN-SR04T / HC-SR04 — <code>ultrasonic_distance</code>)</summary>
@@ -288,9 +288,9 @@ Home Assistant auto-discovers one device containing all active sensor entities (
 Target: `xiao_c6` (USB) / `xiao_c6_ota` (network) via Docker-pinned PlatformIO `6.1.19` (`pioarduino` / Arduino-ESP32 3.x):
 
 ```bash
-# Build firmware & run 182 native unit tests in Docker
+# Build firmware & run the 188 native unit tests in Docker
 docker compose --profile firmware run --rm -T firmware "pio run -e xiao_c6"
-docker compose --profile test run --rm -T test "pio test -e native"
+docker compose --profile firmware run --rm -T firmware "pio test -e native"
 
 # Flash via USB or network OTA
 pio run -e xiao_c6 -t upload
@@ -301,7 +301,7 @@ pio run -e xiao_c6_ota -t upload --upload-port <DEVICE_IP>
 <summary><strong>Release bundles, hardware pipeline &amp; regenerating README images</strong></summary>
 
 - **Release assets (`python3 tools/package_release.py`):** `firmware.bin` (Web UI OTA, keeps settings), `firmware-full-usb.bin` (full `0x0` flash via `esptool.py` or [esptool-js](https://espressif.github.io/esptool-js/)), `esp-measurement-platform-hardware.zip`, and `SHA256SUMS.txt`.
-- **Hardware &amp; CAD pipeline:** `docker compose --profile hardware build eda cad`, then `python3 hardware/scripts/build.py` (SKiDL -> OR-Tools CP-SAT -> [fastroute](https://github.com/parisxmas/fastroute) -> DRC/SPICE/CAD checks).
+- **Hardware &amp; CAD pipeline:** `python3 hardware/scripts/build.py` (SKiDL -> placement -> [fastroute](https://github.com/parisxmas/fastroute) -> DRC/SPICE/CAD checks) in the shared [hardware-toolchains](https://github.com/vbartusevicius/hardware-toolchains) images.
 - **IDE clangd:** `./setup-ide.sh`.
 
 ### Regenerating the images

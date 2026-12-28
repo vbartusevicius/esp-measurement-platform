@@ -37,6 +37,8 @@ POD_W = INNER_W + 2 * WALL    # 91.4 mm
 POD_H = INNER_H + 2 * WALL    # 68.4 mm
 POD_Z = 21.5                  # 18.5 mm A02YYUW total height + 3.0 mm top clamp/clearance
 LID_T = 2.4
+FLANGE_TOP = POD_Z + LID_T + 2.6   # above the cover and its M3 pan heads, so the pod sits flat under a tank lid
+CABLE_X, CABLE_Z, CABLE_D = 0.0, 12.2, 6.5   # straight behind the A02YYUW's boot
 
 # --- Bay 1 (Front, y = -21.0 mm): TOF400C-VL53L1X & GY-530 Laser Sensor ---
 TOF_Y = -21.0
@@ -91,9 +93,10 @@ def build_pod_base():
 
     # Side mounting flanges (screw onto the underside of the tank lid)
     for s in (-1, 1):
-        ear = box(s * hw - (0 if s > 0 else 9.0), s * hw + (9.0 if s > 0 else 0), -14.0, 14.0, POD_Z - 3.4, POD_Z)
+        ear = box(*sorted((s * (hw - 0.01), s * (hw + 9.4))), -14.0, 14.0, POD_Z - 3.4, POD_Z)
+        ear = ear.union(box(*sorted((s * (hw + 0.4), s * (hw + 9.4))), -14.0, 14.0, POD_Z - 3.4, FLANGE_TOP))
         for ey in (-8.0, 8.0):
-            ear = ear.cut(cyl_z(s * (hw + 4.5), ey, POD_Z - 4.0, POD_Z + 1.0, 4.2))
+            ear = ear.cut(cyl_z(s * (hw + 4.9), ey, POD_Z - 4.0, FLANGE_TOP + 1.0, 4.2))
         shell = shell.union(ear)
 
     # --- Bay 1 (y = TOF_Y = -21.0): TOF400C-VL53L1X & GY-530 Laser Sensor ---
@@ -109,7 +112,7 @@ def build_pod_base():
     shell = shell.cut(tof_slot).cut(glass_pocket)
     for dx in (TOF_HOLE_DX_400C, TOF_HOLE_DX_GY530):
         for s in (-1, 1):
-            shell = shell.cut(cyl_z(s * dx, TOF_Y, 0.8, TOF_STANDOFF_Z + 0.5, 1.8))
+            shell = shell.cut(cyl_z(s * dx, TOF_Y, 1.5, TOF_STANDOFF_Z + 0.5, 1.8))
 
     # --- Bay 2 (y = US_Y = +3.0): DFRobot A02YYUW (SEN0311) Sealed Ultrasonic ---
     # 1. Stepped transducer horn collars at x = +-17.0 mm (34.0 mm pitch):
@@ -128,14 +131,16 @@ def build_pod_base():
         post = cyl_z(sx, US_Y, WALL, ear_seat_z, 7.6).cut(cyl_z(sx, US_Y, WALL + 2.0, ear_seat_z + 1.0, 2.6))
         shell = shell.union(post)
 
-    # --- Rear Cable Gland Port (D = 6.5 mm at x = +16.0, y = +hh) + Strain-Relief Saddle ---
-    # Placed behind the sensors so the A02YYUW captive cable boot (at x=0, y=US_Y+14.8..+28.8)
-    # bends gently into the strain-relief saddle and exits without pinching.
-    cable_x, cable_z = 16.0, 13.5
-    gland = cyl_y(cable_x, hh - WALL - 1.0, hh + 2.5, cable_z, 10.8)
-    shell = shell.union(gland).cut(cyl_y(cable_x, hh - WALL - 2.0, hh + 4.0, cable_z, 6.5))
-    saddle = box(cable_x - 4.5, cable_x + 4.5, hh - 9.0, hh - 4.0, WALL, cable_z - 3.2)
-    saddle = saddle.cut(box(cable_x - 5.0, cable_x + 5.0, hh - 8.0, hh - 5.0, WALL + 1.5, cable_z - 4.6))
+    # --- Rear cable slot, straight behind the A02YYUW's boot ---
+    # Open towards the cover: the sensor's fixed cable ends in a PH2.0-4P plug wider than the slot,
+    # so the cable drops in from above. The cover's tongue closes the slot.
+    gland = cyl_y(CABLE_X, hh - WALL, hh + 2.5, CABLE_Z, 10.8)
+    shell = shell.union(gland)
+    shell = shell.cut(cyl_y(CABLE_X, hh - WALL - 2.0, hh + 4.0, CABLE_Z, CABLE_D))
+    shell = shell.cut(box(CABLE_X - CABLE_D / 2, CABLE_X + CABLE_D / 2, hh - WALL - 2.0, hh + 4.0, CABLE_Z, POD_Z + 1))
+    # Zip-tie saddle under the boot for the ToF wires
+    saddle = box(CABLE_X - 4.5, CABLE_X + 4.5, hh - 9.0, hh - 4.0, WALL, CABLE_Z - 3.9)
+    saddle = saddle.cut(box(CABLE_X - 5.0, CABLE_X + 5.0, hh - 8.0, hh - 5.0, WALL + 1.5, CABLE_Z - 5.4))
     shell = shell.union(saddle)
 
     return shell
@@ -155,6 +160,8 @@ def build_pod_cover():
         box(-INNER_W / 2 + 1.6, INNER_W / 2 - 1.6, -INNER_H / 2 + 1.6, INNER_H / 2 - 1.6, POD_Z - 2.0, POD_Z + 1)
     )
     lid = lid.union(lip)
+    tongue_half = CABLE_D / 2 - 0.25
+    lid = lid.union(box(CABLE_X - tongue_half, CABLE_X + tongue_half, hh - WALL, hh, CABLE_Z + CABLE_D / 2, POD_Z + 0.1))
 
     # 1. Hold-down compression blocks for TOF400C / GY-530 PCB (press down to z = 5.1 mm)
     tof_top = TOF_STANDOFF_Z + TOF_PCB_T  # 5.0 mm
@@ -215,8 +222,8 @@ def sensor_reference_solids():
         horns.append(h_base.union(h_tip))
 
     # Rear captive cable boot + exiting cable through the rear gland
-    boot = cyl_y(0.0, US_Y + US_BODY_D / 2, US_Y + US_BODY_D / 2 + 10.0, US_SEAT_Z + 6.2, 7.0)
-    cable = cyl_y(16.0, POD_H / 2 - 8.0, POD_H / 2 + 16.0, 13.5, 4.8)
+    boot = cyl_y(0.0, US_Y + US_BODY_D / 2, US_Y + US_BODY_D / 2 + 14.0, US_SEAT_Z + 6.2, 7.0)
+    cable = cyl_y(CABLE_X, POD_H / 2 - 6.0, POD_H / 2 + 16.0, CABLE_Z, 4.8)
 
     return [
         (glass_win, (0.45, 0.80, 0.95)),

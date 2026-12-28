@@ -19,17 +19,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"   # pioarduino 55.03.311 accepts 3.10-3.14; same as Dockerfile.firmware
-
-      # pioarduino 55.03.311 for the C6 needs >= 6.1.19; pinned for reproducible builds.
-      - name: Install PlatformIO
-        run: pip install platformio==6.1.19
-
       - name: Build v1 board (XIAO ESP32-C6)
-        run: pio run -e xiao_c6
+        run: >
+          docker compose --profile firmware run --rm -T -e PLATFORMIO_BUILD_DIR=/work/.pio/build
+          firmware "pio run -e xiao_c6"
 
       - name: Package and verify release assets
         run: |
@@ -52,9 +45,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run native tests
-        run: |
-          docker build -f Dockerfile.test -t esp-tests .
-          docker run --rm esp-tests
+        run: docker compose --profile firmware run --rm -T firmware "pio test -e native -v"
 
   mechanical:
     runs-on: ubuntu-latest
@@ -63,14 +54,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build the EDA and CAD containers
-        run: docker compose --profile hardware build eda cad
+      - name: Free disk space (KiCad + CadQuery images)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Pull the EDA and CAD images
+        run: docker compose --profile hardware pull -q eda cad
 
       # The enclosure and assembly-drawing tests read the parts lists and the part boxes of the
       # stored layouts (git-ignored build output)
       - name: Export parts lists and part boxes from the stored layouts
         run: |
-          docker compose --profile hardware run --rm -T eda "cd hardware/circuits && python3 ../scripts/gen_circuits.py"
+          docker compose --profile hardware run --rm -T eda "python3 hardware/scripts/gen_circuits.py"
           for board in main ui reader; do
             docker compose --profile hardware run --rm -T eda "python3 hardware/scripts/layout.py $board components"
           done
@@ -88,4 +82,4 @@ jobs:
           mechanical/tests/test_enclosure_probe.py mechanical/tests/test_front_legend.py
           mechanical/tests/test_accessories.py mechanical/tests/test_box_enclosure.py
           mechanical/tests/test_dial_reader.py mechanical/tests/test_print_rules.py
-          mechanical/tests/test_assembly_drawing.py"
+          mechanical/tests/test_assembly_drawing.py mechanical/tests/test_assembly_path.py"

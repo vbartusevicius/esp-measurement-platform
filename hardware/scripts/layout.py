@@ -54,7 +54,7 @@ LAYERS = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu,
 
 
 MODELS_3D = {
-    "XIAO_ESP32C6_Header": ("XIAO_ESP32C6.step", 11.0),  # 8.5 mm socket + 2.5 mm header plastic
+    "XIAO_ESP32C6_Header": ("XIAO_ESP32C6.step", 7.5),  # 5.0 mm socket + 2.5 mm header plastic
     "Converter_DCDC_RECOM_REM3_DIP24_CTRL": ("REM3_DIP24.step", 0),
     "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm": ("TerminalBlock_MaiXu_MX126-5.0-02P.step", 0),
     "TerminalBlock_Kefa_KF142R-5.08-2P": ("TerminalBlock_Kefa_KF142R-5.08-2P.step", 0),
@@ -66,7 +66,7 @@ MODELS_3D = {
     "TerminalBlock_WAGO_2086-1204_SMD": ("TerminalBlock_WAGO_2086-1204_SMD.step", 0),
     "TerminalBlock_WAGO_2086-1203_SMD": ("TerminalBlock_WAGO_2086-1203_SMD.step", 0),
     "TerminalBlock_WAGO_2086-1202_SMD": ("TerminalBlock_WAGO_2086-1202_SMD.step", 0),
-    "TerminalBlock_Degson_DG127R-5.08-03P": ("TerminalBlock_Degson_DG127R-5.08-03P.step", 0),
+    "TerminalBlock_Degson_DG127-5.08-03P": ("TerminalBlock_Degson_DG127-5.08-03P.step", 0),
     "TerminalBlock_Kefa_KF350-3.5-2P": ("TerminalBlock_Kefa_KF350-3.5-2P.step", 0),
     "TerminalBlock_Kefa_KF350-3.5-3P": ("TerminalBlock_Kefa_KF350-3.5-3P.step", 0),
     "TerminalBlock_LXW_LXW128V-3.50-4P": ("TerminalBlock_LXW_LXW128V-3.50-4P.step", 0),
@@ -123,7 +123,8 @@ def keepout_zone(board, x0, y0, x1, y1, layers):
 def dru_rules(domains, isolators, isolation, base):
     """Creepage rules between every pair of domains (6 mm unless the spec's
     isolation list says otherwise); pad pairs on one isolator are exempt
-    because its package body is the barrier."""
+    because its package body is the barrier. Across a milled slot the creepage
+    path is long, so the gap through air needs its own clearance rule."""
     minimum = {frozenset(i["between"]): i["creepage_min"] for i in isolation or []}
     power = {"SELV": "SELV-Power", "RELAY": "RELAY-Power", "SELV-KNX": "KNX-Power", "DALI": "DALI-Power", "SELV-AUX": "AUX-Power"}
     exempt = "".join(f" && !(A.Reference == '{r}' && B.Reference == '{r}')" for r in isolators)
@@ -135,6 +136,10 @@ def dru_rules(domains, isolators, isolation, base):
             rules.append(f"(rule creepage_{a.lower()}_{b.lower()}\n"
                          f"  (constraint creepage (min {minimum.get(frozenset((a, b)), 6.0)}mm))\n"
                          f"  (condition \"{cond_a} && {cond_b}{exempt}\"))\n")
+            if {a, b} == {"SELV", "RELAY"}:
+                rules.append(f"(rule clearance_{a.lower()}_{b.lower()}\n"
+                             f"  (constraint clearance (min {MAINS_CLEARANCE_MM}mm))\n"
+                             f"  (condition \"{cond_a} && {cond_b}{exempt}\"))\n")
     return "".join(rules)
 
 
@@ -377,6 +382,7 @@ DRU_4LAYER = """\
   (constraint clearance (min 2.5mm))
   (condition "A.hasNetclass('RELAY-Power')"))
 """
+MAINS_CLEARANCE_MM = 5.5  # reinforced, 230 V, overvoltage category III, IEC 60664-1
 RELAY_CLEARANCE_MM = 2.5  # 250 VAC functional, IEC 60664-1 PD2 material group IIIb creepage
 
 

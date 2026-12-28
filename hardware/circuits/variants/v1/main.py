@@ -4,13 +4,13 @@
 Connectors (wire entries parallel to the board, M2/M2.5 screw heads facing +X
 towards the enclosure's right wall and reached through screwdriver-access
 openings; THT screw terminals J1/J2/J5/J6 are hand-soldered and excluded from
-JLCPCB SMT BOM/CPL so the combined v1/panel stays 100% Top-only Economic PCBA):
+JLCPCB SMT BOM/CPL, and JLCPCB assembles only the top side of v1/panel):
   - Bottom shoulder (wire entry facing -y, flush with y=0):
       J1 (Cixi Kefa KF350-3.5-2P, LCSC C474892, 2 poles, 3.5 mm THT screw, 300 V / 10 A, SELV, hand-fitted):
         1 = GND  (DC input ground — on the far side)
         2 = VIN+ (9-30 V DC input, nominal 24 V)
       --- 8.0 mm reinforced creepage keepout + 1.6 mm milled PCB slot ---
-      J4 (Degson DG127R-5.08-03P screw terminal, 3 poles, RELAY domain, 230 VAC up to 2 A
+      J4 (Degson DG127-5.08-03P screw terminal, 3 poles, RELAY domain, 230 VAC up to 2 A
           resistive via Hongfa HF41F/5-Z8S 6 A reinforced SPDT relay):
         1 = COM  (Relay Common)
         2 = NO   (Relay Normally Open)
@@ -29,7 +29,7 @@ JLCPCB SMT BOM/CPL so the combined v1/panel stays 100% Top-only Economic PCBA):
         9 = GND    (Sensor ground)
        10 = GND    (Sensor ground)
   - Internal UI link:
-      J3: 8-pin 0.5 mm bottom-contact FFC to the front UI board J1 (opposite-side-contact cable)
+      J3: 8-pin 0.5 mm FFC to the front UI board J1 (opposite-side-contact cable)
 """
 
 from builtins import NC
@@ -39,15 +39,15 @@ from common import block, part, power, power_flag, src
 
 FPC_8P = "gateway_fp:FPC_Kinghelm_KH-FPC0.5-H1.2SMT-8P"
 KF350_2P = "gateway_fp:TerminalBlock_Kefa_KF350-3.5-2P"
-SCREW_3P = "gateway_fp:TerminalBlock_Degson_DG127R-5.08-03P"
+SCREW_3P = "gateway_fp:TerminalBlock_Degson_DG127-5.08-03P"
 LXW128_4P = "gateway_fp:TerminalBlock_LXW_LXW128V-3.50-4P"
 KF350_3P = "gateway_fp:TerminalBlock_Kefa_KF350-3.5-3P"
 UI_LINK = ("+3V3", "GND", "BTN_LADDER", "LED_DATA", "+5V", "I2C_SDA", "I2C_SCL", "GND")
 
 
 def ffc(value, ref, source):
-    return part("Connector", "Conn_01x08_Socket", "FPC-05F-8PH20", FPC_8P,
-                src(mpn="FPC-05F-8PH20", mfr="XUNPU", lcsc="C2856797", source=source), ref=ref)
+    return part("Connector", "Conn_01x08_Socket", "KH-FPC0.5-H1.2SMT-8P-QCHF", FPC_8P,
+                src(mpn="KH-FPC0.5-H1.2SMT-8P-QCHF", mfr="Kinghelm", lcsc="C48532769", source=source), ref=ref)
 
 
 def wire(conn, names, nets):
@@ -77,8 +77,8 @@ def build():
     j1[2] += vin_raw
     power_flag(vin_raw)
 
-    j4 = part("Connector", "Screw_Terminal_01x03", "DG127R-5.08-03P", SCREW_3P,
-              src(mpn="DG127R-5.08-03P-14-00A(H)", mfr="DEGSON", lcsc="C699499",
+    j4 = part("Connector", "Screw_Terminal_01x03", "DG127-5.08-03P", SCREW_3P,
+              src(mpn="DG127-5.08-03P-14-1002A(H)", mfr="DEGSON", lcsc="C669321",
                   source="Bottom-rear 3-pole 5.08 mm screw terminal (230 VAC relay output, IEC 250 V / 15 A): "
                          "1=COM, 2=NO, 3=NC; screws reached through the case's right side"),
               ref="J4")
