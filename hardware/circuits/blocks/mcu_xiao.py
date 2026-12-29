@@ -3,8 +3,8 @@ from the 24V->5V buck via an SS34 Schottky (SMA) so USB-C service power
 cannot back-feed the 5V sensor rail or 24V buck.
 
 Unified XIAO ESP32-C6 Pin Map:
-  1  (D0 / GPIO0)  = V0_10_MCU   -> Dedicated 0-10V / 0-5V / 0.4-4.5V analog input (ADC1_CH0, J2.5)
-  2  (D1 / GPIO1)  = MA_MCU      -> Dedicated 4-20 mA loop analog input (ADC1_CH1, 120R shunt, J2.4)
+  1  (D0 / GPIO0)  = V0_10_MCU   -> Dedicated 0-10V / 0-5V / 0.4-4.5V analog input (ADC1_CH0, J2.4)
+  2  (D1 / GPIO1)  = MA_MCU      -> Dedicated 4-20 mA loop analog input (ADC1_CH1, 120R shunt, J2.3)
   3  (D2 / GPIO2)  = BTN_LADDER  -> UI board 2-button ADC resistor ladder (ADC1_CH2)
   4  (D3 / GPIO21) = LED_DATA    -> UI board 3x WS2812B-MINI-V6 RGB LEDs via 5 V buffer
   5  (D4 / GPIO22) = I2C_SDA     -> UI board SSD1312 OLED SDA (4.7k pull-up to +3V3)

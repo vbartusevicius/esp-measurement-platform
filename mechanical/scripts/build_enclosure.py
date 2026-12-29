@@ -12,7 +12,7 @@ cover  front side + left side wall. Its tabs hook under the left edge of the bas
        floor and it swings shut about that edge; two M2 screws through the
        shoulders hold it to the base. Filler bars that close the terminal slots,
        recesses over the main board's THT solder tails, shoulder plates, front protrusion (0.96" 64x128 OLED
-       panel pocket behind the active-area window, C-shaped spring button tabs
+       panel pocket behind the active-area window, spring button levers
        with a front bump and a plunger, LED baffle windows), UI board snap hooks, side
        locating ribs and standoffs.
 """
@@ -84,11 +84,13 @@ MIN_PRINT_GAP = 0.6
 PART_AIR = 0.3     # air around every part body (supports stop closer: BOARD_SUPPORT_GAP)
 MIN_SKIN = 0.8     # thinnest outer wall left under a pocket
 FDM_CLEAR = 0.2    # per side, between printed parts and around PCB/terminal bodies
-# C-shaped spring tab per button (same geometry as knx-dali-gateway v3): a
-# round pad over the switch on an arm rooted at a shared centre bridge, both
+# Spring lever per button (same geometry as knx-dali-gateway v3): a round pad
+# on an arm that runs over the switch to its root in the side wall, both
 # thinned to `thickness`; rounded bump on the front, plunger behind the pad.
-BUTTON_TAB = {"pad": 2.6, "arm": 2.0, "root_x": 0.9, "slot": MIN_PRINT_GAP, "thickness": 0.7, "nub": 1.4,
-              "nub_gap": 0.1, "boss": 2.0, "boss_height": 0.6, "boss_round": 0.25}
+BUTTON_TAB = {"pad": 2.6, "arm": 2.6, "recess": 0.9, "pad_inward": 1.1, "slot": MIN_PRINT_GAP, "thickness": 0.55, "nub": 1.6,
+              "nub_inward": 1.6,  # pressing swings the nub 0.8 mm outwards; it must still cover the switch
+              "nub_gap": 0.2,  # the switch may be 0.15 mm higher; a held button is a factory reset
+              "boss": 2.0, "boss_height": 0.6, "boss_round": 0.2}
 THT_TAIL = 2.5     # max solder-tail protrusion behind the main board (clip longer leads)
 THT_RECESS = 1.0   # recess depth in the cover's left wall over THT tails
 # 230 V tails are clipped shorter so the cover keeps its full wall behind them: at 0.6 mm neither the
@@ -100,7 +102,7 @@ COVER_SCREW = {"ys": (11.0, 70.0), "x": 4.9, "pilot": 1.7, "clearance": 2.3, "he
                "boss_x0": 2.9, "boss_half": 2.2}   # M2 x 6 pan head, self-tapping, head flush with the shoulder
 HINGE = {"ys": ((20.0, 27.0), (46.0, 53.0), (65.0, 72.0)), "x": (-7.2, -6.0), "foot": 1.6, "depth": 0.8, "pocket": 1.0}
 SNAP = {"overlap": 0.5, "width": 6.0, "slot": MIN_PRINT_GAP, "hook_height": 1.8, "free_end_below_board": 1.8, "thickness": 1.0,
-        "y": (FRONT_Y_START + 12, FRONT_Y_END - 12)}
+        "y": (FRONT_Y_START + 18, FRONT_Y_END - 12)}
 
 RAIL = {"centre": HIDDEN_H / 2, "slot": 35.4, "lip": 1.0, "clearance": 0.1}
 BACK_DEPTH = 5.0
@@ -596,14 +598,47 @@ def button_top_z(ref):
     return UI_BOARD_TOP_Z + components("ui")[ref]["height"]
 
 
+def button_lever_root(hole):
+    """x where the lever stops bending: the end of the recess behind the front skin, inside the side wall."""
+    return math.copysign(INNER_W / 2 + BUTTON_TAB["recess"], hole["x"])
+
+
+def button_pad_x(hole):
+    """The finger pad sits nearer the middle than its switch, for a longer lever."""
+    return hole["x"] - math.copysign(BUTTON_TAB["pad_inward"], hole["x"])
+
+
 def button_tab_outline(hole, grow=0.0):
-    """Front outline of a C-shaped button tab (or of its slot with grow =
-    slot): pad circle (x, y, d) and arm box (x0, x1, y0, y1) towards the
-    centre bridge. The left tab reads as a C, the right one as a mirrored C."""
+    """Front outline of a button's spring lever (or of its slot with grow = slot): a round pad (x, y, d) and an arm
+    (x0, x1, y0, y1) that runs over the switch to the inner face of the side wall."""
     t = BUTTON_TAB
-    root = math.copysign(t["root_x"], hole["x"])
-    return ((hole["x"], hole["y"], t["pad"] + 2 * grow),
-            (*sorted((hole["x"], root)), hole["y"] - t["arm"] / 2 - grow, hole["y"] + t["arm"] / 2 + grow))
+    x, y = button_pad_x(hole), hole["y"]
+    return ((x, y, t["pad"] + 2 * grow),
+            (*sorted((x, math.copysign(INNER_W / 2, hole["x"]))), y - t["arm"] / 2 - grow, y + t["arm"] / 2 + grow))
+
+
+def button_lever(hole, grow, z0, z1):
+    (cx, cy, d), (x0, x1, y0, y1) = button_tab_outline(hole, grow)
+    return cylinder(cx, cy, z0, z1, d).union(box(x0, x1, y0, y1, z0, z1))
+
+
+def button_nub(hole, grow, z0, z1):
+    half = BUTTON_TAB["nub"] / 2 + grow
+    inner = hole["x"] - math.copysign(BUTTON_TAB["nub_inward"] + grow, hole["x"])
+    return box(*sorted((inner, hole["x"] + math.copysign(half, hole["x"]))), hole["y"] - half, hole["y"] + half, z0, z1)
+
+
+def button_lever_cuts(hole):
+    """Slot around the lever, the space behind it, and a recess that lets the skin beside the lever bend with it. The
+    recess makes the lever longer without a slot showing in the side wall."""
+    t = BUTTON_TAB
+    tab_back = TOTAL_D - t["thickness"]
+    z0, z1 = FRONT_INNER_Z - 1, TOTAL_D + 1
+    slot = button_lever(hole, t["slot"], z0, z1).cut(button_lever(hole, 0.0, z0, z1))
+    half = t["arm"] / 2 + t["slot"]
+    recess = box(*sorted((math.copysign(INNER_W / 2 - 0.01, hole["x"]), button_lever_root(hole))),
+                 hole["y"] - half, hole["y"] + half, tab_back - MIN_PRINT_GAP, tab_back)
+    return [slot, button_lever(hole, 0.0, z0, tab_back), recess]
 
 
 # The two button pads are told apart by touch and sight instead of text: the page /
@@ -618,27 +653,20 @@ def button_cross(hole):
     top = TOTAL_D + BUTTON_TAB["boss_height"]
     bar = cq.Workplane("XY").box(m["length"], m["width"], m["depth"] + 1, centered=(True, True, False))
     return (bar.rotate((0, 0, 0), (0, 0, 1), 45).union(bar.rotate((0, 0, 0), (0, 0, 1), -45))
-            .translate((hole["x"], hole["y"], top - m["depth"])))
+            .translate((button_pad_x(hole), hole["y"], top - m["depth"])))
 
 
 def button_tab(ref, hole):
-    """C-slot + thinning (cuts) and plunger + front bump (bodies) for one button."""
+    """Slot + thinning (cuts) and plunger + front bump (bodies) for one button."""
     t = BUTTON_TAB
-
-    def solid(grow, z0, z1):
-        (cx, cy, d), (x0, x1, y0, y1) = button_tab_outline(hole, grow)
-        return cylinder(cx, cy, z0, z1, d).union(box(x0, x1, y0, y1, z0, z1))
-
-    through = (FRONT_INNER_Z - 1, TOTAL_D + 1)
     tab_back = TOTAL_D - t["thickness"]
-    slot = solid(t["slot"], *through).cut(solid(0.0, *through))
-    thin = solid(0.0, FRONT_INNER_Z - 1, tab_back)
-    bump = cylinder(hole["x"], hole["y"], TOTAL_D - 0.01, TOTAL_D + t["boss_height"], t["boss"]) \
+    pad_x = button_pad_x(hole)
+    bump = cylinder(pad_x, hole["y"], TOTAL_D - 0.01, TOTAL_D + t["boss_height"], t["boss"]) \
         .faces(">Z").edges().fillet(t["boss_round"])
     if ref == BUTTON_MARK["cross"]:
         bump = bump.cut(button_cross(hole))
-    plunger = cylinder(hole["x"], hole["y"], button_top_z(ref) + t["nub_gap"], tab_back + 0.01, t["nub"])
-    return [slot, thin], [plunger, bump]
+    plunger = button_nub(hole, 0.0, button_top_z(ref) + t["nub_gap"], tab_back + 0.01)
+    return button_lever_cuts(hole), [plunger, bump]
 
 
 def button_flexures():

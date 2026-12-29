@@ -11,7 +11,7 @@ Commit all raw logs/CSVs/photos under `bench/results/<YYYY-MM-DD>-evt-v1/` befor
 ## Stage 0 — Unpowered Inspection & Mechanical Dry-Fit
 1. Inspect `main`, `ui`, and `reader` PCBAs: `D1` (`SMAJ30A`), `D2`/`D9` (`SS36`), `D3–D6`/`D10–D11` (`BAT54S`), `K1` (`HF41F/5-Z8S`), and `reader:U1` (`TCRT5000` pinout A/K/C/E).
 2. Hand-solder the screw terminals `J1`, `J2`, `J5`, `J6` (wire entries towards the board edge) and `2x` 1x7 `5.0 mm` XIAO sockets on `main`. Fit and lock the FFC in `ui:J1`, then solder the 14-pin OLED FPC onto `ui:J2` (the OLED covers `J1`).
-3. Dry-fit `main` + `ui` + 8-pin FFC (`DEALON FC-0.5A-8P-50mm`) inside the 1-DIN printed enclosure: verify opposite-side-contact FFC pin-1 continuity end-to-end with a DMM **before** powering, verify OLED FPC tail fold clears cover rails, and verify C-shaped spring button tabs actuate `SW1`/`SW2` (`B3U-1000P`) cleanly.
+3. Dry-fit `main` + `ui` + 8-pin FFC (`DEALON FC-0.5A-8P-50mm`) inside the 1-DIN printed enclosure: check the FFC with a DMM **before** powering, from the `J1` GND terminal to `ui:J2`: pad 7 connects, pads 5 and 8 do not, verify OLED FPC tail fold clears cover rails, and verify the spring button levers actuate `SW1`/`SW2` (`B3U-1000P`) cleanly.
 4. Check rail-to-GND resistance (`VIN+`, `+5V`, `+3V3` > `1 kΩ`, XIAO unplugged).
 
 ---
@@ -23,7 +23,8 @@ Commit all raw logs/CSVs/photos under `bench/results/<YYYY-MM-DD>-evt-v1/` befor
 2. Flash XIAO ESP32-C6 standalone over USB-C (`HOST_OK=1 esptool.py --chip esp32c6 write_flash 0x0 firmware-full-usb.bin`).
 3. Seat XIAO, connect `ui` via verified FFC, power `J1` at `24.0 V` (`I_lim = 350 mA`):
    - Confirm clean boot, `+3V3` = `3.23–3.37 V`, OLED illuminates (record whether `U8G2_R1` or `U8G2_R3` is upright!).
-   - Verify `WS2812B` (`ui:D1–D3`) RGB color mapping and `SW1`/`SW2` ADC ladder values (tap/hold).
+   - Verify `WS2812B` (`ui:D1–D3`) RGB color mapping and `SW1`/`SW2` ADC ladder values: left ● (`SW1`) `1.65 V` steps the page, right ✕ (`SW2`) `2.20 V` reboots on a tap.
+   - Fit the closed case on a steel DIN rail in the closed cabinet and record Wi-Fi RSSI: better than `-75 dBm`. The antenna sits about 4 mm from the rail.
 
 ---
 
@@ -36,4 +37,4 @@ Commit all raw logs/CSVs/photos under `bench/results/<YYYY-MM-DD>-evt-v1/` befor
 | `EVT-IO12` | `IO1`/`IO2` (`D7/GPIO17`, `D6/GPIO16`) | Connect a TRIG/ECHO ultrasonic sensor (`JSN-SR04T`) with `1 m` cable | Stable distance; `ECHO` at the MCU pin stays below `3.6 V` |
 | `EVT-IRAM` | `IO3`/`IO4` (`D9/GPIO20`, `D10/GPIO18`) | Feed `1 kHz` pulse train into `IO3`/`IO4` while saving Web UI settings to NVS (flash cache disabled) | **Zero** Guru Meditation / cache-disabled ISR crashes across 20 saves |
 | `EVT-RLY` | `J4` (`COM/NO/NC`, SELV test only) | Toggle relay via Home Assistant MQTT auto-discovery & local limit trigger | HA discovers all entities (`MQTT_BUFFER_SIZE=1024`), relay clicks cleanly, `R_on < 0.2 Ω` |
-| `EVT-RDR` | `reader` (`TCRT5000` + `LMV331`) | Fit printed bayonet ring onto real water meter; tune `RV1` pot; monitor comparator pulses across 1 full dial revolution | Clean digital pulse per dial pass through glass with `>= 200 mV` hysteresis margin |
+| `EVT-RDR` | `reader` (`TCRT5000` + `LMV331`) | Fit printed bayonet ring onto real water meter; tune `RV1` pot; monitor comparator pulses across 1 full dial revolution | Clean digital pulse per dial pass through glass; the sensor signal swings `>= 200 mV` around the threshold (the comparator hysteresis is `67 mV`) |

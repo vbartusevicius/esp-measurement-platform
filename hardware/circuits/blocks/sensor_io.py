@@ -1,12 +1,12 @@
 """Universal protected sensor front-end + SMD changeover relay block:
-  - 4-20 mA (J2 pin 4 -> XIAO D1 / GPIO1 / ADC1_CH1):
+  - 4-20 mA (J2 pin 3 -> XIAO D1 / GPIO1 / ADC1_CH1):
       F2 50 mA / 30 V PTC in series (a stray strand from the adjacent +24V
       pole trips it instead of burning the shunt), then a fixed 120 ohm shunt
       (240R || 240R 1206: 4 mA = 0.48 V, 20 mA = 2.40 V, 24 mA NAMUR fault =
       2.88 V, inside the ESP32-C6 0-3.3 V ADC range), followed by a 10k + 100nF
       RC low-pass (fc = 159 Hz) and a BAT54S clamp to GND and +3V3
       (2 uA max leakage at 25 V -> < 20 mV error through 10k).
-  - 0-10V / 0-5V (J2 pin 5 -> XIAO D0 / GPIO0 / ADC1_CH0):
+  - 0-10V / 0-5V (J2 pin 4 -> XIAO D0 / GPIO0 / ADC1_CH0):
       22k / 10k (10/32 = 0.3125) voltage divider to GND + 100nF filter cap +
       BAT54S clamp to GND and +3V3. Reads 0-10 V (0..3.125 V at ADC), 2-10 V,
       0-5 V and 0.4-4.5 V sensors via Web UI min/max voltage settings.

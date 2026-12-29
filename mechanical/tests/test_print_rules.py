@@ -6,6 +6,7 @@ resting on a capacitor, and a side wall that dented between its supports. Each t
 here; several also check that the old geometry would have failed.
 """
 
+import re
 import sys
 from itertools import pairwise
 from pathlib import Path
@@ -62,7 +63,7 @@ def test_latch_gaps_do_not_fuse_in_a_powder_print(solids):
 
 
 def test_flexure_slots_inside_one_part_do_not_fuse():
-    """Button C-slots and the UI snap-tongue slots are gaps inside the cover print."""
+    """Button lever slots and the UI snap-tongue slots are gaps inside the cover print."""
     assert be.BUTTON_TAB["slot"] >= be.MIN_PRINT_GAP
     assert be.SNAP["slot"] >= be.MIN_PRINT_GAP
 
@@ -142,7 +143,7 @@ def _bump_top(hole):
 def test_reset_pad_carries_a_recessed_x_and_the_page_pad_a_plain_dot(solids):
     """User decision 2026-11-11: dot = page / acknowledge (SW1), X = reset / WiFi (SW2)."""
     _, cover = solids
-    holes = {"SW1": ef.button_holes()["PROG"], "SW2": ef.button_holes()["RESET"]}
+    holes = {ref: dict(h, x=be.button_pad_x(h)) for ref, h in zip(("SW1", "SW2"), ef.button_holes().values())}
     m = be.BUTTON_MARK
     z = _bump_top(None) - m["depth"] / 2
     reach = be.BUTTON_TAB["boss"] / 2 * 0.7071 - 0.05   # along each diagonal, out to the rim
@@ -154,6 +155,24 @@ def test_reset_pad_carries_a_recessed_x_and_the_page_pad_a_plain_dot(solids):
     # between the arms, the bump stays solid: an X, not a pocket
     for dx, dy in ((0.55, 0.0), (-0.55, 0.0), (0.0, 0.55), (0.0, -0.55)):
         assert inside(cover, cross["x"] + dx, cross["y"] + dy, z), (dx, dy)
+
+
+def test_marked_pads_do_what_the_firmware_says():
+    """The first UI board had the two ladder resistors swapped, so the dot rebooted the unit."""
+    board = (REPO / "hardware/layout/v1/ui/ui.kicad_pcb").read_text()
+    nets, values = {}, {}
+    for footprint in board.split("\n\t(footprint ")[1:]:
+        ref = re.search(r'"Reference" "([^"]+)"', footprint).group(1)
+        values[ref] = re.search(r'"Value" "([^"]*)"', footprint).group(1)
+        nets[ref] = set(re.findall(r'\(net (?:\d+ )?"([^"]+)"\)', footprint))
+    thresholds = [(int(mv), button) for mv, button in re.findall(
+        r"millivolts > (\d+)\) return Button::(\w+)", (REPO / "lib/Core/ButtonLadder.cpp").read_text())]
+    pull_up_kohm = 10
+    for mark, switch in (("dot", be.BUTTON_MARK["dot"]), ("cross", be.BUTTON_MARK["cross"])):
+        pull_down, = (ref for ref in values if re.fullmatch(r"R\d+", ref) and nets[ref] & (nets[switch] - {"BTN_LADDER"}))
+        kohm = int(values[pull_down].removesuffix("k"))
+        millivolts = 3300 * kohm / (kohm + pull_up_kohm)
+        assert next(button for limit, button in thresholds if millivolts > limit) == mark.upper(), (switch, millivolts)
 
 
 def test_x_mark_survives_a_powder_print():

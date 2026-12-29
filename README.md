@@ -245,7 +245,7 @@ Counts one pulse per `K` litres on `8 IO4` from our optical dial reader, `B METE
 | `1 +5V` / `2 GND` / `3 PULSE` | `1 +5V` / `9 or 10 GND` / `8 IO4` |
 
 1. Test-print `dial_reader_test_ring.stl` and verify twist-lock grip on your dial hooks.
-2. Mount PCB in carrier, fasten lid (`3× M2×6`), wire through lid hole, and twist-lock onto the glass.
+2. Mount PCB in carrier, thread the wires through the lid hole, push them into `J1`, fasten the lid (`3× M2×6`), and twist-lock onto the glass.
 3. Open a tap slightly, rotate carrier until the red LED toggles once per wheel turn, and center the `SET` trimmer between switching limits.
 </details>
 

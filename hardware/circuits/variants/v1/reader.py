@@ -5,7 +5,7 @@ the rotatable carrier of a printed housing that locks onto the dial's hooks
 (first fitted to a B METERS GMDM dial).
 
 A Vishay TCRT5000 on the back looks through the dial glass at the half-metal
-wheel. A TI LMV331 comparator with ~80 mV hysteresis compares the
+wheel. A TI LMV331 comparator with ~67 mV hysteresis compares the
 phototransistor's emitter voltage (4.7k load) with a trimmer threshold and
 drives the cable's pulse wire open-collector, like the IWM-PL3, so the main
 unit's IO4 (4.7k pull-up to 3.3 V, 330R, BAT54S clamp) counts one falling edge
@@ -88,7 +88,7 @@ def build():
     c_sense[2] += gnd
 
     block("comparator")
-    r_in = res("10k", "Comparator input resistor (hysteresis divider with the 390k)")
+    r_in = res("10k", "Comparator input resistor (hysteresis divider with the 470k)")
     r_in[1] += sense
     r_in[2] += sense_in
     r_hys = res("470k", "Positive feedback: ~3.2 V x 10k / 480k = 67 mV hysteresis (Basic)")

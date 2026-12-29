@@ -688,7 +688,7 @@
  },
  {
   "ref": "R3",
-  "value": "10k",
+  "value": "20k",
   "footprint": "R_0805_2012Metric",
   "x": 11.7,
   "y": 25.05,
@@ -940,7 +940,7 @@
  },
  {
   "ref": "R2",
-  "value": "20k",
+  "value": "10k",
   "footprint": "R_0805_2012Metric",
   "x": 2.1,
   "y": 18.65,

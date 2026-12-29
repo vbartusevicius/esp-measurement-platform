@@ -70,17 +70,18 @@ def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled, butto
     c_ladder = cap("100n 50V", src(source="Ladder debounce/filter cap"))
     c_ladder[1] += btn_ladder
     c_ladder[2] += gnd
+    # SW1 sits under the left pad (dot), SW2 under the right one (X); ButtonLadder.h names the voltages.
     sw1 = part("Switch", "SW_Push", "B3U-1000P", button["footprint"],
                src(mpn=button["mpn"], mfr=button["mfr"], lcsc=button["lcsc"],
-                   source="tap: reboot; hold 5 s: WiFi setup / factory reset"))
-    r_prog = res("20k", src(source="RST/WIFI ladder: 3V3*20k/30k=2.2V"))
+                   source="left, dot: next display page / acknowledge"))
+    r_page = res("10k", src(source="PAGE ladder: 3V3*10k/20k=1.65V; both 1.32V"))
     sw1[1] += btn_ladder
-    sw1[2] += r_prog[1]
-    r_prog[2] += gnd
+    sw1[2] += r_page[1]
+    r_page[2] += gnd
     sw2 = part("Switch", "SW_Push", "B3U-1000P", button["footprint"],
                src(mpn=button["mpn"], mfr=button["mfr"], lcsc=button["lcsc"],
-                   source="tap: next display page / wake"))
-    r_reset = res("10k", src(source="PAGE ladder: 3V3*10k/20k=1.65V; both 1.32V"))
+                   source="right, X: tap: reboot; hold 5 s: WiFi setup; hold 15 s: factory reset"))
+    r_reset = res("20k", src(source="RESET ladder: 3V3*20k/30k=2.2V"))
     sw2[1] += btn_ladder
     sw2[2] += r_reset[1]
     r_reset[2] += gnd

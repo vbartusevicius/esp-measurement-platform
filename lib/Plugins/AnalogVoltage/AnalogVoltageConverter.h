@@ -1,7 +1,7 @@
 #ifndef ANALOG_VOLTAGE_CONVERTER_H
 #define ANALOG_VOLTAGE_CONVERTER_H
 
-// Voltage-output sensors on the 0-10 V input (J2.5, 22k/10k divider):
+// Voltage-output sensors on the 0-10 V input (J2.4, 22k/10k divider):
 // 0.5-4.5 V ratiometric pressure transducers, 0-5 V and 0-10 V sensors.
 class AnalogVoltageConverter
 {

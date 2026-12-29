@@ -3074,7 +3074,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "20k"
 			(at 0 1.65 90)
 			(layer "F.Fab")
 			(uuid "14fb4308-002c-438e-8d9c-320c63f17e6f")
@@ -4103,7 +4103,7 @@
 				)
 			)
 		)
-		(property "Value" "20k"
+		(property "Value" "10k"
 			(at 0 1.65 90)
 			(layer "F.Fab")
 			(uuid "08ba7149-8e8d-4e8c-b5ca-ee72997cbce4")

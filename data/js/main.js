@@ -385,7 +385,7 @@ function microSpark(values, limits) {
 function benchPanel(sensor) {
     const screen = sensor.screen || {};
     const cfg = configOf(sensor.id);
-    const poles = cfg && cfg.inputs ? cfg.inputs.map(i => `J2.${i.pole} (${i.name})`).join(' + ') : 'J2 sensor bank';
+    const poles = cfg && cfg.inputs ? cfg.inputs.map(i => `pole ${i.pole} (${i.name})`).join(' + ') : 'sensor terminals';
     const panel = el('div', 'bench-panel');
     const kv = el('div', 'bench-kv');
     const addKv = (k, v) => {
@@ -1022,7 +1022,7 @@ function sensorBlock(sensor) {
     expand.type = 'button';
     expand.id = `sensor-head-${sensor.id}`;
     expand.setAttribute('aria-controls', `sensor-body-${sensor.id}`);
-    const poles = (sensor.inputs || []).map(i => `J2.${i.pole} ${i.name}`).join(' + ');
+    const poles = (sensor.inputs || []).map(i => `pole ${i.pole} ${i.name}`).join(' + ');
     const text = el('span', 'sensor-expand-text');
     text.append(el('span', 'sensor-name', sensor.name), el('span', 'sensor-summary muted small'));
     const relayBadge = el('span', 'relay-badge', 'Drives J4');

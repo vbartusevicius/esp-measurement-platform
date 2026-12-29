@@ -31,23 +31,72 @@ def test_oled_window_clear(solids):
     assert clear_line(solids, win["cx"], win["cy"], be.FRONT_INNER_Z - 0.2, be.TOTAL_D + 1)
 
 
-def test_button_tabs_spring_on_a_c_slot_with_bump_and_plunger(solids):
+# Omron B3U-1000P: height 1.6 +0.15/-0.1 mm, pretravel 0.15 +0.2/-0.1 mm, button 1.5 mm wide
+SWITCH_TOP_MAX, SWITCH_TOP_MIN, SWITCH_TRAVEL_MAX, SWITCH_BUTTON_D = 1.75, 1.5, 0.35, 1.5
+STRAIN_MAX = 0.025  # PA12 flexure, repeated use
+
+
+def lever(cover, hole, strain=0.0):
+    """One button's lever cut out of the finished cover, bent by a finger on its pad until its root reaches strain.
+    A cantilever loaded at its end a sinks by k x^2 (3a - x) / 3 and tilts by k x (2a - x) at x, k = strain / (a t);
+    near the switch that equals turning about a line sink / tilt back from it. A plate model with the slots and the
+    recess gave slightly more travel, so this errs on the safe side."""
     t = be.BUTTON_TAB
-    for name, h in ef.button_holes().items():
-        ref = "SW1" if name == "PROG" else "SW2"
-        s = 1 if h["x"] > 0 else -1
-        ring = t["pad"] / 2 + t["slot"] / 2
-        # C-slot open around the pad (outboard, above, below) and along the arm
-        for px, py in ((h["x"] + s * ring, h["y"]), (h["x"], h["y"] + ring), (h["x"], h["y"] - ring),
-                       ((h["x"] + s * t["root_x"]) / 2, h["y"] + t["arm"] / 2 + t["slot"] / 2)):
-            assert clear_line(solids, px, py, be.FRONT_INNER_Z - 0.2, be.TOTAL_D + 0.2), (name, px, py)
-        # pad thinned behind, bump in front, plunger ending just above the actuator
-        assert not solid_at(solids, h["x"] + s * 1.0, h["y"], be.TOTAL_D - t["thickness"] - 0.1)
-        # the bump, probed under the floor of the reset pad's X groove
-        assert solid_at(solids, h["x"], h["y"], be.TOTAL_D + t["boss_height"] - be.BUTTON_MARK["depth"] - 0.1)
-        top = be.button_top_z(ref)
-        assert solid_at(solids, h["x"], h["y"], top + t["nub_gap"] + 0.1)
-        assert not solid_at(solids, h["x"], h["y"], top + t["nub_gap"] - 0.05)
+    root, pad_x = be.button_lever_root(hole), be.button_pad_x(hole)
+    a, x = abs(root - pad_x), abs(root - hole["x"])
+    k = strain / (a * t["thickness"])
+    tilt, back = k * x * (2 * a - x), x * (3 * a - x) / (3 * (2 * a - x))
+    inside = cq.Vector(hole["x"], hole["y"], be.TOTAL_D - t["thickness"] / 2)
+    around = cover.intersect(be.button_lever(hole, t["slot"] / 2, be.UI_BOARD_TOP_Z, be.TOTAL_D + 2))
+    part = cq.Workplane(obj=next(s for s in around.solids().vals() if s.isInside(inside)))
+    side = math.copysign(1, hole["x"])
+    pivot = (hole["x"] + side * back, hole["y"], inside.z)
+    return part.rotate(pivot, (pivot[0], pivot[1] - side, pivot[2]), math.degrees(tilt))
+
+
+def switch_button(hole, top):
+    return be.cylinder(hole["x"], hole["y"], be.UI_BOARD_TOP_Z, be.UI_BOARD_TOP_Z + top, SWITCH_BUTTON_D)
+
+
+def shared_volume(a, b):
+    return sum(s.Volume() for s in a.intersect(b).solids().vals())
+
+
+@pytest.mark.parametrize("name", ["PROG", "RESET"])
+def test_a_finger_can_press_each_button(solids, name):
+    hole = ef.button_holes()[name]
+    cover = cq.Workplane(obj=solids[1])
+    pressed = switch_button(hole, SWITCH_TOP_MIN - SWITCH_TRAVEL_MAX)
+    assert shared_volume(pressed, lever(cover, hole, STRAIN_MAX)) > 0.001, "the lever strains too far before the switch closes"
+    assert shared_volume(switch_button(hole, SWITCH_TOP_MAX), cover) == 0, "the cover holds the button down"
+
+
+@pytest.mark.parametrize("name", ["PROG", "RESET"])
+def test_each_lever_is_free_except_at_its_root(solids, name):
+    hole, t = ef.button_holes()[name], be.BUTTON_TAB
+    cover = cq.Workplane(obj=solids[1])
+    z0, z1 = be.UI_BOARD_TOP_Z + SWITCH_TOP_MAX, be.TOTAL_D - t["thickness"]
+    air = be.button_nub(hole, t["slot"] - 0.01, z0, z1).cut(be.button_nub(hole, 0.01, z0 - 1, z1 + 1))
+    assert shared_volume(air, cover) < 0.001, "the plunger is close enough to fuse to its surroundings"
+    collar = be.button_lever(hole, t["slot"] * 0.9, be.FRONT_INNER_Z, be.TOTAL_D).cut(
+        be.button_lever(hole, t["slot"] * 0.1, be.FRONT_INNER_Z - 1, be.TOTAL_D + 1)).intersect(
+        be.box(-be.INNER_W / 2, be.INNER_W / 2, 0, ef.HIDDEN_H, be.FRONT_INNER_Z, be.TOTAL_D))
+    assert shared_volume(collar, cover) < 0.001, "the slot is not open all round"
+    root = be.button_lever_root(hole)
+    behind = be.TOTAL_D - t["thickness"] - be.MIN_PRINT_GAP / 2
+    side = math.copysign(1, hole["x"])
+    assert not cover.val().isInside(cq.Vector(root - side * 0.1, hole["y"], behind)), "the lever is fused to the side wall"
+    assert cover.val().isInside(cq.Vector(root + side * 0.1, hole["y"], be.TOTAL_D - 0.3)), "no root"
+    side_wall = be.box(*sorted((side * (be.INNER_W / 2 + 0.01), side * be.WIDTH / 2)), hole["y"] - 3, hole["y"] + 3,
+                       be.TOTAL_D - t["thickness"], be.TOTAL_D)
+    assert shared_volume(side_wall, cover) > 0.999 * side_wall.val().Volume(), "a slot shows in the side wall"
+    assert be.WIDTH / 2 - abs(root) >= 0.6, "the side wall is too thin beside the root"
+
+
+def test_the_two_levers_leave_a_web_between_them():
+    t = be.BUTTON_TAB
+    left, right = sorted(be.button_pad_x(h) for h in ef.button_holes().values())
+    assert right - left - t["pad"] - 2 * t["slot"] >= 2.0
 
 
 def test_oled_panel_seats_in_its_pocket(solids):

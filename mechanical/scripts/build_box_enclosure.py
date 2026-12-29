@@ -13,7 +13,7 @@ lid    the face parallel to the main board (the DIN enclosure's legend side):
        the debossed terminal legend as on the DIN case, a screwdriver hole over
        each screw of the J4 relay terminal (its top face points at the lid) and, beside it, the DIN
        cover's UI front rotated 90 deg about y so it faces +x (OLED pocket +
-       window, C-shaped spring button tabs, LED baffle windows, standoffs,
+       window, spring button levers, LED baffle windows, standoffs,
        locating blocks and snap arms); filler bars closing the terminal
        openings, a locating lip and four M3 pan-head screw holes.
 """
@@ -135,7 +135,7 @@ def ui_blocks():
 def ui_front_features():
     """(bodies, cuts, tab bodies) of the UI front in the DIN cover frame, as on
     the DIN cover: standoffs, LED baffles, snap arms, locating blocks; LED
-    windows, OLED window + panel pocket, button C-slots + thinning; then the
+    windows, OLED window + panel pocket, button lever slots + thinning; then the
     button plungers + bumps, added after the cuts that thin their tabs."""
     bodies = be.standoff_bodies() + be.baffle_bodies() + ui_snap_arms() + ui_blocks()
     cuts = []

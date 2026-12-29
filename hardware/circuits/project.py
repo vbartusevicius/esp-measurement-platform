@@ -167,7 +167,7 @@ def assembly_parts(variant, spec, parts):
         "part": "enclosure/cover.stl",
         "description": "PETG or ASA (UL94 V-0 filament when J4 carries 230 V), 0.2 mm layers, front face down; the two button bumps stand 0.6 mm proud, so enable "
                        "supports from the build plate (or set BUTTON_TAB boss_height = 0 for a flat face); "
-                       "buttons are C-shaped spring tabs in the front wall with plungers (no separate parts); "
+                       "buttons are spring levers in the front wall with plungers (no separate parts); "
                        "its three tabs hook into the base floor and it swings shut",
         "source": "printed",
     })
@@ -176,6 +176,30 @@ def assembly_parts(variant, spec, parts):
         "qty": 2,
         "part": "M2 x 6 mm pan-head self-tapping screw for plastic",
         "description": "through the cover's front shoulders into the base; heads end flush",
+        "source": "any",
+        "kind": "utility",
+    })
+    items.append({
+        "item": "Wall box (instead of the case base, cover and their screws)",
+        "qty": 1,
+        "part": "box_enclosure/box_base.stl + box_enclosure/box_lid.stl",
+        "description": "same material and layers as the case; print the lid face down with supports from the build plate, "
+                       "because its two button bumps stand 0.6 mm proud",
+        "source": "printed",
+    })
+    items.append({
+        "item": "Wall box lid screws",
+        "qty": 4,
+        "part": "M3 x 10 mm pan-head screw for plastic",
+        "description": "only for the wall box; corner bosses with 2.5 mm pilots",
+        "source": "any",
+        "kind": "utility",
+    })
+    items.append({
+        "item": "Dial reader lid screws",
+        "qty": 3,
+        "part": "M2 x 6 mm pan-head self-tapping screw for plastic",
+        "description": "only for the optional dial reader; lid to carrier",
         "source": "any",
         "kind": "utility",
     })

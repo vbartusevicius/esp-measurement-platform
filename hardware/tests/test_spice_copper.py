@@ -1129,7 +1129,7 @@ def test_analog_frontends_dc_gain_ac_filtering_and_noise_gate(copper_boards, spi
 
 def test_ui_button_ladder_relay_flyback_and_dial_reader_hysteresis(copper_boards, spice):
     """End-to-end functional verification across all 3 boards:
-       1. UI button ladder (`main` + `ui` stitched by 3D FFC): none=3.30 V, SW1=2.20 V, SW2=1.65 V, both=1.32 V.
+       1. UI button ladder (`main` + `ui` stitched by 3D FFC): none=3.30 V, SW1=1.65 V, SW2=2.20 V, both=1.32 V.
        2. Relay driver (`Q1`/`K1`/`D7`): saturation + changeover contact switching + turn-off inductive flyback clamp `< 5.8 V`.
        3. Optical dial reader (`reader` + `main` stitched by 3D terminal poles): comparator positive hysteresis +
           open-collector `IO4_MCU` swing (`< 0.45 V` low, `~3.30 V` high, never exceeding 3.35 V)."""
@@ -1138,8 +1138,8 @@ def test_ui_button_ladder_relay_flyback_and_dial_reader_hysteresis(copper_boards
     # 1. UI 2-button ADC ladder across 3D-stitched FFC
     expected_ladder = [
         (False, False, 3.300),
-        (True,  False, 2.200),
-        (False, True,  1.650),
+        (True,  False, 1.650),
+        (False, True,  2.200),
         (True,  True,  1.320),
     ]
     for s1, s2, v_exp in expected_ladder:

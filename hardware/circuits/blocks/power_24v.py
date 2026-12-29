@@ -7,7 +7,7 @@ Input range: 9-30 V DC (nominal 24 V DC).
   48.4 V clamp at 8.3 A, below the 50 V input capacitors and the SCT2601's
   65 V VIN/SW absolute maximum (SCT2400 was 42 V, below the old SMAJ33A's
   53.3 V clamp).
-  +24V_LOOP feeds both the top sensor terminal J2 pin 3 (for 2-wire 4-20 mA
+  +24V_LOOP feeds both the top sensor terminal J2 pin 2 (for 2-wire 4-20 mA
   transmitters like SWK-LT100) and the SCT2601 5 V 600 mA step-down converter.
 """
 
