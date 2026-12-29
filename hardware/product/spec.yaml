@@ -117,7 +117,7 @@ mcu:
   module: "Seeed XIAO ESP32C6"
   package: "21 x 17.8 mm, 14 edge pads (2x7, 2.54 mm pitch, 15.24 mm row spacing)"
   board: main
-  mounting: "2 x 7 female 2.54 mm headers, 5.0 mm height (+ 2.5 mm pin header plastic + 3.5 mm XIAO = 11.0 mm); 5 V buck and passives underneath"
+  mounting: "2 x 7 female 2.54 mm headers, 5.0 mm height (+ 2.5 mm pin header plastic + 3.5 mm XIAO = 11.0 mm, 12.0 mm at its USB-C); 5 V buck and passives underneath"
   power_feed: "5V pin via SS34 Schottky (D12, ~0.45 V at the 350 mA WiFi peak) from 24V->5V SCT2601 buck (60 V rated); XIAO onboard regulator outputs +3V3 for logic and OLED"
 
 checks:

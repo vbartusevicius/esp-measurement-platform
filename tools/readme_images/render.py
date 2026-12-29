@@ -3,7 +3,8 @@
 
 - OLED pages: lib/Display rendered by the real U8g2 core (oled_sim/)
 - Web UI: data/ served by tools/webui_mock.py, captured with headless Chrome
-- Hardware: crops of the release renders in hardware/releases/v1/
+- Hardware: crops of the release renders in hardware/releases/v1/ and the raytraced boards of
+  hardware/scripts/readme_board_renders.py (`eda` container; run it first)
 
     python3 tools/readme_images/render.py
 
@@ -11,7 +12,6 @@ Needs Pillow, a C/C++ compiler, Google Chrome/Chromium (set CHROME to override)
 and the U8g2 sources from a previous `pio run -e xiao_c6` (.pio/libdeps).
 """
 import glob
-import re
 import os
 import shutil
 import socket
@@ -227,35 +227,29 @@ def render_webui(browser):
 
 # ---------------------------------------------------------------- Hardware
 
-def board_png(browser, svg, tmp, px_per_unit=9):
-    """KiCad plot at a fixed scale (boards stay comparable), without its title line."""
-    text = re.sub(r"<text[^>]*>[^<]*DRC errors[^<]*</text>", "", open(svg).read())
-    vb_w, vb_h = (float(v) for v in re.search(r'viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"', text).groups())
-    clean = os.path.join(tmp, os.path.basename(os.path.dirname(os.path.dirname(svg))) + "-" + os.path.basename(svg))
-    open(clean, "w").write(text)
-    w, h = round(vb_w * px_per_unit), round(vb_h * px_per_unit)
-    page = clean + ".html"
-    open(page, "w").write(f'<body style="margin:0;background:#202020"><img src="{os.path.basename(clean)}" width="{w}" height="{h}"></body>')
-    shot = screenshot(browser, f"file://{page}", max(w, 500), h, 1, page + ".png")
-    return autocrop(shot.crop((0, 0, w, h)), margin=6)
+def board_png(board, side):
+    """Raytraced board at the scale all boards share, on white and without its floor shadow."""
+    raw = Image.open(os.path.join(ROOT, "hardware", "build", "v1", board, "render", "readme", f"{side}.png")).convert("RGBA")
+    alpha = raw.getchannel("A").point(lambda a: a if a >= 200 else 0)
+    flat = Image.new("RGB", raw.size, BG)
+    flat.paste(raw, mask=alpha)
+    return flat.crop(alpha.getbbox())
 
 
-def render_hardware(browser):
+def render_hardware():
     print("Hardware")
     enclosure = {n: autocrop(Image.open(os.path.join(RELEASE, "enclosure", "renders", f"{n}.png")))
                  for n in ("iso", "front", "inside", "exploded")}
-    row = strip([fit(enclosure[n], 420, 420) for n in ("front", "inside", "exploded")], gap=40)
+    row = strip([fit(enclosure["inside"], 420, 460), fit(enclosure["exploded"], 860, 460)], gap=40)
     save(row, "hardware-enclosure.png")
     accessories = [autocrop(Image.open(os.path.join(RELEASE, "accessories", p))) for p in (
         "distance_sensor_pod/renders/distance_pod_exploded.png", "radiation_duct/renders/radiation_exploded.png")]
     save(strip([fit(a, 560, 380) for a in accessories], gap=40), "hardware-accessories.png")
     wall_box = [autocrop(Image.open(os.path.join(RELEASE, "box_enclosure", "renders", f"{n}.png")))
-                for n in ("box_front", "box_iso", "box_exploded")]
-    save(strip([fit(b, 420, 380) for b in wall_box], gap=40), "hardware-box.png")
-    with tempfile.TemporaryDirectory() as tmp:
-        boards = [board_png(browser, os.path.join(RELEASE, b, "renders", f"{v}.svg"), tmp)
-                  for b, v in (("main", "top"), ("main", "overlay"), ("ui", "top"), ("ui", "overlay"))]
-    save(strip(boards, gap=28), "hardware-pcbs.png")
+                for n in ("box_iso", "box_exploded")]
+    save(strip([fit(b, 760, 420) for b in wall_box], gap=40), "hardware-box.png")
+    boards = strip([board_png(b, side) for b, side in (("main", "top"), ("main", "bottom"), ("ui", "top"), ("ui", "bottom"))], gap=60)
+    save(fit(boards, 1400, 760), "hardware-pcbs.png")
     return enclosure["iso"]
 
 
@@ -287,7 +281,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "embed_web.py")], check=True, stdout=subprocess.DEVNULL)
     oled = render_oled()
     ui = render_webui(browser)
-    device = render_hardware(browser)
+    device = render_hardware()
     render_hero(device, ui, oled)
 
 

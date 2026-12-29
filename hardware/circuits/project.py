@@ -46,6 +46,7 @@ PASSIVES = {
     ("R", "470k", "0805"): ("C17709", "UNI-ROYAL", "0805W8F4703T5E"),
     ("C", "100n 50V", "0805"): ("C28233", "Samsung", "CL21B104KCFNNNE"),
     ("C", "1u 50V", "0805"): ("C28323", "Samsung", "CL21B105KBFNNNE"),
+    ("C", "4u7 25V", "0805"): ("C98195", "Samsung", "CL21B475KAFNNNE"),
     ("C", "10u 25V", "0805"): ("C15850", "Samsung", "CL21A106KAYNNNE"),
     ("C", "10u 50V", "0805"): ("C440198", "Murata", "GRM21BR61H106KE43L"),
     ("C", "22u 25V", "0805"): ("C45783", "Samsung", "CL21A226MAQNNNE"),
@@ -117,7 +118,7 @@ def assembly_parts(variant, spec, parts):
             "qty": 1,
             "part": "QG-6428TSWCG02 / JLX12864OLED-S096W / NFP1312-15AY (0.96 in 64x128 SSD1312 I2C)",
             "description": "0.96 in 64x128 portrait SSD1312 I2C OLED (14.0 x 28.0 x 1.22 mm); 12.0 mm x 9.3 mm flex tail folds through the 9.8 mm top notch on UI and solders directly onto the 14-pad 0.62 mm pitch footprint ui J2",
-            "source": "AliExpress (1005003749452625) / Panelook / JLX",
+            "source": "AliExpress (1005003749452625 option OLED Bare or 1005012822182995 option White 14Pin Solder; flex marked NFP1312-34A or NFP1312-15AY) / Panelook / JLX",
         })
         items.append({
             "item": "OLED backing foam",

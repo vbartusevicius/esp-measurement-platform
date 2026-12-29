@@ -10,7 +10,7 @@ physical_units_built: 0
 units_sold: 0
 last_pulse_date: "2026-12-29"
 
-next_action: "Push the release, check the JLCPCB placement preview (J4, K1, main J3, ui J1, ui D1-D3), then the owner may order 5 panels with Standard assembly; print one case first"
+next_action: "Check the JLCPCB placement preview (J4, K1, main J3, ui J1, ui D1-D3), then the owner may order 5 panels with Standard assembly; print one case first"
 
 open_blockers:
   - "JLCPCB placement preview pending for J4, K1, main J3, ui J1 and ui D1-D3"

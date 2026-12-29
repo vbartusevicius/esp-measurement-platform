@@ -256,6 +256,22 @@ def oled_panel_real():
     return {"cx": mod["cx"], "cy": mod["cy"], "w": w, "h": h, "t": t, "z0": front - t, "z1": front}
 
 
+# The module's USB-C receptacle, from its 3D model (hardware/circuits/lib/gateway_3d/generate.py, make_xiao): the
+# only part of the XIAO higher than its shield, and it ends past the module's board edge.
+XIAO = {"ref": "U3", "module_length": 21.0, "usb_top": 12.0, "usb_width": 8.9, "usb_depth": 7.3, "usb_overhang": 1.37}
+
+
+def xiao_usb_shell():
+    module = components("main")[XIAO["ref"]]
+    if module["rot"] != 90.0:
+        raise ValueError(f"main {XIAO['ref']} is at {module['rot']} degrees; its USB-C is only known at 90")
+    edge = module["x"] - XIAO["module_length"] / 2 - XIAO["usb_overhang"]
+    y0 = module["y"] - XIAO["usb_width"] / 2
+    return span_box(board_point("main", edge, y0, XIAO["usb_top"] - 3.3),
+                    board_point("main", edge + XIAO["usb_depth"], y0 + XIAO["usb_width"], XIAO["usb_top"]),
+                    board="main", ref=f"{XIAO['ref']} USB-C", through_front=False)
+
+
 THROUGH_FRONT = {"SW1", "SW2"}
 PLUG_REFS = set()
 
@@ -273,6 +289,7 @@ def part_boxes():
             boxes.append(span_box(board_point(board, b["x0"], b["y0"], n0),
                                   board_point(board, b["x1"], b["y1"], n1),
                                   board=board, ref=ref, through_front=board == "ui" and ref in THROUGH_FRONT))
+    boxes.append(xiao_usb_shell())
     p = oled_panel_real()
     boxes.append({"board": "ui", "ref": "OLED panel", "x0": p["cx"] - p["w"] / 2, "x1": p["cx"] + p["w"] / 2,
                   "y0": p["cy"] - p["h"] / 2, "y1": p["cy"] + p["h"] / 2, "z0": p["z0"], "z1": p["z1"],

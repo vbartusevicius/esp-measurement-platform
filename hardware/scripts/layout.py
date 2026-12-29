@@ -54,6 +54,7 @@ LAYERS = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu,
 
 
 MODELS_3D = {
+    "Potentiometer_Bourns_TC33X_Vertical": ("Potentiometer_Bourns_TC33X.step", 0),
     "XIAO_ESP32C6_Header": ("XIAO_ESP32C6.step", 7.5),  # 5.0 mm socket + 2.5 mm header plastic
     "Converter_DCDC_RECOM_REM3_DIP24_CTRL": ("REM3_DIP24.step", 0),
     "TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm": ("TerminalBlock_MaiXu_MX126-5.0-02P.step", 0),
@@ -155,19 +156,54 @@ def model_offset(fp):
     return (lx, ly) if fp.IsFlipped() else (lx, -ly)
 
 
+def _stock_model_exists(filename: str) -> bool:
+    base = Path("/usr/share/kicad/3dmodels")
+    rel = filename
+    for var in ("${KICAD10_3DMODEL_DIR}/", "${KICAD9_3DMODEL_DIR}/", "${KICAD8_3DMODEL_DIR}/"):
+        if rel.startswith(var):
+            rel = rel[len(var):]
+            break
+    else:
+        return Path(rel).exists()
+    p = base / rel
+    return p.exists() or p.with_suffix(".step").exists() or p.with_suffix(".wrl").exists()
+
+
 def add_3d_models(board):
+    """Restore/keep stock KiCad 3D models (`${KICAD*_3DMODEL_DIR}`) that exist on
+    disk and attach project custom STEP models (`hardware/circuits/lib/gateway_3d/`)
+    where KiCad ships none."""
+    fp_root = Path(os.environ.get("KICAD10_FOOTPRINT_DIR", "/usr/share/kicad/footprints"))
     for fp in board.Footprints():
+        lib_name = str(fp.GetFPID().GetLibNickname())
+        fpid = str(fp.GetFPID().GetLibItemName())
+        model = MODELS_3D.get(fpid)
         models = fp.Models()
         for i in reversed(range(len(models))):
-            if str(models[i].m_Filename).startswith("${"):
+            fname = str(models[i].m_Filename)
+            if "gateway_3d/" in fname or (
+                fname.startswith("${") and (model is not None or not _stock_model_exists(fname))
+            ):
                 del models[i]
-        model = MODELS_3D.get(str(fp.GetFPID().GetLibItemName()))
         if model:
             ox, oy = model_offset(fp)
             m = pcbnew.FP_3DMODEL()
             m.m_Filename = f"hardware/circuits/lib/gateway_3d/{model[0]}"
             m.m_Offset = pcbnew.VECTOR3D(ox, oy, model[1])
             fp.Add3DModel(m)
+        elif len(fp.Models()) == 0:
+            lib_dir = fp_root / f"{lib_name}.pretty"
+            if lib_dir.is_dir():
+                stock = pcbnew.FootprintLoad(str(lib_dir), fpid)
+                if stock is not None:
+                    for sm in stock.Models():
+                        if _stock_model_exists(str(sm.m_Filename)):
+                            copy = pcbnew.FP_3DMODEL()
+                            copy.m_Filename = sm.m_Filename
+                            copy.m_Offset = sm.m_Offset
+                            copy.m_Scale = sm.m_Scale
+                            copy.m_Rotation = sm.m_Rotation
+                            fp.Add3DModel(copy)
 
 
 def layout_dir(board):

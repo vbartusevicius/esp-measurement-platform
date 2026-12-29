@@ -508,6 +508,19 @@ def test_independent_mpn_pin_roles_ui(loaded_boards):
     assert _other_pin_net(fps[iref_peers[0][0]], iref_peers[0][1]) == "GND"
 
 
+def test_display_has_the_datasheet_capacitance(loaded_boards):
+    """SSD1312 rev 1.0 figure 10-2: 1 uF each for VDD and VBAT, which share +3V3 here; 2.2 uF at VCOMH and VCC."""
+    _pcb, bom, fps, net_index = loaded_boards["ui"]
+    j2 = pad_nets(fps["J2"])
+
+    def farads(net: str) -> float:
+        return sum(parse_farads(bom[r].value) or 0.0 for r, _, _, _ in net_index[net] if r.startswith("C"))
+
+    assert farads("+3V3") >= 2e-6
+    assert farads(j2["13"]) >= 2.2e-6
+    assert farads(j2["14"]) >= 2.2e-6
+
+
 def test_independent_mpn_pin_roles_reader(loaded_boards):
     """Verify LMV331 comparator (non-swapped IN+/IN- hysteresis!), TCRT5000, trimmer and terminal on `reader`."""
     _pcb, bom, fps, net_index = loaded_boards["reader"]

@@ -54,6 +54,7 @@ from enclosure_features import (
     standoffs,
     ui_to_enc,
     wire_entries,
+    xiao_usb_shell,
 )
 from ui_stackup import compute_ui_stackup
 
@@ -81,6 +82,7 @@ BUTTON_HOLE = 2.6  # legend ring diameter drawn around each button tongue
 # PCB / terminal body, which cannot fuse (see the release README, "Printing").
 MIN_PRINT_GAP = 0.6
 PART_AIR = 0.3     # air around every part body (supports stop closer: BOARD_SUPPORT_GAP)
+MIN_SKIN = 0.8     # thinnest outer wall left under a pocket
 FDM_CLEAR = 0.2    # per side, between printed parts and around PCB/terminal bodies
 # C-shaped spring tab per button (same geometry as knx-dali-gateway v3): a
 # round pad over the switch on an arm rooted at a shared centre bridge, both
@@ -361,6 +363,16 @@ def floor_reliefs():
     return cuts
 
 
+def usb_socket_pocket():
+    """Pocket in the base's right wall over the XIAO's USB-C socket, which reaches past the inner wall face."""
+    shell = xiao_usb_shell()
+    x1 = shell["x1"] + PART_AIR
+    if x1 > WIDTH / 2 - MIN_SKIN:
+        raise ValueError(f"the XIAO's USB-C would leave less than {MIN_SKIN} mm of the right wall")
+    return box(INNER_W / 2 - 0.01, x1, shell["y0"] - PART_AIR, shell["y1"] + PART_AIR,
+               shell["z0"] - PART_AIR, shell["z1"] + PART_AIR)
+
+
 def leg_bodies():
     h = LEG_SIZE / 2
     return [box(p["x"] - h, p["x"] + h, p["y"] - h, p["y"] + h, WALL, MAIN_BOTTOM_Z) for p in legs()]
@@ -519,6 +531,7 @@ def build_base():
         base = base.cut(cut)
     for cut in floor_reliefs():
         base = base.cut(cut)
+    base = base.cut(usb_socket_pocket())
     for cut in side_legend_cuts():
         base = base.cut(cut)
     return base

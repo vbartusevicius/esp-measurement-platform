@@ -117,10 +117,10 @@ def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled, butto
         r_iref = res("470k", src(source="SSD1312 IREF segment current reference (470k Basic to GND)"))
         r_iref[1] += iref
         r_iref[2] += gnd
-        c_vcomh = cap("1u 50V", src(source="SSD1312 VCOMH deselect decoupling cap"))
+        c_vcomh = cap("4u7 25V", src(source="SSD1312 VCOMH: 2.2 uF in datasheet fig. 10-2, 4.7 uF for DC-bias loss"))
         c_vcomh[1] += vcomh
         c_vcomh[2] += gnd
-        c_vout = cap("1u 50V", src(source="SSD1312 VCC charge-pump output stabilization cap"))
+        c_vout = cap("4u7 25V", src(source="SSD1312 VCC: 2.2 uF in datasheet fig. 10-2, 4.7 uF for DC-bias loss"))
         c_vout[1] += vout
         c_vout[2] += gnd
         nets.update({"C1P": c1p, "C1N": c1n, "C2P": c2p, "C2N": c2n,
@@ -128,6 +128,13 @@ def build_ui_components(gnd, v3, v5, btn_ladder, led_data, sda, scl, oled, butto
     for i, name in enumerate(oled["pins"], start=1):
         if name != "NC":
             j2[i] += nets[name]
+
+    # Created last: earlier capacitors keep their designators.
+    if "C1P" in oled["pins"]:
+        for _ in ("VDD", "VBAT"):
+            c_supply = cap("1u 50V", src(source="SSD1312 VDD and VBAT: 1 uF each in datasheet fig. 10-2"))
+            c_supply[1] += v3
+            c_supply[2] += gnd
 
 
 NET_CLASSES = {

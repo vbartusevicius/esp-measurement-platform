@@ -1600,47 +1600,6 @@
       },
       "has_board_cutout": false
     },
-    "C699499": {
-      "record": {
-        "componentModelEn": "DG127R-5.08-03P-14-00A(H)",
-        "componentBrandEn": "DEGSON",
-        "componentSpecificationEn": "Push-Pull,P=5.08mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2007101236_DEGSON-DG127R-5-08-03P-14-00A-H_C699499.pdf",
-        "componentLibraryType": "expand",
-        "componentProductType": 0,
-        "attributes": [
-          {
-            "attribute_name_en": "Operating Temperature",
-            "component_code": "C699499",
-            "attribute_value_name": "-40℃~+105℃"
-          }
-        ]
-      },
-      "footprint": "CONN-TH_DG127R-5.08-03P-14-00A",
-      "pads": [
-        [
-          "1",
-          -5.08,
-          -0.0
-        ],
-        [
-          "2",
-          0.0,
-          -0.0
-        ],
-        [
-          "3",
-          5.08,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2",
-        "3": "3"
-      },
-      "has_board_cutout": false
-    },
     "C719176": {
       "record": {
         "componentModelEn": "TC33X-2-103E",
@@ -1830,6 +1789,46 @@
       "pin_names": {
         "2": "A",
         "1": "K"
+      },
+      "has_board_cutout": false
+    },
+    "C98195": {
+      "record": {
+        "componentModelEn": "CL21B475KAFNNNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21B475KAFNNNE_C98195.pdf",
+        "componentLibraryType": "expand",
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C98195",
+            "attribute_value_name": "25V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C98195",
+            "attribute_value_name": "4.7uF"
+          }
+        ]
+      },
+      "footprint": "C0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
       },
       "has_board_cutout": false
     },

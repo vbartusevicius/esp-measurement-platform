@@ -77,7 +77,7 @@ flowchart LR
 ## Hardware (`v1`)
 
 <p align="center">
-  <img src="doc/images/hardware-enclosure.png" alt="Front legend, inside view and exploded view of the 1-DIN enclosure" width="820">
+  <img src="doc/images/hardware-enclosure.png" alt="Inside view and exploded view of the 1-DIN enclosure with its boards" width="820">
 </p>
 
 | Subsystem | Design Specification (`v1` Rev B) |
@@ -95,7 +95,7 @@ Full BOM, fabrication ZIPs, mains safety notes, and open items: **[hardware/rele
 <summary><strong>Wall-mount box (non-DIN)</strong></summary>
 
 <p align="center">
-  <img src="doc/images/hardware-box.png" alt="Wall-mount box: face, iso and exploded views" width="820">
+  <img src="doc/images/hardware-box.png" alt="Wall-mount box: assembled and exploded views" width="820">
 </p>
 
 Drops the same `main` and `ui` boards into a `26 × 81 × 70 mm` screw-ear box (`4× M3` lid screws). Files: [`box_enclosure`](hardware/releases/v1/box_enclosure) and [release notes](hardware/releases/v1/README.md).
@@ -110,8 +110,8 @@ Drops the same `main` and `ui` boards into a `26 × 81 × 70 mm` screw-ear box (
 </p>
 
 <p align="center">
-  <img src="doc/images/hardware-pcbs.png" alt="Main board top and copper layers, UI board top and copper layers, same scale" width="760">
-  <br><sub>Main board (top, copper) and UI board (top, copper), same scale.</sub>
+  <img src="doc/images/hardware-pcbs.png" alt="Main and UI boards, front and back, same scale" width="760">
+  <br><sub>Main board and UI board, front and back, same scale.</sub>
 </p>
 
 <p align="center">

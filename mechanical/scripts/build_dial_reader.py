@@ -251,7 +251,7 @@ def main():
         cq.exporters.export(solid, str(OUT / f"{name}.step"), cq.exporters.ExportTypes.STEP)
         cq.exporters.export(solid, str(OUT / f"{name}.stl"), cq.exporters.ExportTypes.STL, tolerance=0.02, angularTolerance=0.1)
         print(f"dial_reader: exported {name}.step + {name}.stl")
-    slab, parts = pcb_body()
+    slab, _ = pcb_body()
     assy = cq.Assembly()
     for name, color in (("dial_reader_ring", (0.15, 0.15, 0.17)), ("dial_reader_carrier", (0.3, 0.3, 0.33)),
                         ("dial_reader_lid", (0.22, 0.22, 0.25))):
@@ -260,10 +260,20 @@ def main():
     for i, hook in enumerate(dial_hooks()):
         assy.add(hook, name=f"dial_hook_{i}", color=cq.Color(0.8, 0.9, 1.0, 0.5))
     assy.save(str(OUT / "dial_reader_assembly.step"))
-    render_all(solids, slab, parts)
+    render_all(solids)
 
 
-def render_all(solids, slab, parts):
+def board_model():
+    import vtk
+    from board_model import BoardModel
+
+    placement = vtk.vtkMatrix4x4()
+    for axis, offset in enumerate((-PLAN_OFFSET[0], -PLAN_OFFSET[1], PCB_Z)):
+        placement.SetElement(axis, 3, offset)
+    return BoardModel("reader", placement)
+
+
+def render_all(solids):
     import build_distance_pod as bdp
 
     RENDERS.mkdir(parents=True, exist_ok=True)
@@ -273,19 +283,19 @@ def render_all(solids, slab, parts):
              .intersect(box(WHEEL_X - 8, WHEEL_X + 8, -8, 0, -1, 0)))
     white = annulus(RING_ID / 2 + 4, RING_ID / 2, -1, 8)
     dial = [(glass, (0.9, 0.93, 0.95), 0.35), (wheel, (0.75, 0.77, 0.8), 1.0), (white, (0.95, 0.95, 0.95), 1.0)]
-    board = [(slab, (0.1, 0.45, 0.22), 1.0)] + [(p, (0.1, 0.1, 0.12) if r != "J1" else (0.92, 0.92, 0.92), 1.0) for r, p in parts]
+    board = board_model()
     ring, carrier, lid = solids["dial_reader_ring"], solids["dial_reader_carrier"], solids["dial_reader_lid"]
     rc, cc, lc = (0.16, 0.16, 0.18), (0.32, 0.33, 0.36), (0.24, 0.24, 0.27)
-    bdp.render_png(RENDERS / "dial_reader_inside.png", dial + hooks + [(ring, rc, 1.0), (carrier, cc, 1.0)] + board,
-                   cam_pos=(-60, -90, 90), focal=(0, 0, 6))
+    bdp.render_png(RENDERS / "dial_reader_inside.png", dial + hooks + [(ring, rc, 1.0), (carrier, cc, 1.0)],
+                   cam_pos=(-60, -90, 90), focal=(0, 0, 6), extra_actors=board.actors())
     bdp.render_png(RENDERS / "dial_reader_assembled.png", dial + hooks + [(ring, rc, 1.0), (carrier, cc, 1.0), (lid, lc, 1.0)],
                    cam_pos=(-60, -90, 80), focal=(0, 0, 6))
-    bdp.render_png(RENDERS / "dial_reader_bottom.png", hooks + [(ring, rc, 1.0), (carrier, cc, 1.0)] + board,
-                   cam_pos=(20, -40, -110), focal=(0, 0, 5), up=(0, 1, 0))
+    bdp.render_png(RENDERS / "dial_reader_bottom.png", hooks + [(ring, rc, 1.0), (carrier, cc, 1.0)],
+                   cam_pos=(20, -40, -110), focal=(0, 0, 5), up=(0, 1, 0), extra_actors=board.actors())
     exploded = dial + hooks + [(carrier.translate((0, 0, 12)), cc, 1.0)] + \
-        [(s.translate((0, 0, 22)), c, o) for s, c, o in board] + \
         [(lid.translate((0, 0, 34)), lc, 1.0), (ring.translate((0, 0, 58)), rc, 1.0)]
-    bdp.render_png(RENDERS / "dial_reader_exploded.png", exploded, cam_pos=(-90, -130, 80), focal=(0, 0, 28))
+    bdp.render_png(RENDERS / "dial_reader_exploded.png", exploded, cam_pos=(-90, -130, 80), focal=(0, 0, 28),
+                   extra_actors=board.actors(lift=22))
 
 
 if __name__ == "__main__":

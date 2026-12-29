@@ -136,7 +136,9 @@ All EDA and CAD work runs in the shared images:
 - Run `python3 tools/readme_images/render.py` after changing `data/`, `lib/Display/` or the hardware renders in
   `hardware/releases/v1`. It needs Pillow, Chrome and one prior `pio run -e xiao_c6`.
 - It rewrites every image in `doc/images/`. Commit only the images your change affects and restore the rest with
-  `git checkout` (re-rendering alone changes their bytes). The board renders only feed `hardware-pcbs.png`.
+  `git checkout` (re-rendering alone changes their bytes).
+- `hardware-pcbs.png` comes from raytraced boards: first run
+  `docker compose --profile hardware run --rm eda "python3 hardware/scripts/readme_board_renders.py"`.
 
 ## GitHub Release assets
 

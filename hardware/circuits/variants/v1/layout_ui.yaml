@@ -22,6 +22,7 @@ frame:
   copper_keepout:
     # Enforce >=0.30 mm copper clearance around the milled FFC pass-through slot on all copper layers
     - { x0: 3.60, y0: 17.50, x1: 10.20, y1: 19.70 }
+    - { x0: 13.15, y0: 26.0, x1: 13.8, y1: 40.1 }   # two panel tabs on the right edge
   copper_layers: 4
   thickness: 1.2
   min_drill: 0.2
@@ -78,3 +79,7 @@ parts:
   D3:  { x: 11.3,  y: 3.8,   rot: 270, block: leds,       locked: true }
   J2:  { x: 6.9,   y: 34.5,  rot: 180, side: back,  block: oled,     locked: true }
   J1:  { x: 6.9,   y: 13.5,  rot: 180, side: front, block: int_main, locked: true }
+
+  # Display supply capacitors (VBAT, VDD), in the last free areas under the panel
+  C12: { x: 10.6,  y: 32.3,  rot: 0,   block: oled, locked: true }
+  C13: { x: 9.72,  y: 25.05, rot: 90,  block: oled, locked: true }

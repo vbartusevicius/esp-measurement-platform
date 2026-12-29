@@ -13,6 +13,8 @@ public:
     u8g2_t u8g2;
     void begin() { u8g2_InitDisplay(&u8g2); u8g2_SetPowerSave(&u8g2, 0); u8g2_ClearBuffer(&u8g2); }
     void setContrast(uint8_t) {}
+    void setPowerSave(uint8_t) {}
+    template <typename... Args> void sendF(const char*, Args...) {}
     int getDisplayWidth() { return u8g2_GetDisplayWidth(&u8g2); }
     int getDisplayHeight() { return u8g2_GetDisplayHeight(&u8g2); }
     void clearBuffer() { u8g2_ClearBuffer(&u8g2); }

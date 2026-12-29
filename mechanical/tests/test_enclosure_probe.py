@@ -143,3 +143,16 @@ def test_cover_side_wall_clears_the_base_walls(solids):
     assert not cover.isInside(cq.Vector(x, be.WALL + be.FDM_CLEAR / 2, zb)), zb
     assert not cover.isInside(cq.Vector(x, ef.HIDDEN_H - be.WALL - be.FDM_CLEAR / 2, zt)), zt
     assert cover.isInside(cq.Vector(x, ef.HIDDEN_H / 2, 20.0))
+
+
+def test_the_usb_socket_has_a_pocket_that_leaves_enough_wall():
+    shell = ef.xiao_usb_shell()
+    pocket = be.usb_socket_pocket().val().BoundingBox()
+    assert pocket.xmax >= shell["x1"] + be.PART_AIR - 1e-6
+    assert pocket.ymin <= shell["y0"] - be.PART_AIR + 1e-6
+    assert pocket.ymax >= shell["y1"] + be.PART_AIR - 1e-6
+    assert ef.WIDTH / 2 - pocket.xmax >= be.MIN_SKIN
+    for label in be.side_legend_cuts():
+        bb = label.val().BoundingBox()
+        assert (bb.ymin > pocket.ymax or bb.ymax < pocket.ymin or
+                bb.zmin > pocket.zmax or bb.zmax < pocket.zmin), "engraving over the thin wall"

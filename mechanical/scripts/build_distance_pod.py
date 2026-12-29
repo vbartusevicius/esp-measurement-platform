@@ -264,7 +264,7 @@ def actor(shape, rgb, opacity=1.0, edges=False):
     return a
 
 
-def render_png(path, items, cam_pos, focal=(0, 0, 10), up=(0, 0, 1), zoom=1.12):
+def render_png(path, items, cam_pos, focal=(0, 0, 10), up=(0, 0, 1), zoom=1.12, extra_actors=()):
     renderer = vtk.vtkRenderer()
     renderer.SetBackground(1, 1, 1)
     renderer.SetUseDepthPeeling(1)
@@ -273,6 +273,8 @@ def render_png(path, items, cam_pos, focal=(0, 0, 10), up=(0, 0, 1), zoom=1.12):
         shape, rgb, op = item[:3]
         edges = item[3] if len(item) > 3 else False
         renderer.AddActor(actor(shape, rgb, op, edges=edges))
+    for extra in extra_actors:
+        renderer.AddActor(extra)
     win = vtk.vtkRenderWindow()
     win.SetOffScreenRendering(1)
     win.SetAlphaBitPlanes(1)

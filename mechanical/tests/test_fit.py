@@ -49,6 +49,11 @@ def test_main_parts_have_clearance_to_walls():
     assert not main_height_violations(ef.components("main"), lambda r: part_height("main", r))
 
 
+def test_the_usb_socket_reaches_past_the_inner_wall_face():
+    """5.0 sockets + 2.5 header plastic + 4.5 XIAO at its USB-C: 0.4 mm too much without a pocket."""
+    assert ef.xiao_usb_shell()["x1"] > ef.WIDTH / 2 - WALL
+
+
 def test_main_height_check_catches_a_tall_part():
     comps = ef.components("main")
     assert main_height_violations(comps, lambda r: 30.0 if r == "U3" else part_height("main", r))
