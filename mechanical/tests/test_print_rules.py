@@ -68,6 +68,20 @@ def test_flexure_slots_inside_one_part_do_not_fuse():
     assert be.SNAP["slot"] >= be.MIN_PRINT_GAP
 
 
+def test_snap_tongues_are_free_on_both_sides(solids):
+    """Moving a hook once joined it to the locating rib beside it, so it could not bend."""
+    _, cover = solids
+    z0, z1 = be.UI_BOARD_Z - be.SNAP["free_end_below_board"], be.FRONT_INNER_Z - 0.5
+    half, gap = be.SNAP["width"] / 2, be.MIN_PRINT_GAP
+    tip = be.UI_W / 2 - be.SNAP["overlap"]
+    for y in be.SNAP["y"]:
+        for side in (1, -1):
+            x0, x1 = sorted((side * tip, side * be.WIDTH / 2))
+            for y0, y1 in ((y - half - gap, y - half), (y + half, y + half + gap)):
+                slot = be.box(x0, x1, y0 + 0.01, y1 - 0.01, z0, z1).val()
+                assert cover.intersect(slot).Volume() < 1e-3, (side, y0, y1)
+
+
 # 3. Legend sizes and strokes
 
 PIXEL = 0.02

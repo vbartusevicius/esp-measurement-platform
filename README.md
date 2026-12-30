@@ -83,7 +83,7 @@ flowchart LR
 | Subsystem | Design Specification (`v1` Rev B) |
 | :--- | :--- |
 | **Enclosure** | `1 DIN` (`18 mm`) UL94 V-0 (`PC-FR` / `PETG-V0`) clamshell with internal `J1–J4` barrier rib, or `26 × 81 × 70 mm` wall-mount box |
-| **Controller** | `Seeed XIAO ESP32-C6` on sockets · 4-layer single-sided `main` (`55` top / `0` bottom) + `ui` board |
+| **Controller** | `Seeed XIAO ESP32-C6` on sockets · 4-layer single-sided `main` (`52` top / `0` bottom) + `ui` board |
 | **Power** | `9–30 V DC` (`24 V` nominal), reverse &amp; `SMAJ30A` surge protected, `SCT2601` `5 V / 600 mA` buck |
 | **Sensor Bank** | `10-pole` screw-terminal bank: `4–20 mA` (`120 Ω` shunt, `50 mA` PTC), `0–10 V`, `4×` protected digital I/O, `+24 V` / `+5 V` sensor rails |
 | **Mains Relay** | `Hongfa HF41F/5-Z8S` (`VDE` reinforced `4 kVAC / 6 kV`, `8.0 mm` PCB creepage + `1.6 mm` milled slot), `COM / NO / NC`, `230 VAC ≤ 2 A` |

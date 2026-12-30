@@ -97,7 +97,7 @@ THT_RECESS = 1.0   # recess depth in the cover's left wall over THT tails
 # insulation nor the filament's V-0 rating holds.
 MAINS_REFS = ("J4", "K1")
 MAINS_TAIL = 1.5
-UI_RIB = {"gap": 0.25, "len": 3.0, "side_ys": (23.0, 40.5, 58.0), "end_xs": (-6.0, 6.0), "end_w": 1.5}
+UI_RIB = {"gap": 0.25, "len": 3.0, "side_ys": (23.0, 43.5, 58.0), "end_xs": (-6.0, 6.0), "end_w": 1.5}
 COVER_SCREW = {"ys": (11.0, 70.0), "x": 4.9, "pilot": 1.7, "clearance": 2.3, "head": 4.2, "pad": 1.2, "length": 6.0,
                "boss_x0": 2.9, "boss_half": 2.2}   # M2 x 6 pan head, self-tapping, head flush with the shoulder
 HINGE = {"ys": ((20.0, 27.0), (46.0, 53.0), (65.0, 72.0)), "x": (-7.2, -6.0), "foot": 1.6, "depth": 0.8, "pocket": 1.0}

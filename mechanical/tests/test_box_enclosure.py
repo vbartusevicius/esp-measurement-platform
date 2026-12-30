@@ -119,6 +119,12 @@ def test_ui_board_is_snapped_and_located():
     assert bx.UI_BLOCK["gap"] <= 0.2                 # buttons / LEDs within 0.3 mm of their windows
 
 
+def test_snap_arms_are_clear_of_the_locating_blocks():
+    for arm in bx.ui_snap_arms():
+        for block in bx.ui_blocks():
+            assert arm.val().distance(block.val()) >= be.MIN_PRINT_GAP, block.val().BoundingBox().center
+
+
 def test_ffc_reaches_between_the_boards():
     main_j3 = next(p for p in bx.MAIN_PARTS if p["ref"] == "J3")
     ui_j1 = next(p for p in bx.ui_parts_box() if p["ref"] == "J1")
