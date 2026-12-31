@@ -8,17 +8,17 @@
 services:
   eda:
     profiles: ["hardware"]
-    image: valentas/hardware-eda:2026.12.28.1125@sha256:26bb4bd779f19b829792c3f8b5581ae64f3c7c482b84e3893ab703481bc8cb69
+    image: valentas/hardware-eda:2026.12.30.1224@sha256:4659d09a0cff742e2020000f26d06af6802268174bd23a348efa43c7e33a22be
     volumes: [".:/work"]
 
   cad:
     profiles: ["hardware"]
-    image: valentas/hardware-cad:2026.12.28.1125@sha256:72ffc1b2f9ca674e3a3163a2aa6cb772a0cd7c7468b91c38ab10e712d97fd843
+    image: valentas/hardware-cad:2026.12.30.1224@sha256:91e6ef095e6633d578273e03eeeb347b28f8ab82953ef15930584c9fcb8f54b4
     volumes: [".:/work"]
 
   firmware:
     profiles: ["firmware"]
-    image: valentas/hardware-firmware:2026.12.28.1125@sha256:e94f8164c30c04e613ed4c4fff1f22cbb2394c63ae278cbcd7b9032080ace3d3
+    image: valentas/hardware-firmware:2026.12.30.1224@sha256:19d10e2532a65a2e1b53f0e9522631c5d0aecb9add1a995e6f1498365c9855e3
     environment:
       # Keep container objects out of the host's .pio/
       PLATFORMIO_BUILD_DIR: /tmp/build
