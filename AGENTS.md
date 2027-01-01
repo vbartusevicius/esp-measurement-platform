@@ -106,6 +106,12 @@ All EDA and CAD work runs in the shared images:
   it standalone):
   - fastroute narrows tracks at pins (0.2 -> 0.15 mm signal, 0.3 -> 0.225 mm power); the DRC rules allow that, and
     the boards don't route without it. Relay tracks keep their width (`--no-neckdown-classes=RELAY-Power`).
+  - The router makes each relay track once, but all three must run on two layers. After a full reroute of `main`, double them:
+    `RELAY_COM` and `RELAY_NO` on F.Cu and B.Cu, `RELAY_NC` on In1 and In2 (`test_mains_tracks_run_on_two_layers`).
+  - Also add by hand the 0.8 mm `+24V_LOOP` track on B.Cu from D1 past C3, C4, U1 and C2 to J2. Without it, a short at J2
+    burns the thin routed tracks before fuse F1 opens, and C3 and C4 have a 30 mm detour to U1.
+  - `frame.wide_nets` in `layout_<board>.yaml` lists supply nets and their wanted width. After the import, `widen_wide_nets`
+    widens them where DRC allows it (`layout.py <board> widen` also runs it standalone).
   - Ground is routed as an ordinary net (with locked `add_gnd_vias` plane ties) and skipped by the smoother; its extra
     tracks and vias to the In1 plane stay.
   - `seat_track_ends` runs on every save for tracks carried onto moved footprints; it finds nothing on a fresh route.

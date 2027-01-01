@@ -6,16 +6,16 @@
       "left",
       "top"
     ],
-    "max_point_to_tab_mm": 39.995,
+    "max_point_to_tab_mm": 41.746,
     "farthest_point": [
       39.8,
-      -34.705
+      -36.703
     ],
     "tab_centroid": [
       12.393,
-      -38.679
+      -36.536
     ],
-    "centroid_offset_mm": 7.507
+    "centroid_offset_mm": 7.813
   },
   "ui": {
     "tabs": 2,

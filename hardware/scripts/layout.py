@@ -26,6 +26,7 @@ matches the netlist.
 YAML coordinates: footprint origin, mm, x right, y up, origin bottom-left.
 """
 
+import itertools
 import json
 import math
 import os
@@ -501,7 +502,7 @@ def write_rules(board, plan, board_name, pcb_path):
                     + raised_module_rule(frame.get("raised_modules", [])))
     pcb_path.with_suffix(".kicad_dru").write_text(dru)
     pro_path = pcb_path.with_suffix(".kicad_pro")
-    project = json.loads(pro_path.read_text())
+    project = json.loads(pro_path.read_text()) if pro_path.exists() else {}
     defs, patterns = project_net_settings(net_classes(board, frame))
     project.setdefault("net_settings", {}).update({"classes": defs, "netclass_patterns": patterns})
     pro_path.write_text(json.dumps(project, indent=2))
@@ -1092,6 +1093,69 @@ def through_vias(board):
     return fixed
 
 
+def widen_tracks(board_name, wanted):
+    """Set the wanted widths (track uuid -> nm), put back each one that causes a new DRC error and return how many stay."""
+    path = stored_board_path(board_name)
+
+    def errors():
+        return [v for v in drc(path, build_dir(board_name) / "widen_drc.json") if v["severity"] == "error"]
+
+    known = {violation_key(v) for v in errors()}
+    board = pcbnew.LoadBoard(str(path))
+    old = {}
+    for track in board.GetTracks():
+        uuid = track.m_Uuid.AsString()
+        if track.GetClass() == "PCB_TRACK" and track.GetWidth() < wanted.get(uuid, 0):
+            old[uuid] = track.GetWidth()
+            track.SetWidth(wanted[uuid])
+    fill_zones(board)
+    board.Save(str(path))
+    while clashing := {i["uuid"] for v in errors() if violation_key(v) not in known for i in v["items"]} & old.keys():
+        board = pcbnew.LoadBoard(str(path))
+        for track in board.GetTracks():
+            if track.m_Uuid.AsString() in clashing:
+                track.SetWidth(old.pop(track.m_Uuid.AsString()))
+        fill_zones(board)
+        board.Save(str(path))
+    return len(old)
+
+
+def split_tracks(board, net, piece_mm=2.0):
+    """Cut the net's tracks into short pieces, so that one tight spot does not keep a whole track narrow."""
+    for track in [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK" and t.GetNetname() == net]:
+        start, end = pcbnew.VECTOR2I(track.GetStart()), pcbnew.VECTOR2I(track.GetEnd())
+        pieces = int(pcbnew.ToMM(track.GetLength()) // piece_mm) + 1
+        points = [pcbnew.VECTOR2I(start.x + (end.x - start.x) * i // pieces, start.y + (end.y - start.y) * i // pieces)
+                  for i in range(pieces)] + [end]
+        track.SetEnd(points[1])
+        for a, b in itertools.pairwise(points[1:]):
+            piece = pcbnew.PCB_TRACK(board)
+            piece.SetStart(a)
+            piece.SetEnd(b)
+            piece.SetWidth(track.GetWidth())
+            piece.SetLayer(track.GetLayer())
+            piece.SetNet(track.GetNet())
+            board.Add(piece)
+
+
+def widen_wide_nets(board_name):
+    """Widen the tracks of the plan's `wide_nets` (net -> mm), which feed terminals, as far as the copper around them allows."""
+    plan = load_plan(board_name)
+    for net, width in plan["frame"].get("wide_nets", {}).items():
+        board = pcbnew.LoadBoard(str(stored_board_path(board_name)))
+        split_tracks(board, net)
+        board.Save(str(stored_board_path(board_name)))
+        for share in (1, 0.75, 0.5):
+            tracks = [t for t in pcbnew.LoadBoard(str(stored_board_path(board_name))).GetTracks() if t.GetNetname() == net]
+            kept = widen_tracks(board_name, {t.m_Uuid.AsString(): pcbnew.FromMM(width * share) for t in tracks})
+            print(f"{board_name}: widened {kept} {net} tracks to {width * share:.2f} mm")
+        if left := unconnected(pcbnew.LoadBoard(str(stored_board_path(board_name)))):
+            print(f"{board_name}: {left} connections are not routed")
+    board = pcbnew.LoadBoard(str(stored_board_path(board_name)))
+    smooth_tracks.smooth_board(board, plan)  # joins the cut pieces again
+    save(board, plan, board_name)
+
+
 def import_ses(board_name):
     plan = load_plan(board_name)
     board = current_board(board_name, plan)
@@ -1103,6 +1167,7 @@ def import_ses(board_name):
     print(f"{board_name}: smoothed {stats['chains_smoothed']} chains "
           f"({stats['segs_before']} -> {stats['segs_after']} segs, -{stats['len_saved_mm']:.2f} mm)")
     save(board, plan, board_name)
+    widen_wide_nets(board_name)
     print(f"{board_name}: imported {ses.relative_to(REPO)}")
 
 
@@ -1374,6 +1439,8 @@ if __name__ == "__main__":
         seat_joints(name)
     elif command == "smooth":
         smooth(name)
+    elif command == "widen":
+        widen_wide_nets(name)
     elif command == "export-dsn":
         export_dsn(name)
     elif command == "import-ses":

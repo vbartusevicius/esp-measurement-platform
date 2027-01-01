@@ -34,6 +34,7 @@ frame:
       - { x0: 22.4, y0: 0.0,  x1: 39.8, y1: 19.5 }
   isolators: [K1]
   power_nets: [VIN_RAW, VIN_FUSED, +24V_LOOP, +5V, +5V_XIAO, RELAY_NC, RELAY_COM, RELAY_NO]
+  wide_nets: { VIN_RAW: 0.8, VIN_FUSED: 0.8, +5V_XIAO: 0.5, +24V_LOOP: 0.8, BUCK5_SW: 0.6, +5V: 0.5 }
   slots:
     - { x0: 18.0, y0: 1.0,  x1: 19.6, y1: 26.8 }
   copper_keepout:
@@ -79,6 +80,24 @@ placement:
     # y 25..31.2 isolation keepout band).
     - { x0: 6.5,  y0: 60.2, x1: 9.5,  y1: 63.2, side: front }
     - { x0: 36.2, y0: 60.2, x1: 39.2, y1: 63.2, side: front }
+  # Largest gap between pads on the same net, in mm
+  close:
+    # SCT2601 datasheet, layout guidelines: input capacitors, diode, coil and feedback beside the chip
+    - { part: C4, to: U1, max: 3.2 }
+    - { part: C3, to: U1, max: 6.0 }
+    - { part: C2, to: U1, max: 8.0 }
+    - { part: C1, to: U1, max: 4.0 }
+    - { part: D9, to: U1, max: 5.0 }
+    - { part: D9, to: C4, net: GND, max: 6.0 }
+    - { part: L1, to: U1, max: 5.0 }
+    - { part: C5, to: L1, max: 5.0 }
+    - { part: C6, to: L1, max: 6.0 }
+    - { part: R3, to: U1, max: 5.0 }
+    - { part: R4, to: U1, max: 5.0 }
+    - { part: R1, to: U1, net: N$1, max: 6.0 }
+    - { part: R2, to: U1, max: 5.0 }
+    - { part: C10, to: U3, max: 6.0 }
+    - { part: C11, to: U3, max: 6.0 }
 
 parts:
   # --- Mechanical & isolation-bridging anchors (locked: true) ---
